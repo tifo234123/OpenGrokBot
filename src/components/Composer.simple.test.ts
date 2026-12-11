@@ -8,8 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bot, Group } from "@/state/store";
 import { restoreComposerDraft } from "@/lib/drafts";
 import { setCallMode } from "@/lib/call-mode";
-import { userBubbleTone } from "@/lib/user-bubble-tone";
-import { BOT_BUTTON, botButtonTone } from "@/lib/bot-button";
+import { BOT_BUTTON } from "@/lib/bot-button";
 
 const fixture = vi.hoisted(() => ({
   advanced: false,
@@ -70,13 +69,10 @@ const click = (element: Element | null) => {
   flushSync(() => (element as HTMLElement).click());
 };
 /** The bot's own button: its bubble's fill and ink, with the darker hover and press steps. */
-function expectBotButton(button: HTMLElement | null, color: Bot["color"]) {
-  const tone = botButtonTone(color);
-  expect(button?.className.split(" ")).toContain(BOT_BUTTON);
-  expect(button?.style.getPropertyValue("--bot-button")).toBe(tone.fill);
-  expect(button?.style.getPropertyValue("--bot-button-ink")).toBe(tone.ink);
-  expect(button?.style.getPropertyValue("--bot-button-hover")).toBe(tone.hover);
-  expect(button?.style.getPropertyValue("--bot-button-pressed")).toBe(tone.pressed);
+function expectLightDisc(button: HTMLElement | null) {
+  expect(button?.className.split(" ")).not.toContain(BOT_BUTTON);
+  expect(button?.style.backgroundColor).toBe("var(--color-ink)");
+  expect(button?.style.color).toBe("var(--color-app)");
 }
 const sendButton = () => container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]');
 
@@ -111,7 +107,7 @@ afterEach(() => {
 });
 
 describe("the Simple composer in a bot chat", () => {
-  it("is one pill: a round + with three rows, the field, and one round button in the bot's tone", () => {
+  it("is one pill: a round + with three rows, the field, and one light round button", () => {
     render({ bot });
     expect(plus()?.getAttribute("aria-label")).toBe("Add");
     const pill = container.querySelector('[data-tour="composer"]')!.className.split(" ");
@@ -125,8 +121,7 @@ describe("the Simple composer in a bot chat", () => {
     expect(container.querySelector('button[aria-label="Attach a file"]')).toBeNull();
     expect(container.querySelector("[data-goal-chip]")).toBeNull();
     expect(container.querySelector("[data-approval-chip]")).toBeNull();
-    const tone = userBubbleTone("purple");
-    expect(fixture.call).toMatchObject({ bot: { id: "atlas" }, placement: "composer", fill: tone.background, ink: tone.ink });
+    expect(fixture.call).toMatchObject({ bot: { id: "atlas" }, placement: "composer", fill: "var(--color-ink)", ink: "var(--color-app)" });
     openPlus();
     expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach", "goal", "teach"]);
     expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.textContent)).toEqual(["Attach files", "Work until done", "Teach a task"]);
@@ -212,16 +207,16 @@ describe("the Simple composer in a bot chat", () => {
     expect(plus()?.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("turns its round button into Send while there is text, in the bot's colour", () => {
+  it("turns its round button into Send while there is text, the same light disc for every bot", () => {
     restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: "hello", attachments: [] });
     render({ bot });
     const send = sendButton()!;
     expect(send.className.split(" ")).toContain("size-7");
-    expectBotButton(send, "purple");
+    expectLightDisc(send);
     expect(send.className).not.toMatch(/\bbg-accent\b|brightness/);
     expect(fixture.call).toBeNull();
     render({ bot: { ...bot, color: "yellow" } });
-    expectBotButton(sendButton(), "yellow");
+    expectLightDisc(sendButton());
   });
 
   it("keeps Call beside Stop while the bot works, including while typing", () => {
@@ -229,7 +224,7 @@ describe("the Simple composer in a bot chat", () => {
     render({ bot: busy });
     const slot = container.querySelector<HTMLButtonElement>('[data-composer-stop="slot"]')!;
     expect(slot.getAttribute("aria-label")).toBe("Stop this turn");
-    expectBotButton(slot, "purple");
+    expectLightDisc(slot);
     expect(fixture.call).toMatchObject({ bot: { id: "atlas" }, placement: "composer" });
     click(slot);
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "interrupt", botId: "atlas", threadId: "atlas-thread" });
@@ -290,13 +285,11 @@ describe("the Simple composer in a group chat", () => {
     render({ group: room, members: [bot, peer] });
     expect(container.querySelector("[data-goal-chip]")).toBeNull();
     expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("Message Launch planning");
-    expect(fixture.groupCall).toMatchObject({ group: { id: "room" }, placement: "composer", fill: "var(--color-accent)", ink: "var(--color-accent-ink)" });
+    expect(fixture.groupCall).toMatchObject({ group: { id: "room" }, placement: "composer", fill: "var(--color-ink)", ink: "var(--color-app)" });
     restoreComposerDraft(`group:${room.id}:${room.threadId}`, { text: "hello room", attachments: [] });
     render({ group: room, members: [bot, peer] });
     const send = sendButton()!;
-    expect(send.className.split(" ")).not.toContain(BOT_BUTTON);
-    expect(send.style.backgroundColor).toBe("var(--color-accent)");
-    expect(send.style.color).toBe("var(--color-accent-ink)");
+    expectLightDisc(send);
     restoreComposerDraft(`group:${room.id}:${room.threadId}`, { text: "", attachments: [] });
     render({ group: room, members: [bot, peer] });
     openPlus();

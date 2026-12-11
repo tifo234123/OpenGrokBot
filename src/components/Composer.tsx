@@ -543,7 +543,7 @@ export function Composer({
   const stoppable = (busy || Boolean(!group && bot?.waitingForTeammates)) && mayStop;
   const stopInSlot = simpleDock && stoppable && !locked && !sendable && !calling;
   const callShown = singleRow || !sendable || busy || Boolean(!group && bot?.waitingForTeammates) || calling;
-  const slot = slotColors(bot?.color, Boolean(group));
+  const slot = slotColors(bot?.color, Boolean(group), !advanced);
   // A bot at work: Enter does the chosen follow-up and Ctrl/⌘ with it the other one. A room joins in when its speaking engine can steer,
   // without the send menu: a room's turn has no restart.
   const followUpFor = (alternate: boolean) => resolveFollowUp({ running: busy && (group ? roomSteers : Boolean(bot)), alternate, preferred: followUpDefault, canSteer }) ?? undefined;

@@ -345,8 +345,8 @@
   --color-accent-border: #459ffe;
   --color-accent-text: #7fc0ff;
   --color-accent-ink: #ffffff;
-  --color-bubble-user: #5a5a5a;
-  --color-bubble-user-ink: #f5f5f5;   /* = ink: unchanged */
+  --color-bubble-user: #ececea;   /* your own messages: a light bubble on the dark page */
+  --color-bubble-user-ink: #121212;
   --color-success: #38d591;
   --color-danger: #ff5667;
   --color-danger-ink: #ffffff;
@@ -3354,6 +3354,30 @@ html[data-cloud-intent-morph] [data-tour="composer"] { view-transition-name: clo
     --color-danger-ink: #070707;
     --color-success: #63b58a;
     --color-success-ink: #070707;
+  }
+}
+
+/* Midnight's own bubble is the light one: dark ink on near-white, the
+   inverse of Daylight's. */
+@scope ([data-skin="midnight"]) to ([data-skin]) {
+  .bg-bubble-user {
+    --color-ink: #121212;
+    --color-ink-secondary: #3f3f3f;
+    --color-ink-tertiary: #5c5c5c;
+    --color-panel: #f5f5f3;
+    --color-inset: #e2e2e0;
+    --color-raised: #dcdcda;
+    --color-raised-hover: #d0d0ce;
+    --color-control: #dcdcda;
+    --color-hairline: #b8b8b6;
+    --color-accent: #0a64c8;
+    --color-accent-text: #0a5ab4;
+    --color-accent-ink: #ffffff;
+    --color-focus: #0a64c8;
+    --color-danger: #c22336;
+    --color-danger-ink: #ffffff;
+    --color-success: #18794e;
+    --color-success-ink: #ffffff;
   }
 }
 

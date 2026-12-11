@@ -9,7 +9,6 @@ import { awayFromMainThread } from "@/state/thread-navigation";
 import { useComposerFocused } from "@/lib/composer-focus";
 import { BotSettingsDialog, preloadOverNetwork } from "./lazy-screens";
 import { BotAvatar } from "./Avatar";
-import { ELEVATED_FLOAT, ELEVATED_HOVER } from "./elevated";
 import { sidebarBotActivityTasks } from "./SidebarBotActivity";
 import { BOT_PANEL_ID } from "./bot-panel/side-panel";
 import { sharedChatAudience } from "./TeamPrivateChatsLine";
@@ -101,10 +100,10 @@ export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false,
       aria-label={spoken}
       aria-expanded={open}
       aria-controls={open ? BOT_PANEL_ID : undefined}
-      className={cn("group flex min-w-0 max-w-full items-center gap-2 rounded-full py-[5.5px] pl-[5.5px] pr-[13.5px] text-ink", ELEVATED_FLOAT, ELEVATED_HOVER)}
+      className="group flex min-w-0 max-w-full items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-ink transition-colors hover:bg-ink/[0.06]"
     >
-      <BotAvatar bot={bot} size={28} {...avatar} glance={glance} />
-      <span dir="auto" title={bot.name} className="min-w-0 truncate text-[14px] font-medium leading-5">{bot.name}</span>
+      <BotAvatar bot={bot} size={26} {...avatar} glance={glance} />
+      <span dir="auto" title={bot.name} className="min-w-0 truncate text-[16px] leading-6 tracking-[-0.2px]">{bot.name}</span>
       {limitMark}
       {conversation && (
         <>

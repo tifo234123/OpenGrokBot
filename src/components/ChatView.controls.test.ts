@@ -74,14 +74,15 @@ describe("the header's right side", () => {
     return { markup, controls: markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("role=\"log\"")) };
   };
 
-  it("keeps the model picker and the bot's computer in view in Simple mode, with ⋯ left to the bot panel", () => {
+  it("keeps the bot's computer as a plain icon in Simple mode, with the model and ⋯ left to the bot panel", () => {
     fixture.advanced = false;
     try {
       const { markup, controls } = header();
-      expect(controls).toContain("data-test-model-control");
-      expect(fixture.model).toMatchObject({ threadId: "selected" });
+      expect(controls).not.toContain("data-test-model-control");
+      expect(fixture.model).toBeNull();
       const computer = controls.match(/<button[^>]*data-tour="computer"[^>]*>/)?.[0] ?? "";
-      expect(computer.split(" ")).toEqual(expect.arrayContaining(["rounded-full", "size-9", "shadow-(--shadow-float)"]));
+      expect(computer.split(" ")).toEqual(expect.arrayContaining(["rounded-lg", "size-8"]));
+      expect(computer).not.toContain("shadow-(--shadow-float)");
       expect(markup).not.toContain('data-testid="chat-more"');
       expect(fixture.menus.find((menu) => menu.ariaLabel === "More")).toBeUndefined();
       expect(markup).toContain("data-chathead-pill");
@@ -205,7 +206,8 @@ describe("header name", () => {
     const pill = markup.match(/<button[^>]*data-chathead-pill="true"[^>]*>([\s\S]*?)<\/button>/);
     expect(pill?.[0]).toContain('aria-label="Open Pepper&#x27;s profile"');
     expect(pill?.[1]).toContain(">Pepper</span>");
-    expect(pill?.[0]).toContain("rounded-full");
+    expect(pill?.[0]).toContain("rounded-lg");
+    expect(pill?.[0]).not.toContain("rounded-full");
     fixture.advanced = true;
   });
 
@@ -674,13 +676,13 @@ describe("thread control placement", () => {
     expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "updateTask", botId: "bot", threadId: "selected", patch: { approvalMode: "auto" } });
   });
 
-  it("keeps the model in Simple mode's header", () => {
+  it("leaves the model out of Simple mode's header: the bot panel holds it", () => {
     fixture.advanced = false;
     try {
+      fixture.model = null;
       const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
-      expect(markup.match(/data-test-model-control/g)).toHaveLength(1);
-      expect(markup.indexOf("data-test-model-control")).toBeLessThan(markup.indexOf('role="log"'));
-      expect(fixture.model?.quiet).toBeUndefined();
+      expect(markup).not.toContain("data-test-model-control");
+      expect(fixture.model).toBeNull();
     } finally {
       fixture.advanced = true;
     }
