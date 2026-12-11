@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsRight, Clock, Plus, Settings } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ComputerPanelView } from "@/lib/computer-panel-view";
 import { t } from "@/lib/i18n";
@@ -15,20 +15,61 @@ export function PanelBotSettingsButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function SimplePanelHeading({ botName, view, onChoose, onPanel }: {
-  botName: string; view: ComputerPanelView; onChoose: (view: ComputerPanelView) => void; onPanel: () => void;
+const PANEL_ICON = "flex size-8 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus";
+
+/** Simple's top row: back to the screen from another view, the title, then the gear that shows where the bot works and
+ * the double chevron that closes the panel. */
+export function SimplePanelHeading({ botName, view, onChoose, settingsOpen, onSettings, onClose }: {
+  botName: string; view: ComputerPanelView; onChoose: (view: ComputerPanelView) => void;
+  settingsOpen: boolean; onSettings: () => void; onClose: () => void;
 }) {
   const toScreen = view !== "computer";
-  const label = t(toScreen ? PANEL_TABS.computer.label : "chat.openBotPanel");
   const heading = t("remoteDesktop.title", { name: botName });
   return (
     <>
-      <button type="button" data-computer-panel-back={toScreen ? "screen" : "panel"} onClick={() => (toScreen ? onChoose("computer") : onPanel())}
-        aria-label={label} title={label} className={cn(roundButtonCls, "absolute start-0 top-1/2 -translate-y-1/2")}>
+      {toScreen && <button type="button" data-computer-panel-back="screen" onClick={() => onChoose("computer")}
+        aria-label={t(PANEL_TABS.computer.label)} title={t(PANEL_TABS.computer.label)} className={cn(roundButtonCls, "absolute start-0 top-1/2 -translate-y-1/2")}>
         <ChevronLeft size={16} aria-hidden="true" className="pointer-events-none rtl:-scale-x-100" />
-      </button>
-      <span data-computer-panel-title data-tour="computer-title" title={heading} className="mx-11 truncate text-[14px] font-medium text-ink">{heading}</span>
+      </button>}
+      <span data-computer-panel-title data-tour="computer-title" title={heading} className="mx-20 truncate text-[14px] font-medium text-ink">{heading}</span>
+      <span className="absolute end-0 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+        <button type="button" data-computer-panel-settings aria-pressed={settingsOpen} onClick={onSettings} aria-label={t("computer.botSettings")} title={t("computer.botSettings")}
+          className={cn(PANEL_ICON, settingsOpen && "bg-ink/[0.06] text-ink")}>
+          <Settings size={17} aria-hidden="true" />
+        </button>
+        <button type="button" data-computer-panel-close onClick={onClose} aria-label={t("computer.close")} title={t("computer.close")} className={PANEL_ICON}>
+          <ChevronsRight size={18} aria-hidden="true" className="rtl:-scale-x-100" />
+        </button>
+      </span>
     </>
+  );
+}
+
+export interface PanelRoutine { id: string; name: string; when: string; enabled: boolean }
+
+/** Simple's routines under the bot's screen: one row each, its clock, name and when it runs, and + for a new one. */
+export function SimplePanelRoutines({ routines, onOpen, onAdd }: { routines: PanelRoutine[]; onOpen: () => void; onAdd: () => void }) {
+  return (
+    <section data-computer-panel-routines="" className="mt-6">
+      <div className="flex items-center justify-between px-1">
+        <h3 className="text-[15px] font-medium text-ink">{t("computer.tab.routines")}</h3>
+        <button type="button" onClick={onAdd} aria-label={t("routines.newRoutine")} title={t("routines.newRoutine")} className={PANEL_ICON}>
+          <Plus size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="mt-1 flex flex-col">
+        {routines.map((routine) => (
+          <button key={routine.id} type="button" data-panel-routine={routine.id} onClick={onOpen}
+            className="flex w-full items-start gap-3 rounded-lg px-1 py-2 text-start transition-colors hover:bg-ink/[0.04]">
+            <Clock size={17} aria-hidden="true" className={cn("mt-0.5 shrink-0", routine.enabled ? "text-success" : "text-ink-tertiary")} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] leading-5 text-ink">{routine.name}</span>
+              <span className="block truncate text-[13px] leading-5 text-ink-secondary">{routine.when}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

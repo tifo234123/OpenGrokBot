@@ -42,7 +42,8 @@ import { MacLocalControl } from "./MacLocalControl"; import { WindowsLocalContro
 import { LocalComputerAutoWarning } from "./LocalComputerAutoWarning";
 import { busyBoatView, instanceSupportsLocalComputer, localComputerDisabledReason, localComputerSelectable, pageOnRemoteServer, persistedComputerSelectionMatches, isReadyBoatState, resolveBoatPanelAction, shouldPollCloudPreview } from "@/lib/local-computer"; import { LendHere } from "./LendComputerSwitch";
 import { moveBetweenTabs, PANEL_TABS, panelTabProps, scrollTabsWithWheel, TAB_PANEL_FOCUS, tabPanelProps, useAndroidTabFallback } from "./computer-panel-tabs";
-import { PanelBotSettingsButton, SimplePanelHeading, SimplePanelLinks } from "./ComputerPanelHeading";
+import { PanelBotSettingsButton, SimplePanelHeading, SimplePanelLinks, SimplePanelRoutines } from "./ComputerPanelHeading";
+import { scheduleLabel } from "@/lib/schedule-label";
 import { releaseComputerPanelFocus, takeComputerPanelBrowserView, useComputerPanelEntry, useComputerPanelViewRequests } from "@/lib/computer-panel-focus";
 import { PANEL_MIN_WIDTH, useComputerPanelResize } from "./computer-panel-resize";
 import {
@@ -297,6 +298,7 @@ export function ComputerPanel({
     (instance) => instance.instanceId === bot.modelSelection.instanceId,
   );
   const explicitPanelView = useRef(false);
+  const [whereOpen, setWhereOpen] = useState(false);
   const selectPanelView = (view: ComputerPanelView) => {
     explicitPanelView.current = true;
     setPanelView(view);
@@ -1221,7 +1223,7 @@ export function ComputerPanel({
       <div {...dragProps} className="@container/paneltabs ml-1.5 py-3 pl-2.5 pr-4">
         <div className={cn("relative flex items-center justify-center", advanced ? "min-h-7" : "min-h-[34px]")}>
           {advanced && <PanelBotSettingsButton onClick={() => leavePanel({ section: "access" })} />}
-          {!advanced && <SimplePanelHeading botName={bot.name} view={panelView} onChoose={chooseTab} onPanel={() => leavePanel({})} />}
+          {!advanced && <SimplePanelHeading botName={bot.name} view={panelView} onChoose={chooseTab} settingsOpen={whereOpen} onSettings={() => { setWhereOpen((open) => !open); if (panelView !== "computer") chooseTab("computer"); }} onClose={() => leavePanel()} />}
           {advanced && <div className="mx-9 flex min-w-0 touch-pan-x gap-0.5 overflow-x-auto whitespace-nowrap rounded-full bg-inset p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-tour="computer-tabs" data-testid="computer-tabs" role="tablist" aria-label={t("computer.tabsAria")} onWheel={scrollTabsWithWheel} onKeyDown={(event) => moveBetweenTabs(event, panelTabs, chooseTab)}>
             {panelTabs.map((view) => {
               const { Icon, label, tour } = PANEL_TABS[view];
@@ -1688,7 +1690,9 @@ export function ComputerPanel({
           </span>
           <ChevronRight size={14} className="shrink-0 text-ink-secondary rtl:-scale-x-100" aria-hidden="true" />
         </button>
-        </> : (
+        </> : <>
+          <p data-computer-screen-caption="" className="mt-2 text-center text-[13px] text-ink-tertiary">{t("computer.screenOf", { name: bot.name })}</p>
+          {whereOpen && <>
           <div className="mt-4 rounded-xl bg-card p-4" data-testid="where-works">
             <div className="text-[15px] font-medium text-ink">{t("computer.simple.whereWorks", { name: bot.name })}</div>
             <div role="group" aria-label={t("computer.destinationAria")} className="mt-3 grid grid-cols-3 gap-2">
@@ -1742,8 +1746,12 @@ export function ComputerPanel({
             {vpsPhase && <SimpleVpsChoices bot={bot} backend={cloudBackend} onBackend={(backend) => updateComputerSelection({ cloudBackend: backend })}
               onAutoStart={() => dispatch({ type: "updateBot", botId: bot.id, patch: { autoStartVps: !bot.autoStartVps } })} />}
           </div>
-        )}
-        {!advanced && <SimplePanelLinks views={panelTabs.filter((view) => view === "browser" || view === "files" || view === "android")} onChoose={chooseTab} />}
+          </>}
+          <SimplePanelRoutines
+            routines={botRoutines.map((routine) => ({ id: routine.id, name: routine.name, when: scheduleLabel(routine.schedule), enabled: routine.enabled }))}
+            onOpen={() => selectPanelView("routines")} onAdd={() => selectPanelView("routines")} />
+          <SimplePanelLinks views={panelTabs.filter((view) => view === "browser" || view === "files" || view === "android")} onChoose={chooseTab} />
+        </>}
       </div>
       )}
 

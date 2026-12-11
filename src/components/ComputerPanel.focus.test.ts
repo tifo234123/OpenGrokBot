@@ -212,17 +212,17 @@ describe("Simple mode's computer panel", () => {
     fixture.advanced = false;
   });
 
-  it("hands the keyboard's open to the Back arrow, since it has no tab row", async () => {
+  it("hands the keyboard's open to the close button, since it has no tab row", async () => {
     rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: true });
     await open(makeBot());
     expect(document.querySelector('[role="tablist"]')).toBeNull();
     runFrames();
-    expect(document.activeElement).toBe(document.querySelector("[data-computer-panel-back]"));
+    expect(document.activeElement).toBe(document.querySelector("[data-computer-panel-close]"));
   });
 
   it("moves an open panel to the Browser when something asks for it, and keeps no request for a later open", async () => {
     await open(makeBot());
-    expect(document.querySelector('[data-computer-panel-back="panel"]')).not.toBeNull();
+    expect(document.querySelector("[data-computer-panel-back]")).toBeNull();
     flushSync(() => askComputerPanelView("scout", "browser"));
     await settle();
     expect(document.querySelector('[data-testid="browser-switch-row"]')).not.toBeNull();

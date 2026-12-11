@@ -164,7 +164,13 @@ function render(forBot: Bot, props: { onOpenVmWorkspace?: (botId: string) => voi
     fixture.own = fixture.index;
     return tree;
   }
-  const html = renderToStaticMarkup(createElement(Capture));
+  let html = renderToStaticMarkup(createElement(Capture));
+  // The gear holds where the bot works; these cases read it, so it starts open.
+  const heading = nodes(tree).find((node) => node.type === SimplePanelHeading);
+  if (heading && heading.props.view === "computer" && !heading.props.settingsOpen) {
+    (heading.props.onSettings as () => void)();
+    html = renderToStaticMarkup(createElement(Capture));
+  }
   const all = nodes(tree);
   const buttons = all.filter((node) => node.type === "button");
   const button = (label: string) => buttons.find((node) => text(node.props.children) === label);
@@ -264,7 +270,7 @@ describe("Computer panel tabs", () => {
     expect(rendered.nodes.find((node) => node.props["data-testid"] === "where-works")).toBeDefined();
   });
 
-  it("opens on the Screen view in Simple whatever view was stored, with a Screen back from any other view", () => {
+  it("opens on the Screen view in Simple whatever view was stored, with a Screen back from any other view and a close on every view", () => {
     fixture.view.current = "files";
     const opened = render(makeBot());
     expect(opened.nodes.find((node) => node.props["data-testid"] === "where-works")).toBeDefined();
@@ -272,8 +278,8 @@ describe("Computer panel tabs", () => {
       const found = rendered.nodes.find((node) => node.type === SimplePanelHeading)!;
       return nodes(SimplePanelHeading(found.props as Parameters<typeof SimplePanelHeading>[0]));
     };
-    expect(heading(opened).find((node) => node.props["data-computer-panel-back"])?.props["data-computer-panel-back"]).toBe("panel");
-    expect(opened.html).not.toContain("data-computer-panel-close");
+    expect(heading(opened).find((node) => node.props["data-computer-panel-back"])).toBeUndefined();
+    expect(heading(opened).some((node) => node.props["data-computer-panel-close"])).toBe(true);
     const files = renderOn("files", makeBot());
     expect(files.nodes.some((node) => node.type === ComputerFilesPane)).toBe(true);
     const back = heading(files).find((node) => node.props["data-computer-panel-back"])!;
