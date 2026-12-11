@@ -7,8 +7,8 @@ import { OBJECT_BODY_IDS } from "./object-bodies.ts";
 import { MAUS_COLOR_NAMES } from "./wire.ts";
 
 describe("bot bodies", () => {
-  it("accepts every gradient body, every festival body and every object body", () => {
-    expect(BOT_BODY_IDS).toEqual([...MASCOT_BODY_IDS, ...CARVED_BODY_IDS, ...OBJECT_BODY_IDS]);
+  it("accepts every gradient body, every glossy body, every festival body and every object body", () => {
+    expect(BOT_BODY_IDS).toEqual([...MASCOT_BODY_IDS, "pebble", "droplet", "softcube", "bean", "softstar", ...CARVED_BODY_IDS, ...OBJECT_BODY_IDS]);
     expect(new Set(BOT_BODY_IDS).size).toBe(BOT_BODY_IDS.length);
     for (const id of BOT_BODY_IDS) expect(botBodySchema.safeParse(id).success).toBe(true);
   });

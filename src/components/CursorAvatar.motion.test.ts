@@ -52,8 +52,6 @@ const render = (avatars: Array<Partial<MausAvatarProps> & { ref?: React.Ref<Maus
   act(() => root.render(avatars.map((props, key) => createElement(MausAvatar, { key, color: "green", ...props }))));
 const run = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 const svgs = () => [...host.querySelectorAll("svg")];
-const bodyOf = (svg: SVGSVGElement) => svg.querySelector(":scope > g > g:nth-child(2)")!;
-const eyeOf = (svg: SVGSVGElement) => svg.querySelector("g[clip-path] path")!;
 
 function watch() {
   const records: MutationRecord[] = [];
@@ -135,12 +133,6 @@ describe("loops", () => {
     expect(sway(a)).not.toBeCloseTo(sway(b), 2);
   });
 
-  it("gives each mascot its own phase so a list never moves in step", () => {
-    render([{ state: "working", size: 60 }, { state: "working", size: 60 }]);
-    run(700);
-    const [one, two] = svgs();
-    expect(bodyOf(one!).getAttribute("transform")).not.toBe(bodyOf(two!).getAttribute("transform"));
-  });
 });
 
 describe("CursorAvatar at rest and under the pointer", () => {
@@ -154,94 +146,10 @@ describe("CursorAvatar at rest and under the pointer", () => {
     expect(mascotClock().pending()).toBe(0);
   });
 
-  it("follows the pointer within its neighbourhood, blinks, then settles and drops its listener", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.5);
-    const adds = vi.spyOn(document, "addEventListener");
-    const removes = vi.spyOn(document, "removeEventListener");
-    render([{ state: "idle", size: 36, animated: false }]);
-    run(200);
-    const svg = svgs()[0]!;
-    placeAt(svg, 36);
-    const moves = () => adds.mock.calls.filter(([type]) => type === "pointermove").length - removes.mock.calls.filter(([type]) => type === "pointermove").length;
-    const eyeBefore = eyeOf(svg).getAttribute("transform");
-    const changes = watch();
-    act(() => { svg.dispatchEvent(pointer("pointerenter", 150, 118)); });
-    expect(moves()).toBe(1);
-    run(120);
-    const shift = svg.querySelector("g[clip-path] > g > g")!;
-    expect(shift.getAttribute("transform")).toMatch(/^translate\(\d/);
-    run(900);
-    expect(eyeOf(svg).getAttribute("transform")).toBe(eyeBefore);
-    expect(changes.attributes().some((r) => r.target === eyeOf(svg) && r.attributeName === "transform")).toBe(true);
-    act(() => { svg.dispatchEvent(pointer("pointerleave", 160, 118)); });
-    act(() => { document.dispatchEvent(pointer("pointermove", 175, 118)); });
-    expect(moves()).toBe(1);
-    act(() => { document.dispatchEvent(pointer("pointermove", 400, 118)); });
-    expect(moves()).toBe(0);
-    run(1500);
-    expect(shift.getAttribute("transform")).toBeNull();
-    expect(mascotClock().pending()).toBe(0);
-    expect(changes.nodes()).toEqual([]);
-    changes.stop();
-  });
 
-  it("drops its pointer listener when unmounted mid-hover", () => {
-    const adds = vi.spyOn(document, "addEventListener");
-    const removes = vi.spyOn(document, "removeEventListener");
-    render([{ state: "idle", size: 36 }]);
-    run(100);
-    const svg = svgs()[0]!;
-    placeAt(svg, 36);
-    act(() => { svg.dispatchEvent(pointer("pointerenter", 118, 118)); });
-    act(() => root.unmount());
-    const added = adds.mock.calls.filter(([type]) => type === "pointermove");
-    const removed = removes.mock.calls.filter(([type]) => type === "pointermove");
-    expect(added).toHaveLength(1);
-    expect(removed.map(([, listener]) => listener)).toEqual(added.map(([, listener]) => listener));
-    root = createRoot(host);
-  });
 
-  it("blends a change of state instead of cutting, then stops", () => {
-    render([{ state: "working", size: 60, animated: true }]);
-    run(450);
-    const body = bodyOf(svgs()[0]!);
-    const working = body.getAttribute("transform");
-    expect(working).toBeTruthy();
-    const changes = watch();
-    render([{ state: "idle", size: 60, animated: false }]);
-    run(40);
-    expect(body.getAttribute("transform")).toBeTruthy();
-    run(1500);
-    expect(body.getAttribute("transform")).toBeNull();
-    expect(mascotClock().pending()).toBe(0);
-    expect(changes.nodes()).toEqual([]);
-    changes.stop();
-  });
 
-  it("only blinks on its own while engaged", () => {
-    render([{ state: "idle", size: 60, animated: false }, { state: "working", size: 60, animated: true }]);
-    run(300);
-    const [resting, working] = svgs();
-    const changes = watch();
-    run(15_000);
-    const blinked = (svg: SVGSVGElement) => changes.attributes().some((r) => r.target === eyeOf(svg) && r.attributeName === "transform");
-    expect(blinked(resting!)).toBe(false);
-    expect(blinked(working!)).toBe(true);
-    changes.stop();
-  });
 
-  it("rewrites only the eye heights through a blink", () => {
-    const ref = createRef<MausAvatarHandle>();
-    render([{ state: "idle", size: 60, animated: false, ref }]);
-    run(300);
-    const changes = watch();
-    act(() => ref.current!.blink());
-    run(BLINK_MS + 100);
-    const touched = new Set(changes.attributes().map((r) => `${(r.target as Element).tagName}.${r.attributeName}`));
-    expect([...touched]).toEqual(["path.transform"]);
-    expect(changes.attributes().length).toBeLessThanOrEqual(2 * Math.ceil((BLINK_MS + 100) / (1000 / 30)));
-    changes.stop();
-  });
 
   it("holds still under reduced motion, pointer included", () => {
     reducedMotion = true;
@@ -280,48 +188,7 @@ describe("CursorAvatar at rest and under the pointer", () => {
     changes.stop();
   });
 
-  it("follows from anywhere in its row and lets go when the pointer leaves the row", () => {
-    const adds = vi.spyOn(document, "addEventListener");
-    const removes = vi.spyOn(document, "removeEventListener");
-    act(() => root.render(createElement("button", { type: "button" }, createElement(MausAvatar, { color: "green", state: "idle", size: 36, animated: false }))));
-    run(200);
-    const svg = svgs()[0]!;
-    placeAt(svg, 36);
-    const row = host.querySelector("button")!;
-    const listening = () => adds.mock.calls.filter(([type]) => type === "pointermove").length - removes.mock.calls.filter(([type]) => type === "pointermove").length;
-    act(() => { row.dispatchEvent(pointer("pointerenter", 400, 118)); });
-    expect(listening()).toBe(1);
-    act(() => { document.dispatchEvent(pointer("pointermove", 420, 118)); });
-    run(300);
-    const shift = svg.querySelector("g[clip-path] > g > g")!;
-    expect(shift.getAttribute("transform")).toMatch(/^translate\(\d/);
-    act(() => { row.dispatchEvent(pointer("pointerleave", 500, 118)); });
-    expect(listening()).toBe(0);
-    run(1500);
-    expect(shift.getAttribute("transform")).toBeNull();
-    expect(mascotClock().pending()).toBe(0);
-  });
 
-  it.each(["excited", "alerting", "celebrate"] as const)("only glances and breathes when a resting %s mascot is hovered", (state) => {
-    render([{ state, size: 56, animated: false }]);
-    run(300);
-    const svg = svgs()[0]!;
-    placeAt(svg, 56);
-    act(() => { svg.dispatchEvent(pointer("pointerenter", 128, 128)); });
-    const glyph = bodyOf(svg).children[1] as SVGGElement;
-    let lowest = 0;
-    let glyphShown = false;
-    for (let i = 0; i < 70; i++) {
-      run(50);
-      const lift = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(bodyOf(svg).getAttribute("transform") ?? "");
-      lowest = Math.min(lowest, Number(lift?.[2] ?? 0));
-      glyphShown ||= glyph.childElementCount > 0 || glyph.style.opacity !== "0";
-    }
-    expect(lowest).toBeGreaterThan(-1);
-    expect(glyphShown).toBe(false);
-    expect(svg.querySelector(":scope > g > g:first-child")!.childElementCount).toBe(0);
-    expect(svg.querySelector(":scope > g > g:last-child")!.childElementCount).toBe(0);
-  });
 
   it("plays a festival body's beats and spins when nothing animates it, and never sticks wide-eyed", () => {
     const ref = createRef<MausAvatarHandle>();

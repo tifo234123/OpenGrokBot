@@ -796,7 +796,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
               "shrink-0 text-[12px] tabular-nums text-ink-secondary transition-opacity",
               // Simple rows and phones show the time on every row; Advanced only on the selected one. Either gives way to the
               // row's actions on hover.
-              simpleList ? "group-hover:opacity-0 group-focus-within:opacity-0" : selected ? "group-hover:opacity-0 group-focus-within:opacity-0 touch:opacity-0 max-md:touch:opacity-100" : "hidden max-md:inline",
+              simpleList ? "group-hover:opacity-0 group-focus-within:opacity-0 touch:opacity-0 max-md:touch:opacity-100" : selected ? "group-hover:opacity-0 group-focus-within:opacity-0 touch:opacity-0 max-md:touch:opacity-100" : "hidden max-md:inline",
             )}>
               {formatTime(last.at)}
             </span>

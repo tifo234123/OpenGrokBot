@@ -252,7 +252,8 @@ describe("header name", () => {
       const idleMarkup = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, busy: false } }));
       const pillOf = (markup: string) => {
         const start = markup.indexOf("data-chathead-pill");
-        return markup.slice(start, markup.indexOf("data-chathead-status", start));
+        // The mascot itself may move while busy; the pill around it may not.
+        return markup.slice(start, markup.indexOf("data-chathead-status", start)).replace(/ data-(?:busy|live)="true"/g, "");
       };
       expect(pillOf(busyMarkup)).not.toContain("animate-status-pulse");
       expect(pillOf(busyMarkup)).toBe(pillOf(idleMarkup));

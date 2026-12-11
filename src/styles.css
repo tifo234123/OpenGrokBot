@@ -4205,3 +4205,14 @@ button:disabled.bg-danger {
 [data-composer-actions] > [data-composer-end="mic"] { order: var(--composer-order-mic, 0); }
 [data-composer-actions] > [data-call-root] { order: var(--composer-order-call, 0); }
 [data-composer-actions] > :is([data-composer-send], [data-composer-follow-up]) { order: var(--composer-order-send, 0); }
+
+/* Glossy character avatars: a blink while the bot is busy, a one-shot blink on demand, and a soft bob. */
+.gloss-eyes { transform-box: fill-box; transform-origin: center; transition: transform 240ms ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .gloss-eyes[data-live] { animation: gloss-blink 4.6s infinite; }
+  .gloss-eyes[data-blink]:not([data-live]) { animation: gloss-blink-once 260ms ease-out; }
+  .gloss-body[data-busy] { animation: gloss-bob 1.8s ease-in-out infinite; }
+}
+@keyframes gloss-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+@keyframes gloss-blink-once { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(0.12); } }
+@keyframes gloss-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }

@@ -600,7 +600,7 @@ describe("the avatar editor", () => {
     expect(rendered.html).not.toContain(">Halloween<");
     expect(rendered.html).not.toContain(">Diwali<");
     expect(has(rendered, "data-avatar-face", "idle")).toBe(false);
-    expect(find(rendered, "aria-label", "Use the Cursor body").props["aria-pressed"]).toBe(true);
+    expect(find(rendered, "aria-label", "Use the Mark body").props["aria-pressed"]).toBe(true);
     click(find(rendered, "aria-label", "Use the Blob body"));
     expect(patch).toHaveBeenLastCalledWith({ mascotBody: "blob" });
     click(find(rendered, "aria-label", "Use blue mascot color"));
@@ -683,16 +683,16 @@ describe("the avatar editor", () => {
     expect(patch).toHaveBeenLastCalledWith({ mascotFaceColor: "white" });
   });
 
-  it("offers the finishes only on an engine-drawn body, the default cursor included, and Flat clears one", () => {
+  it("offers the finishes only on an engine-drawn body, not on a glossy one, and Flat clears one", () => {
     const fur = (bot: Bot) => {
       const props = ofType(editor(bot), MascotMaterialPicker)!.props as Parameters<typeof MascotMaterialPicker>[0];
       return capture(() => MascotMaterialPicker(props));
     };
     expect(fur(makeBot({ mascotBody: "pumpkin" })).html).toBe("");
     fresh();
-    expect(fur(makeBot()).html).toContain(">Finish<");
+    expect(fur(makeBot()).html).toBe("");
     fresh();
-    expect(fur(makeBot({ mascotBody: "cursor" })).html).toContain(">Finish<");
+    expect(fur(makeBot({ mascotBody: "pebble" })).html).toBe("");
     fresh();
     const bare = fur(makeBot({ mascotBody: "blob" }));
     expect(bare.html).toContain(">Finish<");

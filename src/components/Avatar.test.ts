@@ -10,7 +10,6 @@ import {
   type BotAvatarProps,
   type MausAvatarProps,
 } from "./Avatar";
-import { MASCOT_BODIES } from "../../shared/mascot-bodies";
 
 const render = (props: Partial<MausAvatarProps>) =>
   renderToStaticMarkup(createElement(MausAvatar, { color: "green", animated: false, ...props }));
@@ -21,8 +20,8 @@ const renderBot = (bot: Partial<BotAvatarProps["bot"]>) =>
   );
 
 describe("MausAvatar body", () => {
-  it("wears the cursor when no body is given", () => {
-    expect(render({})).toContain(MASCOT_BODIES.cursor.fit);
+  it("wears the glossy mark when no body is given", () => {
+    expect(render({})).toContain('data-gloss-body="cursor"');
   });
 
   it("draws every shape but the flat cursor with the Open Bot Avatar engine", () => {
@@ -32,12 +31,17 @@ describe("MausAvatar body", () => {
     expect(render({ bodyId: "cursor" })).not.toContain("data-object-body");
   });
 
-  it("moves the cursor onto the engine when it wears a finish, a bot with no body included", () => {
+  it("keeps the glossy mark whatever finish a bot has stored", () => {
     for (const material of ["matte", "metallic", "fluffy"] as const) {
-      expect(render({ bodyId: "cursor", material })).toContain('data-object-body="cursor"');
-      expect(renderBot({ mascotMaterial: material })).toContain('data-object-body="cursor"');
+      expect(render({ bodyId: "cursor", material })).toContain('data-gloss-body="cursor"');
+      expect(renderBot({ mascotMaterial: material })).not.toContain("data-object-body");
     }
-    expect(render({ material: "matte" }), "a decorative mascot has no body to finish").not.toContain("data-object-body");
+  });
+
+  it("draws each glossy character with its own body", () => {
+    for (const bodyId of ["pebble", "droplet", "softcube", "bean", "softstar"] as const) {
+      expect(render({ bodyId })).toContain(`data-gloss-body="${bodyId}"`);
+    }
   });
 
   it("paints the cursor in a gradient of its custom colour", () => {
@@ -49,9 +53,7 @@ describe("MausAvatar body", () => {
   it("falls back to the cursor for an unknown body", () => {
     // SAFETY: "hexagram" is deliberately not a MascotBodyId, to exercise the runtime fallback for persisted or streamed
     // data.
-    expect(render({ bodyId: "hexagram" as MausAvatarProps["bodyId"] })).toContain(
-      MASCOT_BODIES.cursor.fit,
-    );
+    expect(render({ bodyId: "hexagram" as MausAvatarProps["bodyId"] })).toContain('data-gloss-body="cursor"');
   });
 
   it("paints the cursor with the per-bot gradient, never a flat black fill", () => {
@@ -65,7 +67,7 @@ describe("MausAvatar body", () => {
 describe("mascot facial feature colors", () => {
   it.each(["white", "black"] as const)("uses %s for both eyes and mouth on every body type", (mascotFaceColor) => {
     const ink = mascotFaceColor === "white" ? "#ffffff" : "#000000";
-    for (const mascotBody of ["cursor", "pumpkin", "vampire"] as const) {
+    for (const mascotBody of ["pumpkin", "vampire"] as const) {
       for (const color of ["green", "chrome"] as const) {
         const markup = renderBot({ color, mascotBody, mascotFaceColor });
         expect(markup).toContain(`fill="${ink}"`);
@@ -73,14 +75,19 @@ describe("mascot facial feature colors", () => {
         expect(markup).not.toContain('visibility="hidden"');
       }
     }
+    expect(renderBot({ mascotFaceColor })).toContain(`fill="${ink}"`);
+    expect(renderBot({ mascotBody: "bean", mascotFaceColor })).toContain(`stroke="${ink}"`);
   });
 
-  it("cuts the features out of the body when no colour is set", () => {
-    expect(renderBot({ color: "chrome", mascotFaceColor: null })).toContain('stroke="#1E2833"');
-    for (const markup of [renderBot({ mascotBody: "ghost" }), renderBot({})]) {
-      expect(markup).toContain("<mask");
-      expect(markup).not.toMatch(/stroke="#(?:ffffff|0d0a10)"/);
-    }
+  it("cuts the features out of a festival body when no colour is set", () => {
+    const markup = renderBot({ mascotBody: "ghost" });
+    expect(markup).toContain("<mask");
+    expect(markup).not.toMatch(/stroke="#(?:ffffff|0d0a10)"/);
+  });
+
+  it("draws a glossy body's eyes in its own ink when no colour is set", () => {
+    expect(renderBot({})).toContain('fill="#111113"');
+    expect(renderBot({ mascotBody: "pebble" })).toContain('fill="#0B2219"');
   });
 
   it("does not paint features over an uploaded image", () => {
