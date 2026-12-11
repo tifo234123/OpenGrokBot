@@ -4,6 +4,7 @@ import { syncBrowserChrome } from "./browser-chrome";
 import { landLookAtOnce } from "./look-change";
 import { hasPriorRun } from "./prior-run";
 import { windowPrefChanged } from "./window-pref-changes";
+import { ensureLiquidLens } from "./liquid-lens";
 
 export { SKIN_IDS };
 export type SkinId = (typeof SKIN_IDS)[number];
@@ -112,6 +113,7 @@ function wearNativeGlass(on: boolean): void {
 function paintSkin(id: SkinId): void {
   changeSkin(id);
   if (id === "aurora") paintAuroraField();
+  if (id === "glass") ensureLiquidLens();
   syncBrowserChrome();
   for (const listener of listeners) listener();
   // On Windows the caption buttons sit in a native overlay the main process paints, out of CSS's reach.
