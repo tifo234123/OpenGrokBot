@@ -78,7 +78,7 @@ import {
   withDesktopCompanionAccess,
   withoutDesktopCompanionAccess,
 } from "./desktop-companion-client.mjs";
-import { isKnownSkin, skinChrome } from "./skin-overlay.cjs";
+import { isKnownSkin, skinChrome, skinMaterial } from "./skin-overlay.cjs"; import { wearMaterial } from "./window-material.mjs";
 import { installCredentialStoreIpc, readSecureCredentials } from "./secure-credentials.mjs";
 import { createControlPlaneClient } from "./control-plane-client.mjs";
 import {
@@ -2233,10 +2233,10 @@ ipcMain.handle("desktop:skin", (event, skin) => {
   try {
     talk.skin(skin); const { color } = skinChrome(skin);
     const win = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
-    if (win && !win.isDestroyed()) {
-      try { win.setBackgroundColor(color); } catch {}
-    }
+    const glass = Boolean(win && !win.isDestroyed()) && wearMaterial(win, skinMaterial(skin, process.platform));
+    if (win && !win.isDestroyed()) try { win.setBackgroundColor(glass ? "#00000000" : color); } catch {}
     if (mainWindow && event.sender === mainWindow.webContents) chromeRail.wearSkin(skin);
+    if (glass) return "glass";
   } catch {}
   return true;
 });

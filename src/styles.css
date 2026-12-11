@@ -3821,7 +3821,7 @@ button:disabled.bg-danger {
   outline-offset: -1.5px;
 }
 :root,
-:is([data-skin="midnight"], [data-skin="foundry"], [data-skin="graphite"], [data-skin="dusk"], [data-skin="halloween"], [data-skin="diwali"], [data-skin="aurora"]) {
+:is([data-skin="midnight"], [data-skin="foundry"], [data-skin="graphite"], [data-skin="dusk"], [data-skin="halloween"], [data-skin="diwali"], [data-skin="aurora"], [data-skin="glass"]) {
   --radius-menu: 12px;
   --menu-shadow: 0 14px 32px -10px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.35);
 }
@@ -4216,3 +4216,238 @@ button:disabled.bg-danger {
 @keyframes gloss-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
 @keyframes gloss-blink-once { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(0.12); } }
 @keyframes gloss-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* ────────────────────────────────────────────────────────────────────────
+   GLASS
+   Dark frosted glass. In the desktop app on Windows 11 and macOS the window is
+   transparent over the system's own material (acrylic, vibrancy), and the root
+   carries data-native-glass; elsewhere the page paints a misty stand-in
+   wallpaper of its own and frosts it with backdrop-filter. The raised fills are
+   white veils rather than greys, so they read as glass over either ground.
+   ──────────────────────────────────────────────────────────────────────── */
+[data-skin="glass"] {
+  --code-color-scheme: dark;
+  --color-app: #161618;
+  --color-panel: #1f1f22;
+  --color-frame: var(--color-panel);
+  --color-raised: #2c2c30;
+  --color-raised-hover: #38383d;
+  --color-composer: #222225;
+  --color-composer-ring: #3c3c41;
+  --color-card: #232326;
+  --color-menu: #26262a;
+  --color-menu-hover: color-mix(in srgb, var(--color-raised) 70%, transparent);
+  --color-menu-active: var(--color-raised);
+  --color-inset: #121214;
+  --color-control: #303034;
+  --color-hairline: #3a3a3f;
+
+  --color-ink: #f5f5f7;
+  --color-ink-secondary: #f5f5f7a8;
+  --color-ink-tertiary: #f5f5f794;
+
+  --color-accent: #4a8cff;
+  --color-accent-border: #6ea2ff;
+  --color-accent-text: #8ab6ff;
+  --color-focus: #6ea2ff;
+  --color-accent-ink: #ffffff;
+  --color-bubble-user: #3a3a3f;
+  --color-bubble-user-ink: #ffffff;
+
+  --color-success: #3ddc84;
+  --color-danger: #ff5a52;
+  --color-danger-ink: #2a0508;
+  --color-success-ink: #052e16;
+  --color-warning: #ffb340;
+  --color-scrollbar: #4a4a50;
+  --color-maus-line: #f5f5f7;
+
+  --color-edge: #ffffff17;
+
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", system-ui, sans-serif;
+  --tracking-ui: 0.012em;
+
+  /* No sharp corners anywhere: every radius a step softer than the other skins'. */
+  --radius-xs: 10px;
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-2xl: 26px;
+  --radius-3xl: 30px;
+  --radius-4xl: 34px;
+  --radius-menu: 24px;
+  --identity-green: #009957;
+  --identity-blue: #377FE6;
+  --identity-red: #da4f55;
+  --identity-orange: #E78531;
+  --identity-purple: #906ccf;
+  --identity-cyan: #0EA5C6;
+  --identity-pink: #D84F8B;
+  --identity-yellow: #D8A729;
+  --identity-teal: #01A492;
+  --identity-coral: #E5634E;
+  --identity-silver: #A8ADB4;
+  --identity-chrome: #B3BAC4;
+
+  /* What the panes are tinted with over the ground: the sidebar lighter, the content darker. */
+  --pane-sidebar: rgb(46 46 50 / 0.58);
+  --pane-content: rgb(16 16 19 / 0.72);
+  --pane-blur: blur(48px) saturate(185%);
+}
+
+/* The live page wears white veils where the skin's block names solid colours: the block stays solid for the picker's
+   miniature and for the contrast checks. */
+[data-skin="glass"]:not([data-skin-preview]) {
+  --color-raised: rgb(255 255 255 / 0.08);
+  --color-inset: rgb(0 0 0 / 0.22);
+  --color-control: rgb(255 255 255 / 0.1);
+  --color-hairline: rgb(255 255 255 / 0.12);
+  --color-composer-ring: rgb(255 255 255 / 0.13);
+  --color-menu: rgb(38 38 42 / 0.84);
+  --color-bubble-user: rgb(255 255 255 / 0.14);
+  --color-scrollbar: rgb(255 255 255 / 0.18);
+  --color-raised-hover: rgb(255 255 255 / 0.12);
+  --color-composer: rgb(255 255 255 / 0.07);
+  --color-card: rgb(255 255 255 / 0.06);
+}
+
+/* The stand-in wallpaper: fog over dark green hills, drawn in gradients. */
+:root[data-skin="glass"]:not([data-native-glass]) body {
+  background-color: #2a322e;
+  background-image:
+    radial-gradient(110% 70% at 18% 8%, rgb(176 186 186 / 0.85), transparent 60%),
+    radial-gradient(80% 60% at 88% 4%, rgb(150 160 164 / 0.8), transparent 55%),
+    radial-gradient(60% 55% at 30% 62%, rgb(44 70 56 / 0.9), transparent 70%),
+    radial-gradient(70% 60% at 82% 78%, rgb(26 46 36 / 0.95), transparent 70%),
+    linear-gradient(180deg, #7d8684 0%, #46524c 38%, #24302a 70%, #141a17 100%);
+  background-attachment: fixed;
+}
+:root[data-skin="glass"][data-native-glass] body {
+  background: transparent;
+}
+
+@scope ([data-skin="glass"]:not([data-skin-preview])) to ([data-skin]) {
+  main.bg-app [data-composer-backdrop] {
+    display: none;
+  }
+  main.bg-app .glass-scroller[data-composer-cut] {
+    --composer-cut: linear-gradient(to top, transparent var(--composer-top, 0px), #000 calc(var(--composer-top, 0px) + 12px));
+    -webkit-mask-image: var(--scroller-top-mask, linear-gradient(#000, #000)), var(--composer-cut);
+    mask-image: var(--scroller-top-mask, linear-gradient(#000, #000)), var(--composer-cut);
+    mask-composite: intersect;
+  }
+  /* The chosen row: a pill of glass with a lit top edge, as a sheet of glass would catch the light. */
+  aside[data-look="sidebar"] [aria-current="page"] {
+    background-color: rgb(255 255 255 / 0.09);
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.22);
+  }
+  .popover-surface {
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 18px 40px -12px rgb(0 0 0 / 0.65), 0 2px 8px rgb(0 0 0 / 0.3);
+  }
+  /* Rounded to the end: the message bar, the search field, the sidebar's rows, menu items and fields are capsules, an
+     icon button a circle. A message bar grown to several lines, and a tile (a picture, a skin preview), keep soft
+     corners instead: a tall box at full radius would turn into a stadium. */
+  [data-look="composer"]:not([data-multiline]),
+  [data-sidebar-search-field] > div,
+  aside[data-look="sidebar"] div:has(> input[type="text"], > input:not([type])):has(> svg.lucide-search),
+  button:not([role="radio"], :has(img, [data-skin-preview])),
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="tab"],
+  aside[data-look="sidebar"] [role="button"][data-look^="sidebar-"] {
+    border-radius: 9999px;
+  }
+  .popover-surface, [role="menu"], [role="listbox"] {
+    border-radius: var(--radius-menu);
+  }
+  [data-look="composer"][data-multiline] {
+    border-radius: 26px;
+  }
+  /* Radii written into a component as pixels, not tokens, softened the same way. */
+  [class~="rounded-[2px]"],
+  [class~="rounded-[3px]"],
+  [class~="rounded-[4px]"],
+  [class~="rounded-[5px]"] {
+    border-radius: 12px;
+  }
+  [class~="rounded-[6px]"],
+  [class~="rounded-[7px]"],
+  [class~="rounded-[8px]"] {
+    border-radius: 16px;
+  }
+  [class~="rounded-[10px]"],
+  [class~="rounded-[12px]"] {
+    border-radius: 24px;
+  }
+  [class~="rounded-[14px]"],
+  [class~="rounded-[16px]"] {
+    border-radius: 28px;
+  }
+}
+
+@layer utilities {
+  @scope ([data-skin="glass"]:not([data-skin-preview])) to ([data-skin]) {
+    aside[data-look="sidebar"].bg-panel {
+      /* What inside it matches the sidebar by painting the panel colour (the bots' tiles, the fades) lets the glass show. */
+      --color-panel: transparent;
+      background-color: var(--pane-sidebar);
+      border-color: rgb(0 0 0 / 0.45);
+      box-shadow: inset -0.5px 0 0 rgb(255 255 255 / 0.06);
+    }
+    :where(aside).bg-panel:not([data-look="sidebar"]) {
+      background-color: color-mix(in srgb, var(--pane-content) 80%, rgb(40 40 46 / 0.6));
+    }
+    main.bg-app {
+      background-color: var(--pane-content);
+    }
+    [data-window-frame-bar].bg-frame {
+      background-color: transparent;
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+  /* Over the page's own wallpaper the panes frost it; over the system's material the system has already blurred the
+     desktop, and a second blur over a transparent page would only cost frames. */
+  @scope ([data-skin="glass"]:not([data-native-glass]):not([data-skin-preview])) to ([data-skin]) {
+    :is(aside[data-look="sidebar"], main.bg-app, aside.bg-panel) {
+      -webkit-backdrop-filter: var(--pane-blur);
+      backdrop-filter: var(--pane-blur);
+    }
+  }
+  @scope ([data-skin="glass"]:not([data-skin-preview])) to ([data-skin]) {
+    :is(.bg-menu, .popover-surface, [role="dialog"].bg-panel) {
+      -webkit-backdrop-filter: blur(30px) saturate(170%);
+      backdrop-filter: blur(30px) saturate(170%);
+    }
+    main.bg-app :is(.bg-card, .bg-composer, .bg-bubble-user) {
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      backdrop-filter: blur(24px) saturate(150%);
+    }
+    main.bg-app .glass-bar[data-glass-fade]::before {
+      background: rgb(14 14 17 / 0.3);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      backdrop-filter: blur(20px) saturate(150%);
+      mask-image: linear-gradient(to bottom, black 40%, transparent);
+    }
+  }
+}
+
+/* Without transparency the glass is plain dark panes. */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root[data-skin="glass"] body {
+    background: var(--color-app);
+  }
+  @layer utilities {
+    @scope ([data-skin="glass"]:not([data-skin-preview])) to ([data-skin]) {
+      aside[data-look="sidebar"].bg-panel {
+        background-color: var(--color-panel);
+      }
+      main.bg-app {
+        background-color: var(--color-app);
+      }
+    }
+  }
+}

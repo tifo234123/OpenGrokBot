@@ -36,7 +36,7 @@ describe("skins", () => {
     expect(reference.size).toBeGreaterThan(15);
     expect(reference).toContain("--color-composer-ring");
     for (const id of SKIN_IDS) {
-      expect([...reference].filter((t) => !tokensOf(id).has(t))).toEqual([]);
+      expect([...reference].filter((t) => !tokensOf(id).has(t)), id).toEqual([]);
     }
   });
 
@@ -101,11 +101,19 @@ describe("skins", () => {
     },
   );
 
-  it("adds Aurora last, dark, with its light field kept off the picker miniature", () => {
-    expect(SKIN_IDS.at(-1)).toBe("aurora");
+  it("adds Aurora before Glass, dark, with its light field kept off the picker miniature", () => {
+    expect(SKIN_IDS.at(-2)).toBe("aurora");
     expect(SKINS.find((s) => s.id === "aurora")?.name).toBe("Aurora");
     expect(css).toMatch(/\[data-skin="aurora"\] \{[^}]*--code-color-scheme: dark;/);
     expect(css).toMatch(/@scope \(\[data-skin="aurora"\]:not\(\[data-skin-preview\]\)\) to \(\[data-skin\]\)\s*\{\s*main\.bg-app\s*\{/);
+  });
+
+  it("adds Glass last, dark, rounded, with its stand-in wallpaper dropped over the system's material", () => {
+    expect(SKIN_IDS.at(-1)).toBe("glass");
+    expect(SKINS.find((s) => s.id === "glass")?.name).toBe("Glass");
+    expect(css).toMatch(/\[data-skin="glass"\] \{[^}]*--code-color-scheme: dark;[^}]*--radius-menu: 24px;/);
+    expect(css).toMatch(/:root\[data-skin="glass"\]:not\(\[data-native-glass\]\) body \{[^}]*background-image:/);
+    expect(css).toMatch(/:root\[data-skin="glass"\]\[data-native-glass\] body \{\s*background: transparent;/);
   });
 
   it("describes each skin exactly once", () => {

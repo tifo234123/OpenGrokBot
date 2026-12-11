@@ -28,6 +28,7 @@ export const SKINS: readonly Skin[] = [
   { id: "halloween", name: "Halloween", tagline: "Plum after dark, lit in pumpkin orange. Bats optional." },
   { id: "diwali", name: "Diwali", tagline: "Indigo night, lit in marigold and diya gold. Fireworks optional." },
   { id: "aurora", name: "Aurora", tagline: "Near-black, crossed by a band of green light. Glass on top." },
+  { id: "glass", name: "Glass", tagline: "Heavy frosted glass. Your desktop shows through." },
 ];
 
 /** "system" follows the OS between the light and dark skins below; anything else pins one skin. */
@@ -101,6 +102,13 @@ function changeSkin(id: SkinId): void {
   document.documentElement.dataset.skin = id;
 }
 
+/** Set while the window is transparent over the system's glass, so the Glass skin stops painting its stand-in wallpaper. */
+function wearNativeGlass(on: boolean): void {
+  const root = document.documentElement;
+  if (on) root.setAttribute("data-native-glass", "");
+  else root.removeAttribute?.("data-native-glass");
+}
+
 function paintSkin(id: SkinId): void {
   changeSkin(id);
   if (id === "aurora") paintAuroraField();
@@ -108,8 +116,11 @@ function paintSkin(id: SkinId): void {
   for (const listener of listeners) listener();
   // On Windows the caption buttons sit in a native overlay the main process paints, out of CSS's reach.
   try {
-    void window.ogb?.applySkin?.(id)?.catch(() => undefined);
+    const told = window.ogb?.applySkin?.(id);
+    if (!told) wearNativeGlass(false);
+    else void told.then((said) => wearNativeGlass(said === "glass" && document.documentElement.dataset.skin === id), () => wearNativeGlass(false));
   } catch {
+    wearNativeGlass(false);
   }
 }
 

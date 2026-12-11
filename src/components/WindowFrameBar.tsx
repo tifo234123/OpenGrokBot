@@ -13,6 +13,7 @@ import { FrameBarPinnedPages } from "./FrameBarPinnedPages";
 import { NotificationBell } from "./NotificationsPanel";
 import { UpdateIndicator } from "./UpdateIndicator";
 import { WindowPlaceTitle } from "./WindowPlaceTitle";
+import { useCaptionLights } from "./WindowCaptionButtons";
 
 /** A button in the frame's top bar: small, quiet, the bar's height and no more. */
 export const FRAME_BAR_BUTTON = "flex size-[22px] shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-ink/[0.07] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus";
@@ -37,9 +38,11 @@ export function WindowFrameBar({ notifications = false, sidebarUpdate = false, r
   const tabsSupported = railTabsSupported(), tabsHere = framed && tabsSupported;
   const tabsRoom = useTabsRoom(tabsHere);
   const tabsShown = tabsHere && usePlaces().tabs === true;
+  const glassLights = useCaptionLights();
   useEffect(() => { if (frameable) sayFrameDrawn(framed, barHeight(tabsSupported)); }, [frameable, framed, tabsSupported]);
   if (!framed) return null;
-  const mac = capabilities.windowChrome === "mac-inset";
+  // Lights at the left end: the system's on macOS, the Glass skin's own on Windows (WindowCaptionButtons).
+  const lightsLeft = capabilities.windowChrome === "mac-inset" || (glassLights && capabilities.windowChrome === "win-caption");
   const { dragProps } = captionChrome(capabilities.windowChrome);
   return (
     <div
@@ -48,13 +51,13 @@ export function WindowFrameBar({ notifications = false, sidebarUpdate = false, r
       className={cn("ml-[calc(-1*var(--rail-beside,0px))] grid shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center bg-frame", tabsSupported ? "h-10" : "h-7")}
     >
       {/* macOS: the traffic lights span 12-72px of the window, so the first button starts at 80px. */}
-      <div data-frame-bar-start className={cn("flex min-w-0 items-center gap-0.5", mac ? "pl-20" : "pl-[calc(var(--rail-beside,0px)+8px)]")}>
+      <div data-frame-bar-start className={cn("flex min-w-0 items-center gap-0.5", lightsLeft ? "pl-20" : "pl-[calc(var(--rail-beside,0px)+8px)]")}>
         {tabsHere ? <div ref={tabsRoom} data-frame-tabs-room className={cn("h-10", tabsShown ? "min-w-28 flex-1" : "w-px")} />
           : !railInSidebar && <ChromeRailToggle bar={FRAME_BAR_BUTTON} />}
         <FrameBarPinnedPages />
       </div>
       {tabsShown ? <span aria-hidden="true" /> : <WindowPlaceTitle />}
-      <div data-frame-bar-end className={cn("flex items-center justify-end gap-0.5", mac ? "pr-2" : "pr-[140px]")}>
+      <div data-frame-bar-end className={cn("flex items-center justify-end gap-0.5", lightsLeft ? "pr-2" : "pr-[140px]")}>
         {!sidebarUpdate && <UpdateIndicator bar={FRAME_BAR_BUTTON} />}
         {notifications && <NotificationBell bar={FRAME_BAR_BUTTON} />}
         <button

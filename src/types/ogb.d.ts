@@ -441,7 +441,8 @@ const __APP_VERSION__: string;
       /** Opens an http(s) link in the user's default browser. */
       openExternal?(url: string): Promise<boolean>;
       /** Recolor the native window chrome for a skin; absent on older builds. */
-      applySkin?(skin: string): Promise<boolean>;
+      /** "glass" when the system's own material (acrylic, vibrancy) now shows through a transparent window. */
+      applySkin?(skin: string): Promise<boolean | "glass">;
       /** The window's own frame, this desktop's choice (Settings → Appearance). Absent on an older app. */
       windowFrame?: {
         state(): Promise<import("../../electron/desktop-prefs.mjs").WindowFrameState>;

@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { SKIN_CHROME, DEFAULT_SKIN, skinChrome, isKnownSkin, skinIsLight } = require("./skin-overlay.cjs");
+const { SKIN_CHROME, DEFAULT_SKIN, skinChrome, isKnownSkin, skinIsLight, skinMaterial } = require("./skin-overlay.cjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, "../src/styles.css"), "utf8");
@@ -77,5 +77,14 @@ describe("skin overlay chrome", () => {
   it("paints Aurora's near-black ground behind the caption buttons", () => {
     expect(skinChrome("aurora")).toEqual({ color: "#0b0c0b", symbolColor: "#b4bab4" });
     expect(skinIsLight("aurora")).toBe(false);
+  });
+
+  it("lays acrylic under Glass on Windows and vibrancy on macOS, and no material under any other skin", () => {
+    expect(skinMaterial("glass", "win32")).toBe("acrylic");
+    expect(skinMaterial("glass", "darwin")).toBe("under-window");
+    expect(skinMaterial("glass", "linux")).toBeNull();
+    expect(skinMaterial("aurora", "win32")).toBeNull();
+    expect(skinMaterial("midnight", "darwin")).toBeNull();
+    expect(skinIsLight("glass")).toBe(false);
   });
 });

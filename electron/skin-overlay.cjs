@@ -16,6 +16,7 @@ const SKIN_CHROME = Object.freeze({
   halloween: Object.freeze({ color: "#110d16", symbolColor: "#c2b3cc" }),
   diwali: Object.freeze({ color: "#100d1f", symbolColor: "#cdbfdc" }),
   aurora: Object.freeze({ color: "#0b0c0b", symbolColor: "#b4bab4" }),
+  glass: Object.freeze({ color: "#161618", symbolColor: "#b8b8bd" }),
 });
 
 const DEFAULT_SKIN = "midnight";
@@ -35,4 +36,13 @@ function skinIsLight(skin) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 127.5;
 }
 
-module.exports = { SKIN_CHROME, DEFAULT_SKIN, skinChrome, isKnownSkin, skinIsLight };
+/** The system material a skin lays under a transparent page, or null for an opaque window. Windows 11 draws acrylic,
+ * macOS a vibrancy view; elsewhere the page paints its own stand-in. */
+function skinMaterial(skin, platform) {
+  if (skin !== "glass") return null;
+  if (platform === "win32") return "acrylic";
+  if (platform === "darwin") return "under-window";
+  return null;
+}
+
+module.exports = { SKIN_CHROME, DEFAULT_SKIN, skinChrome, isKnownSkin, skinIsLight, skinMaterial };
