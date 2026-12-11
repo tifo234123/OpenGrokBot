@@ -1,4 +1,4 @@
-import { Puzzle } from "lucide-react";
+import { Plug, Puzzle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/cn";
@@ -68,6 +68,25 @@ function AppFaceIcon({ face, className }: { face: AppFace; className?: string })
 
 /** The outer logos fan out while the pill is hovered. */
 const FAN = ["motion-safe:group-hover/apps:-translate-x-[3px] motion-safe:group-hover/apps:-rotate-[8deg]", "", "motion-safe:group-hover/apps:translate-x-[3px] motion-safe:group-hover/apps:rotate-[8deg]"];
+
+/** Simple's foot row: a plug and "Plugins", a full-width row like the account's under it. */
+export function SidebarPluginsRow() {
+  const pluginsOpen = useStoreSelector((state) => state.pluginsOpen);
+  const dispatch = useStoreDispatch();
+  return (
+    <button
+      type="button"
+      data-tour="nav-apps"
+      data-sidebar-nav="apps"
+      aria-pressed={pluginsOpen}
+      onClick={() => dispatch({ type: "togglePlugins", open: true })}
+      className={cn("flex h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-[14px] leading-5 text-ink transition-colors hover:bg-ink/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus", pluginsOpen && "bg-ink/[0.06]")}
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center text-ink-secondary"><Plug size={17} aria-hidden="true" /></span>
+      <span className="truncate">{t("sidebar.plugins")}</span>
+    </button>
+  );
+}
 
 /** `circle` is the collapsed rail's round button. */
 export function SidebarConnectApps({ circle = false }: { circle?: boolean }) {

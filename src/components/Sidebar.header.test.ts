@@ -398,7 +398,7 @@ describe("sidebar head and foot", () => {
 });
 
 describe("sidebar foot in Simple mode", () => {
-  it("puts the account avatar then the Connect apps pill in the foot, with Automations and Team map in the account menu", () => {
+  it("puts a Plugins row above the account row in the foot, with Automations and Team map in the account menu", () => {
     fixture.advanced = false;
     const html = render();
     const foot = html.slice(html.indexOf('data-glass-bar="bottom"'));
@@ -407,13 +407,13 @@ describe("sidebar foot in Simple mode", () => {
     expect(html).not.toContain('data-sidebar-nav="team-map"');
     expect(html.match(/data-sidebar-nav="apps"/g)).toHaveLength(1);
     expect(foot.indexOf("data-sidebar-account")).toBeGreaterThan(-1);
-    expect(foot.indexOf("data-sidebar-account")).toBeLessThan(foot.indexOf('data-sidebar-nav="apps"'));
-    expect(foot).toMatch(/data-tour="nav-apps" data-sidebar-nav="apps"[^>]*>(<[^>]*>)*Connect apps</);
-    expect(foot.match(/data-app-face="/g)).toHaveLength(3);
+    expect(foot.indexOf('data-sidebar-nav="apps"')).toBeLessThan(foot.indexOf("data-sidebar-account"));
+    expect(foot).toMatch(/data-tour="nav-apps" data-sidebar-nav="apps"[^>]*>(<[^>]*>)*Plugins</);
+    expect(foot).toContain("lucide-plug");
     expect(foot).not.toContain("data-sidebar-quiet");
   });
 
-  it("puts the update button after the Connect apps pill in the foot once an update is downloaded", () => {
+  it("puts the update button on the account row, under the Plugins row, once an update is downloaded", () => {
     fixture.advanced = false;
     expect(render()).not.toContain("data-update-indicator");
     fixture.updater = { status: "downloaded", version: "9.9.9" } as UpdaterState;

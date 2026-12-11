@@ -2748,6 +2748,7 @@
   "sidebar.nav.automations": "Automations",
   "sidebar.nav.connectedApps": "Connected apps",
   "sidebar.connectApps": "Connect apps",
+  "sidebar.plugins": "Plugins",
   "sidebar.tools": "Tools",
   "sidebar.section.expand": "Expand {name}",
   "sidebar.section.collapse": "Collapse {name}",
