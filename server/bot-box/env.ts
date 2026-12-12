@@ -16,6 +16,8 @@ export const BOX_ENV_NAMES: ReadonlySet<string> = new Set([
   "SSH_CONNECTION",
   // The engines' own telemetry opt-outs, set while usage data is off.
   "QWEN_TELEMETRY_ENABLED", "QWEN_USAGE_STATISTICS_ENABLED",
+  // Security: NIM's key alone; a GPU host's other NVIDIA_ settings (CUDA, the driver) stay on the server.
+  "NVIDIA_API_KEY",
 ]);
 
 /** The one SSH_CONNECTION value a box may see (server/drivers/antigravity-acp.ts starts the native CLI with it). */
@@ -48,7 +50,7 @@ export const BOX_ENV_OMB_PREFIXES: readonly string[] = ["OMB_MCP_TOKEN_", "OMB_G
 export const BOX_ENV_PREFIXES: readonly string[] = [
   "LC_", "OPENMAUSBOT_", "NPM_CONFIG_", "npm_config_",
   "ANTHROPIC_", "CLAUDE_", "CODEX_", "OPENAI_", "OPENCODE_", "OPENROUTER_", "GEMINI_", "GOOGLE_", "GROK_", "XAI_",
-  "MISTRAL_", "CEREBRAS_", "GROQ_", "GREENFERENCE_", "MODELGO_", "NVIDIA_", "META_", "MINIMAX_", "KIMI_", "MOONSHOT_", "CURSOR_", "FACTORY_", "CLINE_", "HERMES_",
+  "MISTRAL_", "CEREBRAS_", "GROQ_", "GREENFERENCE_", "MODELGO_", "META_", "MINIMAX_", "KIMI_", "MOONSHOT_", "CURSOR_", "FACTORY_", "CLINE_", "HERMES_",
   "QODER_", "MUSE_", "PI_", "DWEB_", "UNSLOTH_", "FAKE_CLAUDE_", "MCP_", "ANTIGRAVITY_", "AGY_",
 ];
 

@@ -94,6 +94,14 @@ describe("the box's environment allow-list", () => {
     ]);
   });
 
+  it("passes NVIDIA's API key and none of a GPU host's other NVIDIA_ settings", () => {
+    const kept = boxEnvironment({
+      NVIDIA_API_KEY: "nvapi-1", NVIDIA_VISIBLE_DEVICES: "all", NVIDIA_DRIVER_CAPABILITIES: "compute,utility", NVIDIA_REQUIRE_CUDA: "cuda>=12",
+      OMB_NVIDIA_NIM_API_KEY: "nvapi-2",
+    });
+    expect(Object.keys(kept)).toEqual(["NVIDIA_API_KEY"]);
+  });
+
   it("a denied name loses even against an allowing list or prefix, and the never-list beats everything", () => {
     expect(boxEnvironmentAllows("OMB_COMMS_TOKEN")).toBe(true);
     expect(boxEnvironmentAllows("OMB_COMMS_TOKEN", new Set(["OMB_COMMS_TOKEN"]))).toBe(false);

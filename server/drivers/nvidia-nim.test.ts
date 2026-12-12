@@ -16,40 +16,38 @@ const stream = (res: ServerResponse, chunks: unknown[]) => {
 };
 
 describe("the NIM model list", () => {
-  it("keeps the chat models of the recorded catalog and drops embedders, guards, detectors and task models", () => {
+  it("keeps only the recorded chat models known to call tools: the bundled ones and those the catalog marks", () => {
     const listed = nimModelList(RECORDED)!;
     expect(listed.options.map(option => option.id)).toEqual([
-      "google/gemma-3-12b-it",
-      "google/gemma-3-4b-it",
-      "minimaxai/minimax-m3.1-flash",
       "mistralai/mistral-large-4-1t-a52b",
       "moonshotai/kimi-k3.1-pro",
-      "nvidia/cosmos-reason2-8b",
-      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "nvidia/nemotron-3-ultra-550b-a55b",
-      "nvidia/nemotron-3.5-bolt-e4b",
       "nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      "poolside/laguna-xs-2.1",
-      "stepfun-ai/step-5-preview",
-      "thinkingmachines/inkling-2-mini",
-      "thinkingmachines/inkling-2-small",
       "z-ai/glm-5.3-flash",
     ]);
     expect(listed.options.find(option => option.id === "moonshotai/kimi-k3.1-pro")).toEqual({ id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro", contextWindow: 1048576 });
-    expect(listed.options.find(option => option.id === "stepfun-ai/step-5-preview")?.label).toBe("Step 5 Preview");
     expect([...listed.images].sort()).toEqual(["moonshotai/kimi-k3.1-pro", "nvidia/nemotron-3.5-super-vl-120b-a12b"]);
+  });
+
+  it("drops a chat model listed by id alone, and keeps one the catalog says calls tools", () => {
+    const listed = nimModelList({ data: [
+      { id: "google/gemma-3-4b-it" },
+      { id: "stepfun-ai/step-5-preview", supports_tools: true },
+      { id: "z-ai/glm-5.3-flash", supports_tools: false },
+    ] });
+    expect(listed?.options).toEqual([{ id: "stepfun-ai/step-5-preview", label: "Step 5 Preview" }]);
   });
 
   it("drops a model the catalog marks as no chat, no tools or another endpoint, and ignores malformed rows", () => {
     const mixed = nimModelList({ data: [
-      { id: "acme/chat-llm", model_type: "llm" },
-      { id: "acme/vision", model_type: "vlm" },
-      { id: "acme/speech", model_type: "asr" },
+      { id: "acme/chat-llm", model_type: "llm", supports_tools: true },
+      { id: "acme/vision", model_type: "vlm", supports_tools: true },
+      { id: "acme/speech", model_type: "asr", supports_tools: true },
       { id: "acme/no-tools", supports_tools: false },
-      { id: "acme/decider", supported_endpoints: ["/v1/decisions"] },
-      { id: "acme/chat-llm", model_type: "llm" },
-      null, { id: " " }, { id: "acme/bad-window", context_window: -1 },
+      { id: "acme/decider", supported_endpoints: ["/v1/decisions"], supports_tools: true },
+      { id: "acme/chat-llm", model_type: "llm", supports_tools: true },
+      null, { id: " " }, { id: "acme/bad-window", context_window: -1, supports_tools: true },
     ] });
     expect(mixed?.options).toEqual([{ id: "acme/chat-llm", label: "Chat Llm" }, { id: "acme/vision", label: "Vision" }]);
     expect([...mixed!.images]).toEqual(["acme/vision"]);
@@ -66,7 +64,7 @@ describe("NIM thinking levels", () => {
     expect(variants("nvidia/nemotron-3.5-super-vl-120b-a12b")).toEqual(["off", "low", "medium", "high"]);
     expect(variants("nvidia/nemotron-3-ultra-550b-a55b")).toEqual(["none", "medium", "high"]);
     expect(variants("nvidia/nemotron-3.5-lightning-30b-a3b")).toEqual(["off", "on"]);
-    expect(nimModelList(RECORDED)!.options.find(option => option.id === "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")?.variants?.map(variant => variant.id)).toEqual(["off", "on"]);
+    expect(nimModelList({ data: [{ id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", supports_tools: true }] })!.options[0]?.variants?.map(variant => variant.id)).toEqual(["off", "on"]);
     for (const id of ["moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash", "mistralai/mistral-large-4-1t-a52b"]) expect(variants(id), id).toBeUndefined();
   });
 
@@ -171,6 +169,32 @@ describe("NVIDIA NIM provider", () => {
       await instance.refreshModels?.();
       expect(instance.models).toEqual(previous);
     }
+  });
+
+  it("follows the bundled default, else the first bundled model the live list still has, before an unrelated one", async () => {
+    const instance = await create({ url: base });
+    models = { data: [{ id: "acme/new-model", supports_tools: true }, { id: "z-ai/glm-5.3-flash" }, { id: "nvidia/nemotron-3-ultra-550b-a55b" }] };
+    await instance.refreshModels?.();
+    expect(instance.models.default).toBe("nvidia/nemotron-3-ultra-550b-a55b");
+    models = { data: [{ id: "acme/new-model", supports_tools: true }, { id: "nvidia/nemotron-3.5-super-vl-120b-a12b" }] };
+    await instance.refreshModels?.();
+    expect(instance.models.default).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    models = { data: [{ id: "acme/new-model", supports_tools: true }] };
+    await instance.refreshModels?.();
+    expect(instance.models.default).toBe("acme/new-model");
+  });
+
+  it("sends a model not known to call tools its turns without tools, rather than have them refused", async () => {
+    const instance = await create({ url: base });
+    await instance.refreshModels?.();
+    const recorder = recordEvents(instance.adapter);
+    try {
+      await instance.adapter.sendTurn({ threadId: "unknown", text: "Hello", model: "google/gemma-3-4b-it" });
+      expect(await recorder.until(event => event.type === "turn.completed")).toMatchObject({ ok: true });
+      const request = requests.find(request => request.path === "/v1/chat/completions")!;
+      expect(request.body).toMatchObject({ model: "google/gemma-3-4b-it" });
+      expect(request.body).not.toHaveProperty("tools");
+    } finally { recorder.stop(); }
   });
 
   it("streams the selected model with its thinking level, tools and the key as a bearer token", async () => {

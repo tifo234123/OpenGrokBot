@@ -60,6 +60,7 @@ export const NIM_FALLBACK_MODELS: ModelCatalog = {
   ].map(withThinking),
 };
 const FALLBACK_IMAGE_MODELS = ["nvidia/nemotron-3.5-super-vl-120b-a12b", "moonshotai/kimi-k3.1-pro"];
+const BUNDLED_IDS = [NIM_FALLBACK_MODELS.default, ...NIM_FALLBACK_MODELS.options.map((option) => option.id)];
 
 const modelCard = z.object({
   id: z.string().trim().min(1),
@@ -75,10 +76,12 @@ type ModelCard = z.output<typeof modelCard>;
 const NON_CHAT = /embed|rerank|retriever|guard|safety|clip|gliner|pii|detector|translate|calibration|starcoder|parse|ocr|reward|asr|tts/i;
 const answersChat = (model: ModelCard) => !NON_CHAT.test(model.id) &&
   (!model.supported_endpoints || model.supported_endpoints.some((endpoint) => endpoint.endsWith("/chat/completions"))) &&
-  (!model.model_type || model.model_type === "llm" || model.model_type === "vlm") &&
-  model.supports_tools !== false;
+  (!model.model_type || model.model_type === "llm" || model.model_type === "vlm");
+// A turn sends `tools`, which a model that cannot call tools may refuse; most rows have nothing but an id, so a row is
+// offered only when the catalog says it calls tools or the bundled list vouches for it.
+const callsTools = (model: ModelCard) => model.supports_tools === true || (model.supports_tools === undefined && BUNDLED_IDS.includes(model.id));
 
-/** The chat models of a GET /v1/models reply and the ones that take images, or null when it lists none. */
+/** The tool-calling chat models of a GET /v1/models reply and the ones that take images, or null when it lists none. */
 export function nimModelList(body: unknown): { options: ModelCatalog["options"]; images: Set<string> } | null {
   const rows = z.object({ data: z.array(z.unknown()) }).safeParse(body);
   if (!rows.success) return null;
@@ -87,7 +90,7 @@ export function nimModelList(body: unknown): { options: ModelCatalog["options"];
   const images = new Set<string>();
   for (const row of rows.data.data) {
     const parsed = modelCard.safeParse(row);
-    if (!parsed.success || !answersChat(parsed.data) || options.some((option) => option.id === parsed.data.id)) continue;
+    if (!parsed.success || !answersChat(parsed.data) || !callsTools(parsed.data) || options.some((option) => option.id === parsed.data.id)) continue;
     const { id, context_window, model_type } = parsed.data;
     const label = known.get(id)?.label ?? titleCaseModelId(id.slice(id.indexOf("/") + 1), /[-_ ]+/);
     options.push(withThinking({ ...known.get(id), id, label, ...(context_window ? { contextWindow: context_window } : {}) }));
@@ -131,11 +134,12 @@ export const NvidiaNimDriver: ProviderDriver<NvidiaNimConfig> = {
     const apiKey = (input.environment.NVIDIA_API_KEY ??
       (config.url === NVIDIA_NIM_URL ? process.env.NVIDIA_API_KEY : undefined) ?? "").trim();
     const withConfiguredModel = (options: ModelCatalog["options"]): ModelCatalog => {
-      const preferred = config.model ?? NIM_FALLBACK_MODELS.default;
       if (config.model && !options.some((option) => option.id === config.model)) {
         options = [withThinking({ id: config.model, label: config.model }), ...options];
       }
-      return { default: options.some((option) => option.id === preferred) ? preferred : options[0].id, options };
+      const listed = new Set(options.map((option) => option.id));
+      const preferred = config.model ?? BUNDLED_IDS.find((id) => listed.has(id)) ?? options[0].id;
+      return { default: preferred, options };
     };
     let catalog = withConfiguredModel(NIM_FALLBACK_MODELS.options);
     let imageModels = new Set(FALLBACK_IMAGE_MODELS);
@@ -158,6 +162,9 @@ export const NvidiaNimDriver: ProviderDriver<NvidiaNimConfig> = {
     return createOpenAIChatRuntime({
       input, driverKind: "nvidiaNim", apiKey, apiUrl: config.url,
       tools: config.tools, models: () => catalog, refreshModels, reasoning: true, modelVariants: true,
+      // A bot may keep a model no longer offered (picked from an older list): unless it is known to call tools, its turns
+      // go without them rather than be refused.
+      toolUse: (model) => model === config.model || BUNDLED_IDS.includes(model) || catalog.options.some((option) => option.id === model),
       computerUse: true, imageInput: (model) => imageModels.has(model),
       nudgeAnnouncedAction: true,
       requestBody: (model, messages, stream, variant) => ({ model, messages, stream, ...nimThinkingBody(model, variant) }),
