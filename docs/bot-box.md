@@ -269,7 +269,7 @@ turn can use that app, the answer offers the app's connect card first, or says t
 Connected apps (Composio) were already behind the harness
 (`/api/internal/connectors/*` with a per-turn bearer) and stay there.
 
-A key whose CLI takes no base URL from the environment (xAI, Mistral, Groq, Greenference, ModelGo, Cerebras, MiniMax, Kimi, Grok Build's `CURSOR_API_KEY`, Factory,
+A key whose CLI takes no base URL from the environment (xAI, Mistral, Groq, Greenference, ModelGo, NVIDIA NIM, Cerebras, MiniMax, Kimi, Grok Build's `CURSOR_API_KEY`, Factory,
 Cline, OpenCode, OpenRouter's own variable) stays raw in that box, and the report names it under `broker.unbrokered`,
 so the gap is visible. The Grok Build engine process itself gets no key in its environment: the driver removes
 `CURSOR_API_KEY`, `GROK_BUILD_API_KEY` and `CURSOR_AUTH_TOKEN` and hands the key over only in ACP `authenticate`, and a

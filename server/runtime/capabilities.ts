@@ -47,6 +47,7 @@ const ENGINES: Readonly<Record<string, EngineRow>> = {
   groq: CHAT_ROW,
   greenference: CHAT_ROW,
   modelgo: CHAT_ROW,
+  nvidiaNim: CHAT_ROW,
   meta: CHAT_ROW,
 };
 

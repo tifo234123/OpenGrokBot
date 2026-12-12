@@ -35,6 +35,7 @@ export interface ConfigStatus {
   groq?: SavedKey;
   greenference?: SavedKey;
   modelgo?: SavedKey;
+  nvidiaNim?: SavedKey;
   deepseek?: SavedKey;
   meta?: SavedKey;
   /** X research comes with MausBot Cloud plans: `included` while this server holds the plan's relay credential;

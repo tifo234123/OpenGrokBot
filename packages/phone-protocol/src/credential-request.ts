@@ -113,6 +113,12 @@ export const CREDENTIAL_TARGETS = {
     placeholder: "Paste your ModelGo API key",
     helpUrl: MODELGO_URL,
   },
+  nvidiaNimApiKey: {
+    label: "NVIDIA NIM API key",
+    description: "Runs models hosted on NVIDIA NIM with your own key.",
+    placeholder: "nvapi-…",
+    helpUrl: "https://build.nvidia.com/settings/api-keys",
+  },
   metaApiKey: {
     label: "Meta API key",
     description: "Runs Meta's models with your own key.",
@@ -133,7 +139,7 @@ export type LoginCredentialTargetId = "onePasswordToken";
 export type ConfigCredentialTargetId = Exclude<CredentialTargetId, LoginCredentialTargetId>;
 /** AI provider keys: refused where Admin manages the models, and typed only in the computer's own app or a desktop paired to it, never on a phone. */
 export const PROVIDER_CREDENTIAL_TARGETS = [
-  "openaiApiKey", "anthropicApiKey", "openrouterApiKey", "mistralApiKey", "minimaxApiKey", "cerebrasApiKey", "groqApiKey", "greenferenceApiKey", "modelgoApiKey", "metaApiKey", "deepseekApiKey",
+  "openaiApiKey", "anthropicApiKey", "openrouterApiKey", "mistralApiKey", "minimaxApiKey", "cerebrasApiKey", "groqApiKey", "greenferenceApiKey", "modelgoApiKey", "nvidiaNimApiKey", "metaApiKey", "deepseekApiKey",
 ] as const satisfies readonly ConfigCredentialTargetId[];
 export type DesktopCredentialSlot = ConfigCredentialTargetId;
 export type CredentialConfig = {
@@ -152,6 +158,7 @@ export type CredentialConfig = {
   groq?: { key?: string };
   greenference?: { key?: string };
   modelgo?: { key?: string };
+  nvidiaNim?: { key?: string };
   meta?: { key?: string };
   deepseek?: { key?: string };
   /** Not in the settings file: the server fills it from its login store. */
@@ -226,6 +233,8 @@ export function credentialConfigPatch(id: ConfigCredentialTargetId, value: strin
       return { greenference: { key: value } };
     case "modelgoApiKey":
       return { modelgo: { key: value } };
+    case "nvidiaNimApiKey":
+      return { nvidiaNim: { key: value } };
     case "metaApiKey":
       return { meta: { key: value } };
     case "deepseekApiKey":
@@ -271,6 +280,8 @@ export function credentialIsConfigured(config: CredentialConfig, id: CredentialT
       return Boolean(config.greenference?.key);
     case "modelgoApiKey":
       return Boolean(config.modelgo?.key);
+    case "nvidiaNimApiKey":
+      return Boolean(config.nvidiaNim?.key);
     case "metaApiKey":
       return Boolean(config.meta?.key);
     case "deepseekApiKey":

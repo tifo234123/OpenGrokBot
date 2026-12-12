@@ -29,6 +29,7 @@ import { CerebrasDriver } from "./cerebras.ts";
 import { GroqDriver } from "./groq.ts";
 import { GreenferenceDriver } from "./greenference.ts";
 import { ModelgoDriver } from "./modelgo.ts";
+import { NvidiaNimDriver } from "./nvidia-nim.ts";
 import { MetaDriver } from "./meta.ts";
 import { MuseCodeDriver } from "./muse-code.ts";
 import { MinimaxDriver } from "./minimax.ts";
@@ -64,6 +65,7 @@ export const BUILT_IN_DRIVERS: readonly AnyProviderDriver[] = [
   GroqDriver,
   GreenferenceDriver,
   ModelgoDriver,
+  NvidiaNimDriver,
   MetaDriver,
   MuseCodeDriver,
   DeepSeekAgentDriver,

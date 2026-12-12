@@ -158,6 +158,14 @@ export function GreenferenceMark({ size = 16, className }: IconProps) {
   </svg>;
 }
 
+export function NvidiaNimMark({ size = 16, className }: IconProps) {
+  // A plain lettermark of our own, deliberately not NVIDIA's logo artwork.
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#5E8C00" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="5" strokeWidth={1.8} />
+    <path d="M8.25 16V8l7.5 8V8" strokeWidth={2.1} />
+  </svg>;
+}
+
 export function ModelgoMark({ size = 16, className }: IconProps) {
   const id = useId().replace(/\W/gu, "");
   // The icon from ModelGo's supplied logo, without its wordmark, whose dark text is unreadable in the dark themes.
@@ -219,6 +227,8 @@ export function ProviderMark({ driverKind, size, className }: IconProps & { driv
       return <GreenferenceMark size={size} className={className} />;
     case "modelgo":
       return <ModelgoMark size={size} className={className} />;
+    case "nvidiaNim":
+      return <NvidiaNimMark size={size} className={className} />;
     default:
       return (
         <span className={cn("flex size-full items-center justify-center text-[10px] font-semibold tracking-tight text-ink-secondary", className)}>

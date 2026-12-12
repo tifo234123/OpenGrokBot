@@ -61,6 +61,7 @@ const DRIVER_FAMILIES: ReadonlyArray<readonly [RegExp, string]> = [
   [/droid/i, "factory"],
   [/hermes/i, "nous"],
   [/greenference/i, "greenference"],
+  [/nvidia/i, "nvidia"],
 ];
 
 const GATEWAY = /^(?:opencode-go|opencode|zen|openrouter|vercel|groq|fireworks(?:-ai)?|together(?:_ai)?|deepinfra|cerebras|togetherai|ollama|lmstudio|local)\//;

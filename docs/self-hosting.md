@@ -1947,7 +1947,7 @@ The note needs an engine that accepts a message in the middle of a turn
 only the stop, and only if you set it. The note and the stop do not cover bots
 on API models or turns in a room yet.
 
-Bots on API models (xAI, Mistral, Groq, Greenference, ModelGo, Cerebras, Meta, MiniMax or an
+Bots on API models (xAI, Mistral, Groq, Greenference, ModelGo, NVIDIA NIM, Cerebras, Meta, MiniMax or an
 OpenAI-compatible endpoint) end a turn as failed when a tool call failed and
 the bot then answered. With the loop guard on, set `loopGuard.correctiveRounds`
 (0-5, default 0) and such a bot is sent back to re-run the failed call up to
@@ -1956,7 +1956,7 @@ that succeed. A tool call that was denied is never sent back.
 
 ## Tool calls in one turn
 
-A bot on an API model (xAI, Mistral, Groq, Greenference, ModelGo, Cerebras,
+A bot on an API model (xAI, Mistral, Groq, Greenference, ModelGo, NVIDIA NIM, Cerebras,
 Meta, MiniMax or an OpenAI-compatible endpoint) may make at most 200 tool calls
 in one turn. A turn that reaches the limit stops with "Stopped after 200 tool
 calls without a final answer", and work nobody is watching continues from where

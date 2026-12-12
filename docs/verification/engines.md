@@ -153,6 +153,26 @@ Checked against the live public list on 2026-10-30: 10 models, of which 5 call
 tools (GLM 5.3 Flash, Qwen3.6 27B, Gemma 4 31B, GLM 4.7 Flash, Qwen3 14B), and
 chat without a key answers 401. A real chat turn needs a real key.
 
+## NVIDIA NIM API setup
+
+```sh
+pnpm exec vitest run server/drivers/nvidia-nim.test.ts server/config.test.ts server/credential-request.test.ts src/components/keys/key-catalog.test.ts src/components/ModelPicker.simple.test.ts
+```
+
+These use a local stand-in for `https://integrate.api.nvidia.com/v1` and a
+recorded `GET /v1/models` (`server/fixtures/nvidia-nim-models.json`). They
+check the preset endpoint, the bearer key, that the server's key never goes to
+another host, the chat-model filter (embedders, rerankers, guard and safety
+classifiers, detectors and other task models are left out), the bundled list
+shown before a key's live list arrives, the thinking levels each Nemotron
+model takes (`reasoning_effort` or `chat_template_kwargs.enable_thinking`),
+and that the picker lists NVIDIA NIM with its mark. They never call NVIDIA.
+
+Checked against the live catalog on 2026-12-12: `GET /v1/models` answers 200
+with or without a key, even a wrong one, so it proves nothing about a key and
+Settings has no Test for this row. Chat without a key answers 401 and with a
+wrong key 403. A real chat turn needs a real key.
+
 ## Meta Muse: Model API and Muse Code
 
 ```sh

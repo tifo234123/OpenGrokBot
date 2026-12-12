@@ -1,6 +1,6 @@
 /** Whether an engine keeps the bot's project folder: a backup without it must not take over a turn that works in files. */
 export function supportsWorkspaceFiles(driverKind: string): boolean {
-  return !["grok", "openai-compat", "minimax", "mistral", "cerebras", "groq", "greenference", "modelgo", "meta"].includes(driverKind);
+  return !["grok", "openai-compat", "minimax", "mistral", "cerebras", "groq", "greenference", "modelgo", "nvidiaNim", "meta"].includes(driverKind);
 }
 
 /** The engine fields that decide whether one AI can carry on another's turn, on the server and in the backup list alike. */

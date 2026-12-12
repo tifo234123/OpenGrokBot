@@ -10,6 +10,7 @@ export const CREDENTIAL_PATCH = {
   groqApiKey: (value) => ({ groq: { key: value } }),
   greenferenceApiKey: (value) => ({ greenference: { key: value } }),
   modelgoApiKey: (value) => ({ modelgo: { key: value } }),
+  nvidiaNimApiKey: (value) => ({ nvidiaNim: { key: value } }),
   metaApiKey: (value) => ({ meta: { key: value } }),
   deepseekApiKey: (value) => ({ deepseek: { key: value } }),
   // A phone names the server with the key that goes there (phoneKeyCredential checks it); the desktop sends the key alone.
@@ -50,6 +51,7 @@ const PHONE_KEY_CREDENTIALS = Object.freeze({
   groq: "groqApiKey",
   greenference: "greenferenceApiKey",
   modelgo: "modelgoApiKey",
+  nvidiaNim: "nvidiaNimApiKey",
   meta: "metaApiKey",
   xai: "xaiApiKey",
   deepseek: "deepseekApiKey",

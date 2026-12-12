@@ -1171,6 +1171,7 @@
               "groqApiKey",
               "greenferenceApiKey",
               "modelgoApiKey",
+              "nvidiaNimApiKey",
               "metaApiKey",
               "deepseekApiKey",
               "email"

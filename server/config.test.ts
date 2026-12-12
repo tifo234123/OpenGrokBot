@@ -1049,6 +1049,21 @@ describe("default fleet", () => {
     expect(map.modelgoOwn.environment).toEqual({ MODELGO_API_KEY: "modelgo-own" });
   });
 
+  it("adds NVIDIA NIM to product fleets and sends its workspace key only to NVIDIA's own host", () => {
+    const cfg: AppConfig = { nvidiaNim: { key: "nvapi-workspace" }, instances: {
+      codex: { driver: "codex" },
+      nimCustomHost: { driver: "nvidiaNim", config: { url: "https://another.example.test/v1" } },
+      nimSameHost: { driver: "nvidiaNim", config: { url: "https://integrate.api.nvidia.com/v1/" } },
+      nimOwn: { driver: "nvidiaNim", environment: { NVIDIA_API_KEY: "nvapi-own" } },
+    } };
+    const map = instanceConfigs(cfg);
+    expect(map.nvidiaNim.environment).toEqual({ NVIDIA_API_KEY: "nvapi-workspace" });
+    expect(map.codex.environment).toEqual({});
+    expect(map.nimCustomHost.environment).toEqual({});
+    expect(map.nimSameHost.environment).toEqual({ NVIDIA_API_KEY: "nvapi-workspace" });
+    expect(map.nimOwn.environment).toEqual({ NVIDIA_API_KEY: "nvapi-own" });
+  });
+
   it("preserves an existing compatible account named Groq when adding the built-in provider", () => {
     const map = instanceConfigs({ groq: { key: "workspace-key" }, instances: {
       codex: { driver: "codex" },
@@ -2793,6 +2808,7 @@ describe("a key the desktop app hands the server as an environment variable", ()
     ["CEREBRAS_API_KEY", "cerebras", "CEREBRAS_API_KEY"],
     ["OMB_GROQ_API_KEY", "groq", "GROQ_API_KEY"],
     ["OMB_GREENFERENCE_API_KEY", "greenference", "GREENFERENCE_API_KEY"],
+    ["OMB_NVIDIA_NIM_API_KEY", "nvidiaNim", "NVIDIA_API_KEY"],
     ["OMB_META_API_KEY", "meta", "META_API_KEY"],
     ["OMB_DEEPSEEK_API_KEY", "deepseek", "DEEPSEEK_API_KEY"],
     ["OPENAI_COMPAT_API_KEY", "openaiCompat", "OPENAI_COMPAT_API_KEY"],

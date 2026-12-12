@@ -15,6 +15,7 @@ const PHONE_KEY_FIELDS: Readonly<Record<string, Readonly<Record<string, "string"
   anthropic: { key: "string", everyClaudeBot: "boolean" },
   ...Object.fromEntries(PROVIDER_KEY_KINDS.filter((kind) => kind !== "anthropic" && kind !== "openaiCompat").map((kind) => [kind, { key: "string" }])),
   deepseek: { key: "string" },
+  nvidiaNim: { key: "string" },
   opencodeGo: { apiKey: "string" },
   openaiCompat: { key: "string", url: "string", model: "string" },
 };

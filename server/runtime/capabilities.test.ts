@@ -43,6 +43,7 @@ const EXPECTED: Record<string, EngineCapabilities> = {
   groq: chat,
   greenference: chat,
   modelgo: chat,
+  nvidiaNim: chat,
   meta: chat,
 };
 

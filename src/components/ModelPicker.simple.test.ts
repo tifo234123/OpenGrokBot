@@ -970,6 +970,35 @@ describe("the model picker in Simple mode", () => {
     expect(plain).not.toContain("data-simple-thinking");
   });
 
+  it("lists NVIDIA NIM as its own provider with its mark, and offers a model's thinking levels only where NIM takes them", () => {
+    const nim: InstanceInfo = {
+      ...engine("nvidiaNim", "nvidiaNim", "NVIDIA NIM (API)", "api", [
+        { id: "nvidia/nemotron-3.5-super-vl-120b-a12b", label: "Nemotron 3.5 Super VL 120B",
+          variants: [{ id: "off", label: "No thinking" }, { id: "low", label: "Low" }, { id: "medium", label: "Medium" }, { id: "high", label: "High" }] },
+        { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning 30B", variants: [{ id: "off", label: "No thinking" }, { id: "on", label: "Thinking" }] },
+        { id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro" },
+      ]),
+      capabilities: { modelVariants: true },
+    };
+    fixture.instances = [claude(), nim];
+    const listed = open(bot());
+    expect(list(listed).groups.map((entry) => entry.label)).toEqual(["Claude", "NVIDIA NIM · API key"]);
+    expect(labels(listed, "nvidiaNim")).toEqual(["Nemotron 3.5 Super VL 120B", "Nemotron 3.5 Lightning 30B", "Kimi K3.1 Pro"]);
+    const heading = region(menu(listed.html), 'data-simple-provider="nvidiaNim"');
+    expect(heading).toContain(">NVIDIA NIM · API key</span>");
+    expect(heading).toContain('stroke="#5E8C00"');
+    const band = (model: string) => {
+      fixture.values = [];
+      return region(menu(open(bot(undefined, "nvidiaNim", model)).html), "data-simple-effort-band");
+    };
+    const options = (html: string) => [...html.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1]);
+    expect(options(band("nvidia/nemotron-3.5-super-vl-120b-a12b"))).toEqual(["Use session setting", "Off", "Low", "Medium", "High"]);
+    expect(options(band("nvidia/nemotron-3.5-lightning-30b-a3b"))).toEqual(["Use session setting", "Off", "On"]);
+    const kimi = band("moonshotai/kimi-k3.1-pro");
+    expect(kimi).not.toContain("<select");
+    expect(kimi).not.toContain("data-simple-thinking");
+  });
+
   it("leaves Advanced mode on the full picker", () => {
     fixture.advanced = true;
     const opened = open(bot());

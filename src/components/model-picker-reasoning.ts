@@ -13,7 +13,7 @@ const CHAT_ENGINE_VARIANTS: Readonly<Record<string, LocaleKey>> = {
 
 export const variantLabel = (option: ModelVariantOption, driverKind?: string): string => {
   if (option.id === "default" && driverKind === "opencodeGo") return t("model.variant.openCodeDefault");
-  return driverKind === "openai-compat" && Object.hasOwn(CHAT_ENGINE_VARIANTS, option.id) ? t(CHAT_ENGINE_VARIANTS[option.id]!) : option.label;
+  return (driverKind === "openai-compat" || driverKind === "nvidiaNim") && Object.hasOwn(CHAT_ENGINE_VARIANTS, option.id) ? t(CHAT_ENGINE_VARIANTS[option.id]!) : option.label;
 };
 
 /** ACP variant ids are opaque; their model/session declares the available choices. */
