@@ -3,11 +3,11 @@
 // could send it to OpenAI.
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { verificationServerEnvironment } from "./control-omb.ts";
 
-const childEnv = (parentEnv: NodeJS.ProcessEnv) => verificationServerEnvironment(parentEnv, join(tmpdir(), "omb-fixture-env"), 9100);
+const childEnv = (parentEnv: NodeJS.ProcessEnv, options?: { startEmpty?: boolean }) => verificationServerEnvironment(parentEnv, join(tmpdir(), "omb-fixture-env"), 9100, options);
 
 describe("a fixture driven from a real browser", () => {
   it("trusts this machine's browsers as `pnpm dev` does, unless the caller tests the sign-in", () => {
@@ -22,6 +22,25 @@ describe("a fixture driven from a real browser", () => {
 
   it("checks every narrowed save of bots.json against the whole serialization", () => {
     expect(childEnv({}).OMB_BOTS_SAVE_CHECK).toBe("1");
+  });
+});
+
+describe("a fixture's empty start", () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it("starts empty when the caller asks, by option or in the environment it hands in", () => {
+    vi.stubEnv("OMB_START_EMPTY", undefined);
+    expect(childEnv({}, { startEmpty: true }).OMB_START_EMPTY).toBe("1");
+    expect(childEnv({ OMB_START_EMPTY: "1" }).OMB_START_EMPTY).toBe("1");
+    expect(childEnv({ OMB_START_EMPTY: "1" }, { startEmpty: false })).not.toHaveProperty("OMB_START_EMPTY");
+    expect(childEnv({})).not.toHaveProperty("OMB_START_EMPTY");
+  });
+
+  it("keeps its starter bot when the launching shell exported OMB_START_EMPTY", () => {
+    vi.stubEnv("OMB_START_EMPTY", "1");
+    expect(childEnv(process.env)).not.toHaveProperty("OMB_START_EMPTY");
+    expect(childEnv({ ...process.env, FAKE_CLAUDE_MODE: "hang" })).not.toHaveProperty("OMB_START_EMPTY");
+    expect(childEnv(process.env, { startEmpty: true }).OMB_START_EMPTY).toBe("1");
   });
 });
 

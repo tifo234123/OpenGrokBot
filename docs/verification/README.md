@@ -14,6 +14,8 @@ Start a fixture in one terminal:
 node --experimental-strip-types scripts/control-omb.ts launch
 ```
 
+Add `--empty` for a new desktop install with no bot yet; every other fixture starts with one starter bot, whatever the shell exported.
+
 Run the foreground launcher directly rather than through `pnpm`; this ensures
 it receives Ctrl-C and can stop its child before removing the temporary data.
 

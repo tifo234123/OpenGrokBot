@@ -131,7 +131,11 @@ export interface VerificationServer {
 
 /** A temporary home in `dataDir`, the fake engine's knobs from `parentEnv`, node
  * on PATH, and nothing else from the parent shell or this machine's CLIs. */
-export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, dataDir: string, port: number): NodeJS.ProcessEnv {
+/** `startEmpty` starts the fixture as a new desktop install with no bot. Unset, it follows an `OMB_START_EMPTY: "1"` the
+ * caller put in `parentEnv` itself, never one the launching shell exported. */
+export interface VerificationFixtureOptions { startEmpty?: boolean }
+
+export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, dataDir: string, port: number, options: VerificationFixtureOptions = {}): NodeJS.ProcessEnv {
   const childEnv: NodeJS.ProcessEnv = {};
   const platformKeys = new Set(["SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "LANG", "LC_ALL", "TZ"]);
   for (const [key, value] of Object.entries(parentEnv)) {
@@ -280,7 +284,7 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
     if (/^\d{1,7}$/.test(parentEnv[knob] ?? "")) childEnv[knob] = parentEnv[knob];
   }
   // A new desktop install's empty start, for the checks of a place with no bot yet; every other fixture keeps its starter.
-  if (parentEnv.OMB_START_EMPTY === "1") childEnv.OMB_START_EMPTY = "1";
+  if (options.startEmpty ?? (parentEnv.OMB_START_EMPTY === "1" && process.env.OMB_START_EMPTY !== "1")) childEnv.OMB_START_EMPTY = "1";
   // The UI checks drive this fixture from a real browser, as `pnpm dev` does; OMB_DEV_TRUST_LOCAL_BROWSER=0 tests the sign-in.
   if (parentEnv.OMB_DEV_TRUST_LOCAL_BROWSER !== "0") childEnv.OMB_DEV_TRUST_LOCAL_BROWSER = "1";
   // Desktop mode: the owner capability the app would hand the server.
@@ -333,6 +337,7 @@ export async function launchVerificationServer(
   staticDir?: string,
   /** Tests only: changes the fixture's config.json before its first start, so a test need not start it twice. */
   configure?: (config: Record<string, any>, dataDir: string) => void,
+  fixture: VerificationFixtureOptions = {},
 ): Promise<VerificationServer> {
   if (boatFixtureApi) {
     if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(boatFixtureApi)) {
@@ -417,7 +422,7 @@ export async function launchVerificationServer(
   writeFileSync(join(dataDir, "config.json"), JSON.stringify(config, null, 2));
 
   const log = openSync(logPath, "a", 0o600);
-  const childEnv = verificationServerEnvironment(parentEnv, dataDir, port);
+  const childEnv = verificationServerEnvironment(parentEnv, dataDir, port, fixture);
   // Opt-in live Local VM fixture: keep the temporary home and fake engine,
   // granting only the explicitly selected machine connection and static UI.
   if (localVm) Object.assign(childEnv, {
@@ -550,7 +555,8 @@ async function main() {
     process.once("SIGTERM", cancelStartup);
     let session: VerificationServer;
     try {
-      session = await launchVerificationServer(process.env, startup.signal);
+      session = await launchVerificationServer(process.env, startup.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, undefined,
+        { startEmpty: process.argv.slice(3).includes("--empty") });
     } finally {
       process.removeListener("SIGINT", cancelStartup);
       process.removeListener("SIGTERM", cancelStartup);

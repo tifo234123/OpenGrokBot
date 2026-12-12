@@ -93,7 +93,8 @@ it("makes MausBot a new server's first bot, never deleted, hidden by its switch,
 }, 120_000);
 
 it("starts a new desktop install with only the Personality Creator, and makes the first one added in the look asked for, not a MausBot", async () => {
-  const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_MODE: "hang", OMB_START_EMPTY: "1" });
+  const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_MODE: "hang" },
+    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, undefined, { startEmpty: true });
   const api = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${fixture.info.url}${path}`, { method, headers: { "content-type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(10_000) });

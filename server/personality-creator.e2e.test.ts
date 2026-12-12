@@ -5,7 +5,8 @@ import { expect, it } from "vitest";
 import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
 
 it("puts only the Personality Creator on an empty install, refuses to delete or rename it, and gives its turns the app catalog", async () => {
-  const fixture = await launchVerificationServer({ ...process.env, OMB_START_EMPTY: "1", FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_REPLIES: JSON.stringify(["What should it do?"]) });
+  const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_REPLIES: JSON.stringify(["What should it do?"]) },
+    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, undefined, { startEmpty: true });
   const api = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${fixture.info.url}${path}`, { method, headers: { "content-type": "application/json", origin: fixture.info.url },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(10_000) });
