@@ -37,6 +37,7 @@ export { CodeBlock, HIGHLIGHT_CACHE_MAX, HIGHLIGHT_CACHE_MAX_CHARS, HIGHLIGHT_MA
 import { FilePreviewButton } from "./FilePreviewButton";
 import { SaveIconButton, useHtmlPreview } from "./HtmlFilePreview";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu"; import { isPlaceId } from "@/lib/place-chat";
+import { AGENT_DRAFT_FENCE, parseAgentDraft } from "../../shared/agent-draft"; import { AgentDraftCard, AgentDraftPending } from "./AgentDraftCard";
 
 const mermaidCache = new Map<string, string>();
 const MERMAID_CACHE_MAX = 50;
@@ -667,7 +668,7 @@ type OpenFence = NonNullable<MarkdownPart["fence"]>;
 const OPEN_FENCE_KEY = "pre-0";
 
 function MarkdownCode({ node, children, fence }: BlockProps & { fence?: OpenFence }) {
-  if (fence) return <CodeBlock code={fence.code} lang={fence.lang} initialWrap={fence.wrap} open />;
+  if (fence) return fence.lang.trim().toLowerCase() === AGENT_DRAFT_FENCE ? <AgentDraftPending /> : <CodeBlock code={fence.code} lang={fence.lang} initialWrap={fence.wrap} open />;
   const streamSource = use(StreamSourceContext);
   const position = (node as { position?: { start: { offset?: number }; end: { offset?: number } } } | undefined)?.position;
   const open = streamSource !== null && !closedFence(streamSource, position?.start.offset, position?.end.offset);
@@ -680,6 +681,7 @@ function MarkdownCode({ node, children, fence }: BlockProps & { fence?: OpenFenc
   if (lang.trim().toLowerCase() === "mermaid" && !open) {
     return <MermaidDiagram code={code} />;
   }
+  if (lang.trim().toLowerCase() === AGENT_DRAFT_FENCE && (open || parseAgentDraft(code, null))) return open ? <AgentDraftPending /> : <AgentDraftCard code={code} />;
   return <CodeBlock code={code} lang={lang} initialWrap={wrap || (!open && startsWrapped(code))} open={open} />;
 }
 

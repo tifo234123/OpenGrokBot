@@ -1,4 +1,5 @@
 import { branchLeafFrom } from "../../shared/conversation-branch";
+import { isPersonalityCreator } from "../../shared/personality-creator";
 import type { AppState, Bot, Group, Message } from "./store";
 
 export function switchBotBranch(state: AppState, botId: string, threadId: string, messageId: string): AppState {
@@ -37,7 +38,7 @@ export function visibleMessages(bot: Pick<Bot, "messages" | "activeLeafId">): Me
 export function hydratedSelectedId(selectedId: string, bots: readonly Pick<Bot, "id" | "hidden">[], groups: readonly Pick<Group, "id">[], resumeId: string | undefined): string {
   const known = (id: string) => bots.some((b) => b.id === id) || groups.some((g) => g.id === id);
   const resumed = resumeId && (bots.some((b) => b.id === resumeId && !b.hidden) || groups.some((g) => g.id === resumeId)) ? resumeId : "";
-  return selectedId && known(selectedId) ? selectedId : resumed || (bots[0]?.id ?? "");
+  return selectedId && known(selectedId) ? selectedId : resumed || (bots.find((bot) => !isPersonalityCreator(bot))?.id ?? "");
 }
 
 export function navigatedSince(

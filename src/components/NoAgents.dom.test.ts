@@ -32,6 +32,11 @@ describe("noAgentsYet", () => {
     expect(noAgentsYet([{ hidden: true }, { movedTo: { team: { id: "t", name: "Cloud" }, at: 1 } } as never])).toBe(true);
     expect(noAgentsYet([{ hidden: true }, {}])).toBe(false);
   });
+
+  it("does not count the built-in Personality Creator as one of the person's agents", () => {
+    expect(noAgentsYet([{ id: "personality-creator" }])).toBe(true);
+    expect(noAgentsYet([{ id: "personality-creator" }, { id: "ada" }])).toBe(false);
+  });
 });
 
 describe("the empty state", () => {

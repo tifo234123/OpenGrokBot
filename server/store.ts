@@ -38,7 +38,7 @@ import type {
 import { movesThreadToTop, nextOpenThread } from "../shared/wire.ts";
 import { parseConnectorTools } from "./connector-tools.ts"; import { recoverThreadGrantsOnce, rewriteGrantLists, type GrantRewrite } from "./always-allow.ts";
 import { sameModelSelection } from "../shared/thread-model.ts";
-import { initialGreetingMessage } from "./initial-greeting.ts"; import { createDefaultBot, defaultBotRefusal, type DefaultBotIntro } from "./default-bot.ts";
+import { initialGreetingMessage } from "./initial-greeting.ts"; import { createDefaultBot, defaultBotRefusal, type DefaultBotIntro } from "./default-bot.ts"; import { isPersonalityCreator } from "../shared/personality-creator.ts"; import { PERSONALITY_CREATOR_REFUSAL } from "./personality-creator.ts";
 import { appsFromCreator } from "./inherited-apps.ts"; import { newBotOwner, sharedAsMaker, sharedUnlessRestricted, type NewBotSharingRule } from "./new-bot-sharing.ts";
 import { ThreadCache, type ThreadState } from "./thread-cache.ts";
 import { lastMessageId, messagesBefore, newestMessageId } from "./thread-history.ts";
@@ -1397,7 +1397,7 @@ export class Store {
   deleteBot(id: string, setupRequest?: TeamSetupRequest): boolean {
     const bot = this.own(id);
     if (!bot) return false;
-    if (bot.defaultBot) throw Object.assign(new Error(defaultBotRefusal(bot.name)), { status: 409 });
+    if (bot.defaultBot) throw Object.assign(new Error(defaultBotRefusal(bot.name)), { status: 409 }); if (isPersonalityCreator(bot)) throw Object.assign(new Error(PERSONALITY_CREATOR_REFUSAL), { status: 409 });
     let nextBots = this.bots.filter((b) => b.id !== id); this.threadsGoing([bot.threadId, ...(bot.tasks ?? []).map((t) => t.threadId)]);
     if (setupRequest) {
       const chief = this.own(setupRequest.botId);
@@ -2230,7 +2230,7 @@ export class Store {
     return { bot, deleted, missing };
   }
 
-  needsSeed() { return this.bots.length === 0; }
+  needsSeed() { return this.bots.every(isPersonalityCreator); }
 
   /** A new place's first bot: its MausBot and Chief, a Team Cloud's Chief only, or none, for its person to add. */
   seedIfEmpty({ first = "mausbot", intro }: { first?: "mausbot" | "chief" | "none"; intro?: DefaultBotIntro } = {}) {

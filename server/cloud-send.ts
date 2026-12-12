@@ -8,6 +8,7 @@ import type { SendKind } from "../electron/cloud-send-parts.mjs";
 import type { LoginBots } from "../shared/logins.ts";
 import { canonicalJson } from "../shared/package-format.ts";
 import type { BotRecord } from "./store.ts";
+import { isPersonalityCreator } from "../shared/personality-creator.ts";
 
 export interface CloudSendItem {
   key: string;
@@ -108,7 +109,7 @@ export function cloudSendSummary(sources: CloudSendSources, { move = false, bot:
   const carried = new Set<string>(), returning = new Set<string>();
   const marked = (list: CloudSendItem[]) => list.map((item) => (item.bot && returning.has(item.bot) ? { ...item, returning: true as const } : item));
   for (const bot of sources.bots()) {
-    if ((only !== undefined && bot.id !== only) || (chosen && !chosen.has(bot.id)) || (leaving && bot.movedTo?.state === "moved")) continue;
+    if (isPersonalityCreator(bot) || (only !== undefined && bot.id !== only) || (chosen && !chosen.has(bot.id)) || (leaving && bot.movedTo?.state === "moved")) continue;
     const back = (bot.movedTo as { back?: true } | undefined)?.back === true;
     const skills = sources.skills(bot);
     if (only === undefined && !back && unused(bot, skills.length, sources.greetingOnly, sources.inRoom, move ? sources.automated : undefined)) continue;

@@ -54,8 +54,10 @@ export function announceNewBot(dispatch: (action: Action) => void, bot: Bot, war
 export type NewBotAudience = "department" | "everyone" | "me";
 /** A new bot's avatar: one of the glossy bodies, worn in one of the bot colours. */
 export interface NewBotLook { mascotBody: GlossBodyId; color: MausColor }
-/** `audience` counts only on a team. */
-export interface NewBotAnswer { name: string; audience: NewBotAudience; look: NewBotLook }
+/** `audience` counts only on a team. `soul`: its instructions, saved as its standing instructions. */
+export interface NewBotAnswer { name: string; audience: NewBotAudience; look: NewBotLook; soul: string }
+/** What the Add agent sheet opens filled in with, from a Personality Creator draft. `apps`: catalog slugs the agent will need. */
+export interface NewBotPrefill { name: string; look: NewBotLook; soul: string; apps: readonly string[] }
 
 /** The first bot colour no bot here wears yet, so a new bot stands apart in the sidebar. */
 export function unwornColor(bots: ReadonlyArray<Pick<Bot, "color">>): MausColor {
@@ -67,7 +69,7 @@ export function lookSettings(look: NewBotLook) {
   return { color: look.color, mascotBody: look.mascotBody, mascotBodyColor: MAUS_COLORS[look.color].toLowerCase(), avatarCrop: "mascot" as const };
 }
 
-type NameAsker = (department: string | undefined, team: boolean) => Promise<NewBotAnswer | null>;
+type NameAsker = (department: string | undefined, team: boolean, prefill?: NewBotPrefill) => Promise<NewBotAnswer | null>;
 let nameAsker: NameAsker | null = null;
 /** Where New bot asks for the bot's name and look, and on a team (`team`) who can use it: the sheet mounted with the
  * app; null takes it away. `department`: the one the bot is filed in, which its people then see. */
@@ -90,8 +92,9 @@ const remoteClient = () => typeof window !== "undefined" && window.ogb?.remoteCl
  * request. Auto on this computer needs the person's own OK, so a bot whose defaults ask for it starts on Ask.
  * `name` and `look`: the person's own choice, in place of a suggested name and a fresh look. */
 async function createNewBot(section: string | undefined, bots: readonly Bot[], team: TeamPeople | null, request: typeof api,
-  { name, look, chosen, template: read }: { name?: string; look?: NewBotLook; chosen?: Placement; template?: NewBotDefaults } = {}) {
-  const asked = { ...(name ? { name } : {}), ...(look ? { settings: lookSettings(look) } : {}) };
+  { name, look, soul, chosen, template: read }: { name?: string; look?: NewBotLook; soul?: string; chosen?: Placement; template?: NewBotDefaults } = {}) {
+  const settings = { ...(look ? lookSettings(look) : {}), ...(soul ? { soul } : {}) };
+  const asked = { ...(name ? { name } : {}), ...(Object.keys(settings).length ? { settings } : {}) };
   if (team?.admin === false) {
     const made = await request<{ bot: Bot; paused?: true }>("/api/bots", { method: "POST", body: JSON.stringify(asked) });
     let bot = made.bot;
@@ -115,6 +118,7 @@ async function createNewBot(section: string | undefined, bots: readonly Bot[], t
   const template = read ?? await defaultsTemplate(request);
   template.profile.name = name ?? freeName(template.profile.name!, bots);
   if (look) Object.assign(template.profile, lookSettings(look));
+  if (soul) template.profile.soul = soul;
   if (placed.section !== undefined) template.profile.section = placed.section;
   const draft = new BotCreationDraft(template, () => {}, request);
   const startsOnAsk = draft.bot.approvalMode === "auto" && draft.bot.computer === "local";
@@ -142,7 +146,7 @@ const failed = (action: Extract<Action, { type: "newBot" }>, dispatch: (action: 
 export async function makeNewBot(action: Extract<Action, { type: "newBot" }>, bots: readonly Bot[], dispatch: (action: Action) => void,
   showThreads: boolean, request: typeof api = api): Promise<void> {
   const team = currentTeamPeople();
-  let asked: { name: string; look: NewBotLook; chosen?: Placement; template?: NewBotDefaults; shared: boolean } | undefined;
+  let asked: { name: string; look: NewBotLook; soul: string; chosen?: Placement; template?: NewBotDefaults; shared: boolean } | undefined;
   if (nameAsker) {
     dispatch({ type: "botCreationPending", on: false });
     let template: NewBotDefaults | undefined;
@@ -153,11 +157,11 @@ export async function makeNewBot(action: Extract<Action, { type: "newBot" }>, bo
       return;
     }
     const department = action.section?.trim() || template?.profile.section?.trim() || undefined;
-    const answer = await nameAsker(department, team !== null);
+    const answer = await nameAsker(department, team !== null, action.prefill);
     if (answer === null) return;
     asked = team
-      ? { name: answer.name, look: answer.look, chosen: audiencePlacement(answer.audience, department), template, shared: answer.audience !== "me" }
-      : { name: answer.name, look: answer.look, shared: false };
+      ? { name: answer.name, look: answer.look, soul: answer.soul, chosen: audiencePlacement(answer.audience, department), template, shared: answer.audience !== "me" }
+      : { name: answer.name, look: answer.look, soul: answer.soul, shared: false };
     dispatch({ type: "botCreationPending", on: true });
   }
   let made: Awaited<ReturnType<typeof createNewBot>>;

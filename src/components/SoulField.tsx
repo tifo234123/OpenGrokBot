@@ -11,6 +11,8 @@ import { Layer } from "./Layer";
 import { useBotEditor } from "./bot-settings/BotEditorContext";
 import { inputCls } from "./bot-settings/field";
 import { intlLocale, t } from "@/lib/i18n";
+import { isPersonalityCreator } from "../../shared/personality-creator";
+import { KeepGeneralHint } from "./KeepGeneralHint";
 
 type SoulRead = { soul: string; revision: string; bytes: number; limit: number; file: string; drift: boolean; fileText?: string };
 
@@ -80,6 +82,7 @@ export function SoulField({
       placeholder={simple ? simple.placeholder : t("bot.soul.placeholder")}
       aria-invalid={over || undefined}
       disabled={resolving}
+      readOnly={isPersonalityCreator(bot)}
       value={draft}
       onChange={(e) => change(e.target.value)}
     />
@@ -132,6 +135,7 @@ export function SoulField({
         </div>
       )}
       {editor(simple ? "min-h-[140px] resize-y rounded-xl text-[14px] leading-relaxed" : "min-h-[220px] resize-y font-mono leading-relaxed", { id: `bot-soul-${bot.id}` })}
+      {!isPersonalityCreator(bot) && <KeepGeneralHint text={draft} />}
       {(!simple || over) && <div className="mt-1.5 flex items-start justify-between gap-3 text-[11px] text-ink-secondary">
         <span>
           {!simple && <>{t("botIdentity.soul.contextHelp")}{info?.file ? <> {t("botIdentity.soul.mirroredTo")} <span className="break-all">{info.file}</span>.</> : null}</>}

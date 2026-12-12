@@ -4,11 +4,15 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { colorSwatch, MAUS_COLOR_LABEL, MAUS_COLOR_NAMES, MAUS_COLORS, type MausColor } from "@/lib/mascot";
 import { bodyName } from "@/lib/mascot-names";
-import { setNewBotNameAsker, unwornColor, type NewBotAnswer, type NewBotAudience } from "@/lib/new-bot";
+import { setNewBotNameAsker, unwornColor, type NewBotAnswer, type NewBotAudience, type NewBotPrefill } from "@/lib/new-bot";
+import { askPersonalityCreator, isPersonalityCreator } from "@/lib/personality-creator";
+import { useShowThreads } from "@/lib/thread-preferences";
 import { imeComposing } from "@/lib/send-key";
-import { useStoreSelector } from "@/state/store-select";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { BOT_PROFILE_LIMITS } from "../../shared/bot-profile";
 import { GLOSS_BODY_IDS, type GlossBodyId } from "../../shared/gloss-bodies";
+import { GENERAL_AGENT_PROMPT } from "../../shared/personality-creator";
+import { AgentPromptStep, type PromptChoice } from "./AgentPromptStep";
 import { MausAvatar } from "./Avatar";
 import { Select } from "./Select";
 
@@ -18,24 +22,31 @@ const BODIES: readonly GlossBodyId[] = ["cursor", ...GLOSS_BODY_IDS];
 const FIRST_BODY: GlossBodyId = "pebble";
 const LABEL = "block text-[13px] text-ink-secondary";
 
-/** Add agent: the bot's name, its avatar and colour, and on a team who can use it, asked before it is made. Inside a
- * department it is that department's by default. */
+/** Add agent: the bot's name, its avatar and colour, its instructions, and on a team who can use it, asked before it is
+ * made. Inside a department it is that department's by default. A Personality Creator draft opens it filled in. */
 export function NewBotNameHost() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [name, setName] = useState("");
   const [body, setBody] = useState<GlossBodyId>(FIRST_BODY);
   const [color, setColor] = useState<MausColor>("green");
   const [audience, setAudience] = useState<NewBotAudience>("me");
+  const [promptChoice, setPromptChoice] = useState<PromptChoice>("general");
+  const [promptText, setPromptText] = useState(GENERAL_AGENT_PROMPT);
+  const dispatch = useStoreDispatch();
+  const showThreads = useShowThreads();
+  const bots = useStoreSelector((state) => state.bots);
   const teamName = useStoreSelector((state) => state.config?.team?.name);
   const firstColor = useStoreSelector((state) => unwornColor(state.bots));
   const firstColorRef = useRef(firstColor);
   firstColorRef.current = firstColor;
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    setNewBotNameAsker((department, team) => new Promise((resolve) => {
-      setName("");
-      setBody(FIRST_BODY);
-      setColor(firstColorRef.current);
+    setNewBotNameAsker((department, team, prefill?: NewBotPrefill) => new Promise((resolve) => {
+      setName(prefill?.name ?? "");
+      setBody(prefill?.look.mascotBody ?? FIRST_BODY);
+      setColor(prefill?.look.color ?? firstColorRef.current);
+      setPromptChoice(prefill ? "own" : "general");
+      setPromptText(prefill?.soul ?? GENERAL_AGENT_PROMPT);
       setAudience(department ? "department" : "me");
       setQuestion({ department, team, answer: resolve });
     }));
@@ -52,7 +63,19 @@ export function NewBotNameHost() {
   const { department, team } = question;
   const tint = MAUS_COLORS[color];
   const done = (value: NewBotAnswer | null) => { setQuestion(null); question.answer(value); };
-  const create = () => { if (name.trim()) done({ name: name.trim(), audience, look: { mascotBody: body, color } }); };
+  const askCreator = promptChoice === "creator";
+  const create = () => {
+    if (askCreator) {
+      const text = name.trim()
+        ? t("addAgent.prompt.askMessage", { name: name.trim(), body: bodyName(body), color: t(MAUS_COLOR_LABEL[color]) })
+        : t("addAgent.prompt.askMessageUnnamed");
+      done(null);
+      askPersonalityCreator(dispatch, bots, text, showThreads);
+      return;
+    }
+    const soul = promptChoice === "own" ? promptText.trim() || GENERAL_AGENT_PROMPT : GENERAL_AGENT_PROMPT;
+    if (name.trim()) done({ name: name.trim(), audience, look: { mascotBody: body, color }, soul });
+  };
   return createPortal(
     <div className="ui-scrim fixed inset-0 z-50 flex items-center justify-center p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) done(null); }}>
       <form data-new-bot-name role="dialog" aria-modal="true" aria-labelledby="new-bot-name-title"
@@ -72,7 +95,7 @@ export function NewBotNameHost() {
           <MausAvatar bodyId={body} color={color} bodyColor={tint} size={88} animated={false} trackPointer={false} label={name.trim() || undefined} />
         </div>
         <label className={LABEL}>{t("botSettings.simple.name")}
-          <input ref={input} value={name} required maxLength={BOT_PROFILE_LIMITS.name} onChange={(event) => setName(event.target.value)}
+          <input ref={input} value={name} required={!askCreator} maxLength={BOT_PROFILE_LIMITS.name} onChange={(event) => setName(event.target.value)}
             className="mt-1 w-full rounded-lg border border-hairline/50 bg-inset px-3 py-2 text-[14px] text-ink focus:border-focus focus:outline-none" />
         </label>
         <div role="radiogroup" aria-labelledby="add-agent-avatar" className="mt-4">
@@ -98,6 +121,7 @@ export function NewBotNameHost() {
             ))}
           </div>
         </div>
+        <AgentPromptStep choice={promptChoice} onChoice={setPromptChoice} text={promptText} onText={setPromptText} creator={bots.some(isPersonalityCreator)} />
         {team && <>
           <label data-new-bot-audience={audience} className="mt-4 flex items-center justify-between gap-3 text-[13px] text-ink-secondary">
             <span className="shrink-0">{t("newBot.whoCanUse")}</span>
@@ -112,7 +136,7 @@ export function NewBotNameHost() {
         </>}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={() => done(null)} className="ui-button ui-button-md rounded-full px-4">{t("common.cancel")}</button>
-          <button type="submit" disabled={!name.trim()} className="ui-button ui-button-md ui-button-primary rounded-full px-4">{t("addAgent.create")}</button>
+          <button type="submit" disabled={!askCreator && !name.trim()} className="ui-button ui-button-md ui-button-primary rounded-full px-4">{t(askCreator ? "addAgent.prompt.ask" : "addAgent.create")}</button>
         </div>
       </form>
     </div>, document.body,

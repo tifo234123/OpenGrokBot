@@ -104,6 +104,7 @@ import { FilePreviewPanel } from "@/components/FilePreviewPanel";
 import { refreshPublishedApps } from "@/lib/own-published-apps";
 import { serverFetch } from "@/lib/relay-server";
 import { replaceUrl } from "@/lib/replace-url";
+import { firstAgent } from "@/lib/personality-creator";
 import { api } from "@/state/api";
 
 function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
@@ -221,7 +222,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const calendarOriginRef = useRef<"chat" | "team-map" | "web-panel">("chat");
   const loading = loadingLine({ connected, hydrated: hydrated === true, developer: import.meta.env.DEV });
   const group = groups.find((g) => g.id === selectedId);
-  const bot = group ? undefined : (bots.find((b) => b.id === selectedId) ?? bots[0]);
+  const bot = group ? undefined : (bots.find((b) => b.id === selectedId) ?? firstAgent(bots));
   const chatBot = useMemo(() => bot && newChatBot(bot, newChat), [bot, newChat]);
   // A switch to a conversation still being read keeps the chat on screen until it lands (hooks/use-switch-hold).
   const drawnChat = usePrefetchedSwitch(chatBot);

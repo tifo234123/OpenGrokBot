@@ -190,3 +190,14 @@ describe("navigation while a reconnect snapshot is in flight", () => {
     expect(state.groups[0]?.messages.map(message => message.id)).toEqual(["fresh-room-b"]);
   });
 });
+
+describe("hydratedSelectedId", () => {
+  it("opens on the person's own first agent, never the built-in Personality Creator, unless it was the one open", async () => {
+    const { hydratedSelectedId } = await import("./snapshot-navigation");
+    const creator = { id: "personality-creator" }, ada = { id: "ada" };
+    expect(hydratedSelectedId("", [creator, ada], [], undefined)).toBe("ada");
+    expect(hydratedSelectedId("", [creator], [], undefined)).toBe("");
+    expect(hydratedSelectedId("personality-creator", [creator, ada], [], undefined)).toBe("personality-creator");
+    expect(hydratedSelectedId("", [creator, ada], [], "personality-creator")).toBe("personality-creator");
+  });
+});

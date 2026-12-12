@@ -96,7 +96,7 @@ describe("New bot", () => {
   it("on a team, asks for the bot's name before making anything, and makes nothing when the person backs out", async () => {
     setTeamPeople(team);
     const ask = vi.fn<(department: string | undefined, team: boolean) => Promise<NewBotAnswer | null>>()
-      .mockResolvedValueOnce({ name: "Quotes", audience: "me", look }).mockResolvedValueOnce(null);
+      .mockResolvedValueOnce({ name: "Quotes", audience: "me", look, soul: "" }).mockResolvedValueOnce(null);
     setNewBotNameAsker(ask);
     const named = server();
     const sent = await newBot(named.request);
@@ -112,42 +112,42 @@ describe("New bot", () => {
     setTeamChats({ teamId: "acme", member: true, opened: [] });
     const ask = vi.fn<(department: string | undefined, team: boolean) => Promise<NewBotAnswer | null>>();
     setNewBotNameAsker(ask);
-    ask.mockResolvedValueOnce({ name: "Echo", audience: "department", look });
+    ask.mockResolvedValueOnce({ name: "Echo", audience: "department", look, soul: "" });
     const inMarketing = server();
     await newBot(inMarketing.request, { section: "Marketing" });
-    expect(ask).toHaveBeenLastCalledWith("Marketing", true);
+    expect(ask).toHaveBeenLastCalledWith("Marketing", true, undefined);
     expect(inMarketing.created()).toMatchObject({ name: "Echo", section: "Marketing" });
     expect(inMarketing.created(), "the department's list gives it to its people; nothing wider is asked").not.toHaveProperty("visibility");
     expect(teamSide(), "it opens where the department's people read it").toBe("team");
 
-    ask.mockResolvedValueOnce({ name: "Notes", audience: "me", look });
+    ask.mockResolvedValueOnce({ name: "Notes", audience: "me", look, soul: "" });
     const mine = server();
     await newBot(mine.request, { section: "Marketing" });
     expect(mine.created()).toMatchObject({ name: "Notes", section: "" });
     expect(mine.created()).not.toHaveProperty("visibility");
 
-    ask.mockResolvedValueOnce({ name: "Herald", audience: "everyone", look });
+    ask.mockResolvedValueOnce({ name: "Herald", audience: "everyone", look, soul: "" });
     const open = server();
     await newBot(open.request, { section: "Marketing" });
     expect(open.created()).toMatchObject({ name: "Herald", section: "Marketing", visibility: "everyone" });
 
-    ask.mockResolvedValueOnce({ name: "Filed", audience: "department", look });
+    ask.mockResolvedValueOnce({ name: "Filed", audience: "department", look, soul: "" });
     const fromDefaults = server({ defaults: { profile: { section: "Sales" }, memory: {}, skills: [], routines: [] } });
     await newBot(fromDefaults.request);
-    expect(ask, "New bot from anywhere names the department its defaults file it in").toHaveBeenLastCalledWith("Sales", true);
+    expect(ask, "New bot from anywhere names the department its defaults file it in").toHaveBeenLastCalledWith("Sales", true, undefined);
     expect(fromDefaults.created()).toMatchObject({ section: "Sales" });
   });
 
-  it("files a Lead's new bot in their department, and shares it with everyone only when asked, through the routes they may use", async () => {
+  it("files a Lead's new bot in their department with its instructions, and shares it with everyone only when asked, through the routes they may use", async () => {
     setTeamPeople({ ...team, admin: false });
-    setNewBotNameAsker(async () => ({ name: "Echo", audience: "department", look }));
+    setNewBotNameAsker(async () => ({ name: "Echo", audience: "department", look, soul: "You draft posts." }));
     const lead = server();
     await newBot(lead.request, { section: "Marketing" });
     expect(lead.calls.map((call) => [call.method, call.path, call.body])).toEqual([
-      ["POST", "/api/bots", { name: "Echo", settings: lookSent }],
+      ["POST", "/api/bots", { name: "Echo", settings: { ...lookSent, soul: "You draft posts." } }],
       ["PUT", "/api/sidebar-sections/bots?section=Marketing", { addBotIds: ["created"], removeBotIds: [] }],
     ]);
-    setNewBotNameAsker(async () => ({ name: "Herald", audience: "everyone", look }));
+    setNewBotNameAsker(async () => ({ name: "Herald", audience: "everyone", look, soul: "" }));
     const open = server();
     await newBot(open.request);
     expect(open.calls.map((call) => [call.method, call.path, call.body])).toEqual([
@@ -158,11 +158,11 @@ describe("New bot", () => {
 
   it("off a team, asks the name and look before making anything, makes the bot in them, and makes nothing when the person backs out", async () => {
     const ask = vi.fn<(department: string | undefined, team: boolean) => Promise<NewBotAnswer | null>>()
-      .mockResolvedValueOnce({ name: "Quotes", audience: "everyone", look }).mockResolvedValueOnce(null);
+      .mockResolvedValueOnce({ name: "Quotes", audience: "everyone", look, soul: "" }).mockResolvedValueOnce(null);
     setNewBotNameAsker(ask);
     const { calls, request, created } = server();
     const sent = await newBot(request);
-    expect(ask).toHaveBeenLastCalledWith(undefined, false);
+    expect(ask).toHaveBeenLastCalledWith(undefined, false, undefined);
     expect(created()).toMatchObject({ name: "Quotes" });
     expect(created(), "who can use it counts only on a team").not.toHaveProperty("visibility");
     expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({ name: "Quotes", ...lookSent });
@@ -236,7 +236,7 @@ describe("New bot", () => {
     const sent = await newBot(request, { section: "Sales" });
     expect(calls).toEqual([{ method: "POST", path: "/api/bots", body: { section: "Sales" } }]);
     expect(sent.map((action) => action.type)).toEqual(["botAdded"]);
-    setNewBotNameAsker(async () => ({ name: "Quotes", audience: "me", look }));
+    setNewBotNameAsker(async () => ({ name: "Quotes", audience: "me", look, soul: "" }));
     const named = server();
     await newBot(named.request, { section: "Sales" });
     expect(named.calls).toEqual([{ method: "POST", path: "/api/bots", body: { section: "Sales", name: "Quotes", settings: lookSent } }]);

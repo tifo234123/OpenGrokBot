@@ -5,14 +5,16 @@ import { MAUS_COLORS, type MausColor } from "@/lib/mascot";
 import { useStoreDispatch } from "@/state/store-select";
 import type { Bot } from "@/state/store";
 import type { GlossBodyId } from "../../shared/gloss-bodies";
+import { isPersonalityCreator } from "../../shared/personality-creator";
 import { MausAvatar } from "./Avatar";
 
 const FACES: ReadonlyArray<readonly [GlossBodyId, MausColor]> = [["pebble", "green"], ["droplet", "blue"], ["softstar", "orange"]];
 const ADD = "ui-button ui-button-primary inline-flex items-center justify-center rounded-full";
 
-/** No bot to show: archived ones and ones moved to another place don't count. */
-export function noAgentsYet(bots: ReadonlyArray<Pick<Bot, "hidden" | "movedTo">>): boolean {
-  return !bots.some((bot) => !bot.hidden && !bot.movedTo);
+/** No agent of the person's own to show: archived ones, ones moved to another place and the built-in Personality Creator
+ * don't count. */
+export function noAgentsYet(bots: ReadonlyArray<Pick<Bot, "hidden" | "movedTo"> & { id?: string }>): boolean {
+  return !bots.some((bot) => !bot.hidden && !bot.movedTo && !isPersonalityCreator(bot));
 }
 
 /** The chat's place while there is no bot yet: one way forward, Add agent. */

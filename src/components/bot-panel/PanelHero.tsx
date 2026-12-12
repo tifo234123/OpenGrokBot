@@ -7,6 +7,7 @@ import { imeComposing } from "@/lib/send-key";
 import type { MausState } from "@/lib/mascot";
 import type { Bot } from "@/state/store";
 import { BOT_PROFILE_LIMITS } from "../../../shared/bot-profile";
+import { isPersonalityCreator } from "../../../shared/personality-creator";
 import { BotAvatar } from "../Avatar";
 import { LivesOnLine } from "../LivesOn";
 import type { BotPatch } from "../bot-settings/useBotSettingsDerived";
@@ -125,11 +126,12 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor 
               type="button"
               data-panel-rename
               title={t("botPanel.rename")}
+              disabled={isPersonalityCreator(bot)}
               onClick={() => name.start(bot.name)}
               className="group/name relative inline-flex max-w-full items-center rounded-[8px] px-1.5 text-[17px] font-medium leading-6 text-ink hover:bg-ink/[0.04]"
             >
               <span className="min-w-0 truncate">{bot.name}</span>
-              <Pencil size={13} aria-hidden="true" className="absolute -right-4 shrink-0 text-ink-tertiary opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100 group-focus-within/name:opacity-100 touch:opacity-100" />
+              {!isPersonalityCreator(bot) && <Pencil size={13} aria-hidden="true" className="absolute -right-4 shrink-0 text-ink-tertiary opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100 group-focus-within/name:opacity-100 touch:opacity-100" />}
             </button>
           )}
         </h2>

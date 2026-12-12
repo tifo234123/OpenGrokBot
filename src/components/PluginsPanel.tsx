@@ -49,6 +49,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSection } from "./AppsSection";
 import { AppTile, tileStanding, useTileActions, type ConnectWhom } from "./AppTile";
 import { useAppTileWindow } from "./app-tile-window";
+import { clearPluginsSearch, pendingPluginsSearch } from "@/lib/plugins-search";
 import { appCatalogMemory, loadAppCatalog, onAppCatalog, type AppCatalog, type CatalogPagination, type ConnectorSetup } from "@/lib/app-catalog-cache";
 export { ServiceIcon, type ToolkitCard } from "./ServiceIcon";
 
@@ -144,7 +145,7 @@ export function PluginsPanel() {
     connectorStatusMemory() === null ? "loading" : "ready",
   );
   const [error, setError] = useState<string | { key: LocaleKey } | null>(null);
-  const [typed, setSearch] = useState("");
+  const [typed, setSearch] = useState(pendingPluginsSearch);
   const [tab, setTab] = useState<"marketplace" | "connected">("marketplace");
   const [showAllApps, setShowAllApps] = useState(false);
   const [hostedConnected, setHostedConnected] = useState<HostedConnections | null>(null);
@@ -235,11 +236,14 @@ export function PluginsPanel() {
       });
   }, [refreshConnectedStatus]);
 
-  useEffect(() => () => {
-    opening.current?.cancel();
-    opening.current = null;
-    for (const stop of polls.current.values()) stop();
-    polls.current.clear();
+  useEffect(() => {
+    clearPluginsSearch();
+    return () => {
+      opening.current?.cancel();
+      opening.current = null;
+      for (const stop of polls.current.values()) stop();
+      polls.current.clear();
+    };
   }, []);
   const appGrants = useAppGrants({ status, emailConnected, inventoryReady: inventoryPhase === "ready" && !stale });
 

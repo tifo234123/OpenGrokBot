@@ -60,7 +60,7 @@ async function boot(home: string, knobs: Record<string, string> = {}) {
 it("makes a first run's starter bot on the engine a new bot gets", async () => {
   const server = await boot(freshHome());
   const { bots } = await server.get("/api/bots?messages=0");
-  expect(bots).toHaveLength(1);
+  expect(bots.map((bot: { id: string }) => bot.id)).toEqual([expect.any(String), "personality-creator"]);
   expect(bots[0].modelSelection).toMatchObject({ instanceId: "claude", model: expect.stringMatching(/.+/) });
 });
 

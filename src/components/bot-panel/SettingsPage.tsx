@@ -45,6 +45,7 @@ import { PAGES, type SettingPopupId, type SimplePageId } from "./page-registry";
 import { buttonCls, Card, NavRow, PageIntro, RowIcon, rowCls, RowText, Segmented, SettingsGroup, SwitchRow, TrashButton, type SegmentOption } from "./rows";
 import { PopupSection, SettingPopup } from "./SettingPopup";
 import { SoulChanges } from "./SoulChanges";
+import { isPersonalityCreator } from "../../../shared/personality-creator";
 import { sameFields, useStoreActions, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
 type Derived = ReturnType<typeof useBotSettingsDerived>;
@@ -127,7 +128,7 @@ export function SettingsPage({ bot, derived, renderPage, popup = null, onPopup }
     ...apps.apps.filter((app) => app.scope !== null).map((app) => app.label),
     ...(allServers ? mcpServersForBot(allServers, bot.mcpServers, bot.id).map((server) => server.name) : []),
   ];
-  const manages = !bot.defaultBot && ownerOrAdmin !== false;
+  const manages = !bot.defaultBot && !isPersonalityCreator(bot) && ownerOrAdmin !== false;
 
   const finishInstructions = () => {
     commitJob();

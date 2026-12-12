@@ -6,15 +6,20 @@ import { setLocale } from "@/lib/i18n";
 import type { Action, Bot } from "@/state/store";
 import type { TeamPeople } from "@/state/team-people";
 
-const fixture = vi.hoisted(() => ({ team: null as TeamPeople | null, state: { config: null as { team?: { name: string } } | null, bots: [{ color: "green" }] } }));
+type FixtureBot = { color: string; id?: string; threadId?: string; mainThreadId?: string; tasks?: unknown[] };
+const fixture = vi.hoisted(() => ({ team: null as TeamPeople | null, dispatch: vi.fn(), state: { config: null as { team?: { name: string } } | null, bots: [{ color: "green" }] as FixtureBot[] } }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/state/thread-navigation", async (importOriginal) => ({ ...await importOriginal<typeof import("@/state/thread-navigation")>(), openBot: vi.fn() }));
-vi.mock("@/state/store-select", () => ({ useStoreSelector: <T,>(pick: (state: typeof fixture.state) => T) => pick(fixture.state) }));
+vi.mock("@/state/store-select", () => ({ useStoreSelector: <T,>(pick: (state: typeof fixture.state) => T) => pick(fixture.state), useStoreDispatch: () => fixture.dispatch }));
 vi.mock("@/state/team-people", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/state/team-people")>(), currentTeamPeople: () => fixture.team,
 }));
 const { NewBotNameHost } = await import("./NewBotName");
 const { makeNewBot } = await import("@/lib/new-bot");
+const { openBot } = await import("@/state/thread-navigation");
+const { getDraft } = await import("@/lib/drafts");
+const { GENERAL_AGENT_PROMPT } = await import("../../shared/personality-creator");
+const creator = { id: "personality-creator", threadId: "creator-main", mainThreadId: "creator-main", color: "chrome", tasks: [] };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -42,10 +47,16 @@ async function type(text: string) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-async function ask(request: never) {
+async function typeIn(field: HTMLTextAreaElement, text: string) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+async function ask(request: never, action: Extract<Action, { type: "newBot" }> = { type: "newBot" }) {
   const dispatch = vi.fn<(action: Action) => void>();
   let made!: Promise<void>;
-  await act(async () => { made = makeNewBot({ type: "newBot" }, [], dispatch, false, request); });
+  await act(async () => { made = makeNewBot(action, [], dispatch, false, request); });
   return { made, dispatch };
 }
 
@@ -53,6 +64,8 @@ let root: Root;
 beforeEach(async () => {
   setLocale("en");
   fixture.team = null;
+  fixture.dispatch.mockClear();
+  vi.mocked(openBot).mockClear();
   fixture.state = { config: null, bots: [{ color: "green" }] };
   const host = document.createElement("div");
   document.body.append(host);
@@ -108,5 +121,77 @@ describe("Add agent", () => {
     const on = server();
     await ask(on.request);
     expect(sheet()!.querySelector("[data-new-bot-audience]")).not.toBeNull();
+  });
+});
+
+describe("Add agent: the instructions", () => {
+  const choose = (id: string) => click(sheet()!.querySelector(`[data-add-agent-prompt='${id}']`)!);
+  const patched = (calls: ReturnType<typeof server>["calls"]) => calls.find((call) => call.method === "PATCH")!.body;
+
+  it("starts the new agent on the general starting prompt unless the person picks otherwise", async () => {
+    const { calls, request } = server();
+    const { made } = await ask(request);
+    expect(sheet()!.querySelector("[data-add-agent-prompt][aria-checked='true']")!.getAttribute("data-add-agent-prompt")).toBe("general");
+    expect(sheet()!.querySelector("[data-add-agent-prompt='creator']"), "only where there is a Personality Creator").toBeNull();
+    await choose("own");
+    await typeIn(sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!, "You plan my trips.");
+    await choose("general");
+    await type("Ada");
+    await click(create());
+    await act(async () => { await made; });
+    expect(patched(calls)).toMatchObject({ name: "Ada", soul: GENERAL_AGENT_PROMPT });
+  });
+
+  it("saves the person's own instructions, starting from the general prompt, and falls back to it when they empty the box", async () => {
+    const own = server();
+    const first = await ask(own.request);
+    await choose("own");
+    const box = sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!;
+    expect(box.value).toBe(GENERAL_AGENT_PROMPT);
+    await typeIn(box, "  You plan my trips.  ");
+    await type("Atlas");
+    await click(create());
+    await act(async () => { await first.made; });
+    expect(patched(own.calls)).toMatchObject({ name: "Atlas", soul: "You plan my trips." });
+
+    const emptied = server();
+    const second = await ask(emptied.request);
+    await choose("own");
+    await typeIn(sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!, "   ");
+    await type("Blank");
+    await click(create());
+    await act(async () => { await second.made; });
+    expect(patched(emptied.calls)).toMatchObject({ name: "Blank", soul: GENERAL_AGENT_PROMPT });
+  });
+
+  it("asks the Personality Creator: makes nothing, and opens its chat with the request waiting in the composer", async () => {
+    fixture.state = { config: null, bots: [{ color: "green" }, creator] };
+    const { calls, request } = server();
+    const { made } = await ask(request);
+    await choose("creator");
+    expect(create().textContent).toBe("Open chat");
+    expect(create().disabled, "no name needed to ask").toBe(false);
+    await click(sheet()!.querySelector("[data-add-agent-body='droplet']")!);
+    await click(sheet()!.querySelector("[data-add-agent-color='coral']")!);
+    await type("Ada");
+    await click(create());
+    await act(async () => { await made; });
+    expect(sheet()).toBeNull();
+    expect(calls).toEqual([]);
+    expect(vi.mocked(openBot)).toHaveBeenCalledWith(fixture.dispatch, creator, false);
+    expect(getDraft(localStorage, "bot:personality-creator:creator-main")).toBe("I'm creating an agent called Ada, with the Droplet look in Coral. Help me write its system prompt.");
+  });
+
+  it("opens filled in from a Personality Creator draft, its instructions in the box to edit", async () => {
+    const { calls, request } = server();
+    const { made } = await ask(request, { type: "newBot", prefill: { name: "Inbox Helper", look: { mascotBody: "bean", color: "teal" }, soul: "You sort my email.", apps: ["gmail"] } });
+    expect(sheet()!.querySelector("input")!.value).toBe("Inbox Helper");
+    expect(sheet()!.querySelector("[data-add-agent-preview]")!.getAttribute("data-add-agent-preview")).toBe("bean");
+    expect(sheet()!.querySelector("[data-add-agent-color][aria-checked='true']")!.getAttribute("data-add-agent-color")).toBe("teal");
+    expect(sheet()!.querySelector("[data-add-agent-prompt][aria-checked='true']")!.getAttribute("data-add-agent-prompt")).toBe("own");
+    expect(sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!.value).toBe("You sort my email.");
+    await click(create());
+    await act(async () => { await made; });
+    expect(patched(calls)).toMatchObject({ name: "Inbox Helper", color: "teal", mascotBody: "bean", soul: "You sort my email." });
   });
 });

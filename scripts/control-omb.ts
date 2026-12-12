@@ -15,6 +15,7 @@ import { launchUi, runControlOmbUi } from "./testing/control-omb-ui.ts";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 import { hostTimeout } from "../server/testing/host-timeout.ts";
 import { freePortBlock } from "../server/testing/ports.ts";
+import { isPersonalityCreator } from "../shared/personality-creator.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Outside the bot name pool, so no suite can plan a bot that collides with the
@@ -481,7 +482,8 @@ export async function launchVerificationServer(
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     const body = list.ok ? await list.json() as { bots?: Array<{ id: string }> } : null;
-    const seeded = body?.bots;
+    // The built-in Personality Creator is on every install, the empty one too.
+    const seeded = body?.bots?.filter((bot) => !isPersonalityCreator(bot));
     const empty = childEnv.OMB_START_EMPTY === "1";
     if (!Array.isArray(seeded) || seeded.length !== (empty ? 0 : 1)) {
       throw new Error(`verification fixture did not start with ${empty ? "no bot" : "exactly one starter bot"}; see ${logPath}`);

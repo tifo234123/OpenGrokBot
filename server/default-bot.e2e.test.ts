@@ -92,7 +92,7 @@ it("makes MausBot a new server's first bot, never deleted, hidden by its switch,
   }
 }, 120_000);
 
-it("starts a new desktop install with no bot, and makes the first one added in the look asked for, not a MausBot", async () => {
+it("starts a new desktop install with only the Personality Creator, and makes the first one added in the look asked for, not a MausBot", async () => {
   const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_MODE: "hang", OMB_START_EMPTY: "1" });
   const api = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${fixture.info.url}${path}`, { method, headers: { "content-type": "application/json" },
@@ -100,13 +100,13 @@ it("starts a new desktop install with no bot, and makes the first one added in t
     return { status: response.status, body: await response.json() as any };
   };
   try {
-    expect((await api("GET", "/api/bots")).body.bots).toEqual([]);
+    expect((await api("GET", "/api/bots")).body.bots.map((bot: { id: string }) => bot.id)).toEqual(["personality-creator"]);
     expect(JSON.parse(readFileSync(`${fixture.info.dataDir}/default-bot.json`, "utf8"))).toEqual({ v: 1, places: { "": "" } });
     const look = { color: "coral", mascotBody: "droplet", mascotBodyColor: "#e5634e", avatarCrop: "mascot" };
     const made = await api("POST", "/api/bots", { name: "Ada", settings: look });
     expect(made.status).toBe(201);
     const [ada, ...others] = (await api("GET", "/api/bots")).body.bots;
-    expect(others).toEqual([]);
+    expect(others.map((bot: { id: string }) => bot.id)).toEqual(["personality-creator"]);
     expect(ada).toMatchObject({ id: made.body.bot.id, name: "Ada", ...look });
     expect(ada.defaultBot).toBeUndefined();
   } finally {

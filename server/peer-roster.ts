@@ -1,5 +1,5 @@
 import { botOwner } from "../shared/bot-owner.ts";
-import { audienceWithin, sameAudience } from "./bot-visibility.ts"; import { audienceOf, type DepartmentBot } from "./department-access.ts"; import type { DefaultBotFields } from "../shared/default-bot.ts";
+import { audienceWithin, sameAudience } from "./bot-visibility.ts"; import { audienceOf, type DepartmentBot } from "./department-access.ts"; import type { DefaultBotFields } from "../shared/default-bot.ts"; import { isPersonalityCreator } from "../shared/personality-creator.ts";
 import type { BotActivity } from "./store.ts"; import type { DepartmentReach } from "../shared/departments.ts";
 
 export interface RosterMember extends Pick<DefaultBotFields, "defaultBot"> {
@@ -152,7 +152,7 @@ const peerAccessHelp = (): string => (departmentWall && departmentWall.reach() !
 
 /** Security: the bots' audiences, then the team's department rule, decide reach; reaching a bot grants no authority over it. */
 export function canReach(from: RosterMember, target: RosterMember): boolean {
-  return from.id !== target.id && !target.hidden && peerAllowed(from, target) && (departmentWall?.allows(from, target) ?? true);
+  return from.id !== target.id && !target.hidden && !isPersonalityCreator(from) && !isPersonalityCreator(target) && peerAllowed(from, target) && (departmentWall?.allows(from, target) ?? true);
 }
 
 /** The name of the person who looks after a bot, or null when nobody does. */
