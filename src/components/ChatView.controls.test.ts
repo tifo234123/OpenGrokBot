@@ -74,12 +74,11 @@ describe("the header's right side", () => {
     return { markup, controls: markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("role=\"log\"")) };
   };
 
-  it("keeps the bot's computer as a plain icon in Simple mode, with the model and ⋯ left to the bot panel", () => {
+  it("keeps the bot's computer as a plain icon in Simple mode, with the model beside it and ⋯ left to the bot panel", () => {
     fixture.advanced = false;
     try {
       const { markup, controls } = header();
-      expect(controls).not.toContain("data-test-model-control");
-      expect(fixture.model).toBeNull();
+      expect(controls).toContain("data-test-model-control");
       const computer = controls.match(/<button[^>]*data-tour="computer"[^>]*>/)?.[0] ?? "";
       expect(computer.split(" ")).toEqual(expect.arrayContaining(["rounded-lg", "size-8"]));
       expect(computer).not.toContain("shadow-(--shadow-float)");
@@ -664,26 +663,26 @@ describe("thread control placement", () => {
     expect(badge[2].split(" ")).toContain("@max-4xl/chathead:sr-only");
   });
 
-  it("shows the selected thread's model and its level under the composer's field in Advanced", () => {
+  it("shows the selected thread's model and its level in the header in Advanced, and not again under the composer", () => {
     fixture.menus = [];
     const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
     expect(markup.match(/data-test-model-control/g)).toHaveLength(1);
-    expect(markup.indexOf("data-test-model-control")).toBeGreaterThan(markup.indexOf("<textarea"));
-    expect(markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf('role="log"'))).not.toContain("data-test-model-control");
+    expect(markup.indexOf("data-test-model-control")).toBeLessThan(markup.indexOf("<textarea"));
+    expect(markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf('role="log"'))).toContain("data-test-model-control");
     expect(markup).not.toContain('aria-label="Thread settings"');
-    expect(fixture.model).toMatchObject({ threadId: "selected", quiet: true, bot: { busy: false, modelSelection: { model: "thread-model" } } });
+    expect(fixture.model).toMatchObject({ threadId: "selected", bot: { busy: false, modelSelection: { model: "thread-model" } } });
     expect(levelRows().find((row) => row.key === "approval:ask")?.active).toBe(true);
     pickLevel("auto");
     expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "updateTask", botId: "bot", threadId: "selected", patch: { approvalMode: "auto" } });
   });
 
-  it("leaves the model out of Simple mode's header: the bot panel holds it", () => {
+  it("shows the selected thread's model in Simple mode's header too", () => {
     fixture.advanced = false;
     try {
       fixture.model = null;
       const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
-      expect(markup).not.toContain("data-test-model-control");
-      expect(fixture.model).toBeNull();
+      expect(markup.match(/data-test-model-control/g)).toHaveLength(1);
+      expect(fixture.model).toMatchObject({ threadId: "selected", bot: { modelSelection: { model: "thread-model" } } });
     } finally {
       fixture.advanced = true;
     }
