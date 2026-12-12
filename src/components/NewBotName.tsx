@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -21,6 +21,23 @@ type Question = { department: string | undefined; team: boolean; answer: (value:
 const BODIES: readonly GlossBodyId[] = ["cursor", ...GLOSS_BODY_IDS];
 const FIRST_BODY: GlossBodyId = "pebble";
 const LABEL = "block text-[13px] text-ink-secondary";
+
+/** One tab stop per radio group: the arrows move the choice and the focus with it, wrapping, and Home and End go to
+ * the ends. */
+function radioKeys<T extends string>(options: readonly T[], value: T, choose: (next: T) => void) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    const index = options.indexOf(value), last = options.length - 1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? last
+      : event.key === "ArrowRight" || event.key === "ArrowDown" ? (index >= last ? 0 : index + 1)
+      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (index <= 0 ? last : index - 1) : null;
+    if (next === null) return;
+    event.preventDefault();
+    choose(options[next]!);
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+  };
+}
+
+const tabStop = <T extends string>(options: readonly T[], value: T, option: T) => option === (options.includes(value) ? value : options[0]) ? 0 : -1;
 
 /** Add agent: the bot's name, its avatar and colour, its instructions, and on a team who can use it, asked before it is
  * made. Inside a department it is that department's by default. A Personality Creator draft opens it filled in. */
@@ -98,24 +115,24 @@ export function NewBotNameHost() {
           <input ref={input} value={name} required={!askCreator} maxLength={BOT_PROFILE_LIMITS.name} onChange={(event) => setName(event.target.value)}
             className="mt-1 w-full rounded-lg border border-hairline/50 bg-inset px-3 py-2 text-[14px] text-ink focus:border-focus focus:outline-none" />
         </label>
-        <div role="radiogroup" aria-labelledby="add-agent-avatar" className="mt-4">
+        <div role="radiogroup" aria-labelledby="add-agent-avatar" className="mt-4" onKeyDown={radioKeys(BODIES, body, setBody)}>
           <span id="add-agent-avatar" className={LABEL}>{t("addAgent.avatar")}</span>
           <div className="mt-1.5 grid grid-cols-6 gap-1.5">
             {BODIES.map((id) => (
               <button key={id} type="button" role="radio" aria-checked={body === id} aria-label={t("mascot.useBody", { name: bodyName(id) })} title={bodyName(id)}
-                data-add-agent-body={id} onClick={() => setBody(id)}
+                data-add-agent-body={id} tabIndex={tabStop(BODIES, body, id)} onClick={() => setBody(id)}
                 className={cn("flex aspect-square items-center justify-center rounded-full", body === id ? "bg-ink/[0.08] ring-[1.5px] ring-inset ring-ink/25" : "hover:bg-ink/[0.05]")}>
                 <MausAvatar bodyId={id} color={color} bodyColor={tint} size={36} animated={false} trackPointer={false} />
               </button>
             ))}
           </div>
         </div>
-        <div role="radiogroup" aria-labelledby="add-agent-color" className="mt-4">
+        <div role="radiogroup" aria-labelledby="add-agent-color" className="mt-4" onKeyDown={radioKeys(MAUS_COLOR_NAMES, color, setColor)}>
           <span id="add-agent-color" className={LABEL}>{t("addAgent.color")}</span>
           <div className="mt-2 flex flex-wrap gap-2">
             {MAUS_COLOR_NAMES.map((swatch) => (
               <button key={swatch} type="button" role="radio" aria-checked={color === swatch} aria-label={t(MAUS_COLOR_LABEL[swatch])} title={t(MAUS_COLOR_LABEL[swatch])}
-                data-add-agent-color={swatch} onClick={() => setColor(swatch)}
+                data-add-agent-color={swatch} tabIndex={tabStop(MAUS_COLOR_NAMES, color, swatch)} onClick={() => setColor(swatch)}
                 className={cn("size-7 rounded-full", color === swatch && "outline-2 outline-offset-2 outline-ink/80")}
                 style={{ background: colorSwatch(swatch) }} />
             ))}

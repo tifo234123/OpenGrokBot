@@ -124,6 +124,58 @@ describe("Add agent", () => {
   });
 });
 
+describe("Add agent: the avatar and colour pickers", () => {
+  const radios = (group: string) => [...sheet()!.querySelectorAll<HTMLElement>(`[aria-labelledby='${group}'] [role='radio']`)];
+  async function press(key: string) {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    await act(async () => { document.activeElement!.dispatchEvent(event); });
+    return event;
+  }
+
+  it.each(["add-agent-avatar", "add-agent-color"])("makes %s one tab stop whose arrows, Home and End move the choice and the focus", async (group) => {
+    await ask(server().request);
+    const all = radios(group), last = all.length - 1;
+    const checked = () => all.filter((radio) => radio.getAttribute("aria-checked") === "true");
+    const at = (index: number) => {
+      expect(checked()).toEqual([all[index]]);
+      expect(document.activeElement).toBe(all[index]);
+      expect(all.filter((radio) => radio.tabIndex === 0)).toEqual([all[index]]);
+    };
+    const start = all.indexOf(checked()[0]!);
+    expect(all.filter((radio) => radio.tabIndex === 0)).toEqual([all[start]]);
+    all[start]!.focus();
+
+    expect((await press("ArrowRight")).defaultPrevented).toBe(true);
+    at(start + 1);
+    await press("End");
+    at(last);
+    await press("ArrowDown");
+    at(0);
+    await press("ArrowUp");
+    at(last);
+    await press("Home");
+    at(0);
+    await press("ArrowLeft");
+    at(last);
+    expect((await press("a")).defaultPrevented).toBe(false);
+    at(last);
+  });
+
+  it("makes the bot in the avatar and colour picked from the keyboard", async () => {
+    const { calls, request } = server();
+    const { made } = await ask(request);
+    radios("add-agent-avatar").find((radio) => radio.getAttribute("aria-checked") === "true")!.focus();
+    await press("Home");
+    radios("add-agent-color").find((radio) => radio.getAttribute("aria-checked") === "true")!.focus();
+    await press("End");
+    const picked = { mascotBody: radios("add-agent-avatar")[0]!.dataset.addAgentBody, color: radios("add-agent-color").at(-1)!.dataset.addAgentColor };
+    await type("Ada");
+    await click(create());
+    await act(async () => { await made; });
+    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject(picked);
+  });
+});
+
 describe("Add agent: the instructions", () => {
   const choose = (id: string) => click(sheet()!.querySelector(`[data-add-agent-prompt='${id}']`)!);
   const patched = (calls: ReturnType<typeof server>["calls"]) => calls.find((call) => call.method === "PATCH")!.body;
