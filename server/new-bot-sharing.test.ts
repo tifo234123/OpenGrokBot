@@ -77,7 +77,7 @@ describe("how a new bot is shared", () => {
 
   it("a team's first bot, which nobody made, is everyone's", () => {
     const store = teamStore();
-    store.seedIfEmpty({ defaultBot: false });
+    store.seedIfEmpty({ first: "chief" });
     expect(accessOf(store.bots[0]!)).toEqual({ everyone: "chat", people: {} });
     expect(memberLevel(store.bots[0]!, MARTA)).toBe("chat");
   });

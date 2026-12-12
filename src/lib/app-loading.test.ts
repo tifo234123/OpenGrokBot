@@ -9,13 +9,13 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const line = (connected: boolean, hydrated: boolean, { updating = false, developer = false } = {}) => loadingLine({ connected, hydrated, updating, developer });
 
 it("says No bots yet only once the bots have loaded and there are none, never while they load after the move", () => {
-  expect(line(true, false), "connected, bots not loaded yet").toEqual({ text: "app.loading.connecting", busy: true, command: false });
+  expect(line(true, false), "connected, bots not loaded yet").toEqual({ text: "app.loading.connecting", busy: true, command: false, empty: false });
   expect(line(false, false).text).toBe("app.loading.connecting");
-  expect(line(true, true)).toEqual({ text: "app.loading.noBots", busy: false, command: false });
+  expect(line(true, true)).toEqual({ text: "app.loading.noBots", busy: false, command: false, empty: true });
 });
 
 it("says Updating My Cloud… while the page the window reloaded for its newer version loads", () => {
-  expect(line(false, false, { updating: true })).toEqual({ text: "app.loading.updating", busy: true, command: false });
+  expect(line(false, false, { updating: true })).toEqual({ text: "app.loading.updating", busy: true, command: false, empty: false });
   expect(line(true, false, { updating: true }).text).toBe("app.loading.updating");
   expect(line(true, true, { updating: true }).text, "loaded: the update is over").toBe("app.loading.noBots");
 });
@@ -41,4 +41,5 @@ it("the app's main area says what loadingLine says, and the command only when it
   expect(app).toContain("{t(loading.text)}");
   expect(app).toMatch(/\{loading\.command && \(\s*<div[^]*?pnpm dev:server/u);
   expect(app).not.toContain("app.loading.noBots");
+  expect(app, "with no bot, Add agent in place of the line").toContain("{loading.empty ? <NoAgents /> : <>");
 });

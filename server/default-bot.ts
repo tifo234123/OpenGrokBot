@@ -75,6 +75,12 @@ export function forgetDefaultBot(dataDir: string, person: string): void {
   writeFileAtomic(join(dataDir, LEDGER), JSON.stringify({ v: 1, places }), { mode: 0o600 });
 }
 
+/** A new desktop place starts with no bot. It is recorded as having had its MausBot, so no later start makes one, or
+ * adopts the first bot the person adds as one. */
+export function startWithoutDefaultBot(dataDir: string): void {
+  if (!Object.hasOwn(ledger(dataDir), "")) remember(dataDir, "", "");
+}
+
 /** A new install's own MausBot from before it was marked: the place's oldest bot, still live, outside any department,
  * not installed from a package, and still named MausBot or still in the colour a new install gave it. */
 export function seededMausBot(bots: readonly BotRecord[]): BotRecord | undefined {

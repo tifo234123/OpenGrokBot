@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppState, Bot } from "@/state/store";
 
-const fixture = vi.hoisted(() => ({ dispatch: vi.fn(), state: null as unknown, ask: null as ((department: string | undefined) => Promise<unknown>) | null,
+const fixture = vi.hoisted(() => ({ dispatch: vi.fn(), state: null as unknown, ask: null as ((department: string | undefined, team: boolean) => Promise<unknown>) | null,
   calls: [] as Array<[string, unknown]> }));
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
@@ -90,7 +90,7 @@ describe("New bot's own small dialog", () => {
   const ask = async (department: string | undefined) => {
     draw(createElement(NewBotNameHost));
     let answered: unknown = "pending";
-    await act(async () => { void fixture.ask!(department).then((value) => { answered = value; }); });
+    await act(async () => { void fixture.ask!(department, true).then((value) => { answered = value; }); });
     return () => answered;
   };
 
@@ -113,7 +113,7 @@ describe("New bot's own small dialog", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => { dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click(); });
-    expect(answer()).toEqual({ name: "Echo", audience: "me" });
+    expect(answer()).toEqual({ name: "Echo", audience: "me", look: { mascotBody: "pebble", color: "blue" } });
     expect(document.querySelector("[data-new-bot-name]"), "it closes on Create").toBeNull();
   });
 
@@ -122,6 +122,6 @@ describe("New bot's own small dialog", () => {
     const select = document.querySelector<HTMLSelectElement>("[data-new-bot-name] select")!;
     expect([...select.options].map((option) => option.textContent)).toEqual(["Only me", "Everyone in Acme"]);
     expect(select.value).toBe("me");
-    expect(document.querySelector("[data-new-bot-name] h2")?.textContent).toBe("New bot");
+    expect(document.querySelector("[data-new-bot-name] h2")?.textContent).toBe("Add agent");
   });
 });

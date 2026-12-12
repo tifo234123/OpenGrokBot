@@ -234,7 +234,7 @@ describe("MausBot keeps an eye on the day", () => {
 
   it("on a Team Cloud: no watch, nothing handed over, and a member's MausBot never reads the shared inbox", async () => {
     const first = start({ team: true });
-    first.store.seedIfEmpty({ defaultBot: false });
+    first.store.seedIfEmpty({ first: "chief" });
     const chief = first.store.bots.find((bot) => bot.chiefOfStaff)!;
     const member = ensureDefaultBot(first.store, { dataDir: DATA_DIR, person: "ada@example.test", team: "Acme" })!;
     expect(proactiveOwner(first.store)?.id).toBe(chief.id);

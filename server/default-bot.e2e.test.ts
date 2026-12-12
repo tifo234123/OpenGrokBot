@@ -1,4 +1,4 @@
-// MausBot on a real server in an isolated fixture: a new install's first bot, never deleted or archived, taken off the
+// MausBot on a real server in an isolated fixture: a new server's first bot, never deleted or archived, taken off the
 // sidebar by its switch, and still holding a Chief's tools once another bot is the Chief. The fake engine holds its turn
 // open so this test can start the agents server that turn was handed and call create_bot the way the engine would.
 import { spawn } from "node:child_process";
@@ -30,7 +30,7 @@ async function callTool(server: McpServer, name: string, args: unknown): Promise
   }
 }
 
-it("makes MausBot a new install's first bot, never deleted, hidden by its switch, with a Chief's tools after the Chief moves on", async () => {
+it("makes MausBot a new server's first bot, never deleted, hidden by its switch, with a Chief's tools after the Chief moves on", async () => {
   const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_MODE: "hang" });
   const api = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${fixture.info.url}${path}`, { method, headers: { "content-type": "application/json" },
@@ -87,6 +87,28 @@ it("makes MausBot a new install's first bot, never deleted, hidden by its switch
     expect(after.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([clive.id]);
     expect(after.filter((bot) => bot.defaultBot).map((bot) => bot.id)).toEqual([maus.id]);
     await control(["interrupt", "--bot", maus.id]);
+  } finally {
+    await fixture.close();
+  }
+}, 120_000);
+
+it("starts a new desktop install with no bot, and makes the first one added in the look asked for, not a MausBot", async () => {
+  const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_MODE: "hang", OMB_START_EMPTY: "1" });
+  const api = async (method: string, path: string, body?: unknown) => {
+    const response = await fetch(`${fixture.info.url}${path}`, { method, headers: { "content-type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(10_000) });
+    return { status: response.status, body: await response.json() as any };
+  };
+  try {
+    expect((await api("GET", "/api/bots")).body.bots).toEqual([]);
+    expect(JSON.parse(readFileSync(`${fixture.info.dataDir}/default-bot.json`, "utf8"))).toEqual({ v: 1, places: { "": "" } });
+    const look = { color: "coral", mascotBody: "droplet", mascotBodyColor: "#e5634e", avatarCrop: "mascot" };
+    const made = await api("POST", "/api/bots", { name: "Ada", settings: look });
+    expect(made.status).toBe(201);
+    const [ada, ...others] = (await api("GET", "/api/bots")).body.bots;
+    expect(others).toEqual([]);
+    expect(ada).toMatchObject({ id: made.body.bot.id, name: "Ada", ...look });
+    expect(ada.defaultBot).toBeUndefined();
   } finally {
     await fixture.close();
   }

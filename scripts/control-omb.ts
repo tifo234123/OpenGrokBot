@@ -278,6 +278,8 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
   for (const knob of ["OMB_ACP_QUIET_NOTICE_MS", "OMB_ACP_QUIET_TICK_MS"] as const) {
     if (/^\d{1,7}$/.test(parentEnv[knob] ?? "")) childEnv[knob] = parentEnv[knob];
   }
+  // A new desktop install's empty start, for the checks of a place with no bot yet; every other fixture keeps its starter.
+  if (parentEnv.OMB_START_EMPTY === "1") childEnv.OMB_START_EMPTY = "1";
   // The UI checks drive this fixture from a real browser, as `pnpm dev` does; OMB_DEV_TRUST_LOCAL_BROWSER=0 tests the sign-in.
   if (parentEnv.OMB_DEV_TRUST_LOCAL_BROWSER !== "0") childEnv.OMB_DEV_TRUST_LOCAL_BROWSER = "1";
   // Desktop mode: the owner capability the app would hand the server.
@@ -480,17 +482,20 @@ export async function launchVerificationServer(
     });
     const body = list.ok ? await list.json() as { bots?: Array<{ id: string }> } : null;
     const seeded = body?.bots;
-    if (!Array.isArray(seeded) || seeded.length !== 1) {
-      throw new Error(`verification fixture did not seed exactly one starter bot; see ${logPath}`);
+    const empty = childEnv.OMB_START_EMPTY === "1";
+    if (!Array.isArray(seeded) || seeded.length !== (empty ? 0 : 1)) {
+      throw new Error(`verification fixture did not start with ${empty ? "no bot" : "exactly one starter bot"}; see ${logPath}`);
     }
-    const renameTimeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
-    const rename = await fetch(`${url}/api/bots/${seeded[0].id}/profile`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json", origin: url },
-      body: JSON.stringify({ name: FIXTURE_STARTER_BOT_NAME }),
-      signal: signal ? AbortSignal.any([signal, renameTimeout]) : renameTimeout,
-    });
-    if (!rename.ok) throw new Error(`verification starter rename failed (${rename.status}); see ${logPath}`);
+    if (!empty) {
+      const renameTimeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+      const rename = await fetch(`${url}/api/bots/${seeded[0].id}/profile`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", origin: url },
+        body: JSON.stringify({ name: FIXTURE_STARTER_BOT_NAME }),
+        signal: signal ? AbortSignal.any([signal, renameTimeout]) : renameTimeout,
+      });
+      if (!rename.ok) throw new Error(`verification starter rename failed (${rename.status}); see ${logPath}`);
+    }
   } catch (error) {
     await waitForExit(child, { signal: "SIGTERM" });
     await removeTempDir(dataDir);

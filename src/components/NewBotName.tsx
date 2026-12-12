@@ -1,27 +1,43 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { setNewBotNameAsker, type NewBotAnswer, type NewBotAudience } from "@/lib/new-bot";
+import { colorSwatch, MAUS_COLOR_LABEL, MAUS_COLOR_NAMES, MAUS_COLORS, type MausColor } from "@/lib/mascot";
+import { bodyName } from "@/lib/mascot-names";
+import { setNewBotNameAsker, unwornColor, type NewBotAnswer, type NewBotAudience } from "@/lib/new-bot";
 import { imeComposing } from "@/lib/send-key";
 import { useStoreSelector } from "@/state/store-select";
 import { BOT_PROFILE_LIMITS } from "../../shared/bot-profile";
+import { GLOSS_BODY_IDS, type GlossBodyId } from "../../shared/gloss-bodies";
+import { MausAvatar } from "./Avatar";
 import { Select } from "./Select";
 
-type Question = { department: string | undefined; answer: (value: NewBotAnswer | null) => void };
+type Question = { department: string | undefined; team: boolean; answer: (value: NewBotAnswer | null) => void };
 
-/** New bot on a team: the bot's name and who can use it, asked before it is made. Inside a department it is that
- * department's by default. */
+const BODIES: readonly GlossBodyId[] = ["cursor", ...GLOSS_BODY_IDS];
+const FIRST_BODY: GlossBodyId = "pebble";
+const LABEL = "block text-[13px] text-ink-secondary";
+
+/** Add agent: the bot's name, its avatar and colour, and on a team who can use it, asked before it is made. Inside a
+ * department it is that department's by default. */
 export function NewBotNameHost() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [name, setName] = useState("");
+  const [body, setBody] = useState<GlossBodyId>(FIRST_BODY);
+  const [color, setColor] = useState<MausColor>("green");
   const [audience, setAudience] = useState<NewBotAudience>("me");
   const teamName = useStoreSelector((state) => state.config?.team?.name);
+  const firstColor = useStoreSelector((state) => unwornColor(state.bots));
+  const firstColorRef = useRef(firstColor);
+  firstColorRef.current = firstColor;
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    setNewBotNameAsker((department) => new Promise((resolve) => {
+    setNewBotNameAsker((department, team) => new Promise((resolve) => {
       setName("");
+      setBody(FIRST_BODY);
+      setColor(firstColorRef.current);
       setAudience(department ? "department" : "me");
-      setQuestion({ department, answer: resolve });
+      setQuestion({ department, team, answer: resolve });
     }));
     return () => setNewBotNameAsker(null);
   }, []);
@@ -33,13 +49,14 @@ export function NewBotNameHost() {
     return () => { if (opener?.isConnected) opener.focus(); };
   }, [open]);
   if (!question) return null;
-  const { department } = question;
+  const { department, team } = question;
+  const tint = MAUS_COLORS[color];
   const done = (value: NewBotAnswer | null) => { setQuestion(null); question.answer(value); };
-  const create = () => { if (name.trim()) done({ name: name.trim(), audience }); };
+  const create = () => { if (name.trim()) done({ name: name.trim(), audience, look: { mascotBody: body, color } }); };
   return createPortal(
     <div className="ui-scrim fixed inset-0 z-50 flex items-center justify-center p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) done(null); }}>
       <form data-new-bot-name role="dialog" aria-modal="true" aria-labelledby="new-bot-name-title"
-        className="ui-modal w-full max-w-[400px] p-5 text-ink"
+        className="ui-modal bg-menu max-h-[94dvh] w-full max-w-[420px] overflow-y-auto p-5 text-ink"
         onSubmit={(event) => { event.preventDefault(); create(); }}
         onKeyDown={(event) => {
           if (imeComposing(event.nativeEvent)) { event.stopPropagation(); return; }
@@ -50,24 +67,52 @@ export function NewBotNameHost() {
           if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
         }}>
-        <h2 id="new-bot-name-title" className="mb-3 truncate text-[17px] font-semibold">{department ? t("newBot.inDepartment", { department }) : t("sidebar.newBotSimple")}</h2>
-        <label className="block text-[13px] text-ink-secondary">{t("botSettings.simple.name")}
-          <input ref={input} value={name} maxLength={BOT_PROFILE_LIMITS.name} onChange={(event) => setName(event.target.value)}
+        <h2 id="new-bot-name-title" className="truncate text-[17px] font-semibold">{department ? t("newBot.inDepartment", { department }) : t("addAgent.title")}</h2>
+        <div data-add-agent-preview={body} className="flex justify-center pb-1 pt-4">
+          <MausAvatar bodyId={body} color={color} bodyColor={tint} size={88} animated={false} trackPointer={false} label={name.trim() || undefined} />
+        </div>
+        <label className={LABEL}>{t("botSettings.simple.name")}
+          <input ref={input} value={name} required maxLength={BOT_PROFILE_LIMITS.name} onChange={(event) => setName(event.target.value)}
             className="mt-1 w-full rounded-lg border border-hairline/50 bg-inset px-3 py-2 text-[14px] text-ink focus:border-focus focus:outline-none" />
         </label>
-        <label data-new-bot-audience={audience} className="mt-3 flex items-center justify-between gap-3 text-[13px] text-ink-secondary">
-          <span className="shrink-0">{t("newBot.whoCanUse")}</span>
-          <Select size="sm" className="max-w-[65%]" value={audience} onChange={(event) => setAudience(event.target.value as NewBotAudience)}>
-            {department && <option value="department">{t("newBot.audience.department", { department })}</option>}
-            {!department && <option value="me">{t("newBot.audience.me")}</option>}
-            <option value="everyone">{teamName ? t("teamSettings.everyone", { team: teamName }) : t("newBot.audience.everyone")}</option>
-            {department && <option value="me">{t("newBot.audience.me")}</option>}
-          </Select>
-        </label>
-        {department && audience === "me" && <p data-new-bot-outside className="mt-1.5 text-[12px] leading-4 text-ink-tertiary">{t("newBot.audience.meOutside", { department })}</p>}
+        <div role="radiogroup" aria-labelledby="add-agent-avatar" className="mt-4">
+          <span id="add-agent-avatar" className={LABEL}>{t("addAgent.avatar")}</span>
+          <div className="mt-1.5 grid grid-cols-6 gap-1.5">
+            {BODIES.map((id) => (
+              <button key={id} type="button" role="radio" aria-checked={body === id} aria-label={t("mascot.useBody", { name: bodyName(id) })} title={bodyName(id)}
+                data-add-agent-body={id} onClick={() => setBody(id)}
+                className={cn("flex aspect-square items-center justify-center rounded-full", body === id ? "bg-ink/[0.08] ring-[1.5px] ring-inset ring-ink/25" : "hover:bg-ink/[0.05]")}>
+                <MausAvatar bodyId={id} color={color} bodyColor={tint} size={36} animated={false} trackPointer={false} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div role="radiogroup" aria-labelledby="add-agent-color" className="mt-4">
+          <span id="add-agent-color" className={LABEL}>{t("addAgent.color")}</span>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {MAUS_COLOR_NAMES.map((swatch) => (
+              <button key={swatch} type="button" role="radio" aria-checked={color === swatch} aria-label={t(MAUS_COLOR_LABEL[swatch])} title={t(MAUS_COLOR_LABEL[swatch])}
+                data-add-agent-color={swatch} onClick={() => setColor(swatch)}
+                className={cn("size-7 rounded-full", color === swatch && "outline-2 outline-offset-2 outline-ink/80")}
+                style={{ background: colorSwatch(swatch) }} />
+            ))}
+          </div>
+        </div>
+        {team && <>
+          <label data-new-bot-audience={audience} className="mt-4 flex items-center justify-between gap-3 text-[13px] text-ink-secondary">
+            <span className="shrink-0">{t("newBot.whoCanUse")}</span>
+            <Select size="sm" className="max-w-[65%]" value={audience} onChange={(event) => setAudience(event.target.value as NewBotAudience)}>
+              {department && <option value="department">{t("newBot.audience.department", { department })}</option>}
+              {!department && <option value="me">{t("newBot.audience.me")}</option>}
+              <option value="everyone">{teamName ? t("teamSettings.everyone", { team: teamName }) : t("newBot.audience.everyone")}</option>
+              {department && <option value="me">{t("newBot.audience.me")}</option>}
+            </Select>
+          </label>
+          {department && audience === "me" && <p data-new-bot-outside className="mt-1.5 text-[12px] leading-4 text-ink-tertiary">{t("newBot.audience.meOutside", { department })}</p>}
+        </>}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={() => done(null)} className="ui-button ui-button-md rounded-full px-4">{t("common.cancel")}</button>
-          <button type="submit" disabled={!name.trim()} className="ui-button ui-button-md ui-button-primary rounded-full px-4">{t("newBot.create")}</button>
+          <button type="submit" disabled={!name.trim()} className="ui-button ui-button-md ui-button-primary rounded-full px-4">{t("addAgent.create")}</button>
         </div>
       </form>
     </div>, document.body,

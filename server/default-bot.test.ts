@@ -7,7 +7,7 @@ import { MOVE_BOT_FIELDS, moveKindsRoute, type MoveKindsDeps } from "./cloud-sen
 import { chiefLevel, readTeamRolesWith } from "./chief-level.ts";
 import { DATA_DIR } from "./config.ts";
 import type { ModelSelection } from "./contracts.ts";
-import { defaultBotPatchRefusal, ensureDefaultBot } from "./default-bot.ts";
+import { defaultBotPatchRefusal, ensureDefaultBot, startWithoutDefaultBot } from "./default-bot.ts";
 import * as mdb from "./message-db.ts";
 import { Store, type BotRecord } from "./store.ts";
 import { availableTools, catalogProfileFromEnv } from "./drivers/agents-catalog.ts";
@@ -46,9 +46,21 @@ describe("MausBot, every person's helper", () => {
     expect(intros(again, maus)).toHaveLength(1);
   });
 
+  it("gives a new desktop install no bot, and never makes or adopts a MausBot on a later start", () => {
+    const store = new Store(selection);
+    startWithoutDefaultBot(DATA_DIR);
+    store.seedIfEmpty({ first: "none" });
+    expect(boot(store)).toBeNull();
+    expect(store.bots).toEqual([]);
+    const first = store.createBot({ name: "MausBot", color: "silver" });
+    startWithoutDefaultBot(DATA_DIR);
+    expect(boot(store)).toBeNull();
+    expect(store.bots.map((bot) => [bot.id, bot.defaultBot, bot.chiefOfStaff])).toEqual([[first.id, undefined, undefined]]);
+  });
+
   it("leaves a Team Cloud member's MausBot uncrowned: only its person's own requests reach a bot everyone sees, and it manages none", () => {
     const store = new Store(selection);
-    store.seedIfEmpty({ defaultBot: false });
+    store.seedIfEmpty({ first: "chief" });
     const own = ensureDefaultBot(store, { dataDir: DATA_DIR, person: "ada@acme.test", team: "Acme" })!;
     expect(own.chiefOfStaff).toBeFalsy();
     const fox = store.createBot({ name: "Fox", reportsTo: "ada@acme.test" } as never);
@@ -265,7 +277,7 @@ describe("MausBot, every person's helper", () => {
 
   it("gives each Team Cloud member their own private MausBot, and the team no MausBot of its own", () => {
     const store = new Store(selection);
-    store.seedIfEmpty({ defaultBot: false });
+    store.seedIfEmpty({ first: "chief" });
     expect(store.bots).toHaveLength(1);
     expect(store.bots[0]).toMatchObject({ chiefOfStaff: true });
     expect(store.bots[0]?.defaultBot).toBeUndefined();

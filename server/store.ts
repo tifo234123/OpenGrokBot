@@ -2232,9 +2232,9 @@ export class Store {
 
   needsSeed() { return this.bots.length === 0; }
 
-  /** A new place's first bot is its MausBot and its Chief; a Team Cloud's (`defaultBot: false`) is the team's Chief only. */
-  seedIfEmpty({ defaultBot = true, intro }: { defaultBot?: boolean; intro?: DefaultBotIntro } = {}) {
-    if (!this.needsSeed()) return;
-    if (defaultBot) createDefaultBot(this, { chief: (id) => this.setChiefOfStaff(id), ...(intro ? { intro } : {}) }); else this.setChiefOfStaff(this.createBot({ visibility: "everyone" }).id);
+  /** A new place's first bot: its MausBot and Chief, a Team Cloud's Chief only, or none, for its person to add. */
+  seedIfEmpty({ first = "mausbot", intro }: { first?: "mausbot" | "chief" | "none"; intro?: DefaultBotIntro } = {}) {
+    if (!this.needsSeed() || first === "none") return;
+    if (first === "mausbot") createDefaultBot(this, { chief: (id) => this.setChiefOfStaff(id), ...(intro ? { intro } : {}) }); else this.setChiefOfStaff(this.createBot({ visibility: "everyone" }).id);
   }
 }

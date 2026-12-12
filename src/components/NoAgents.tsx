@@ -1,0 +1,57 @@
+import { Plus } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { t } from "@/lib/i18n";
+import { MAUS_COLORS, type MausColor } from "@/lib/mascot";
+import { useStoreDispatch } from "@/state/store-select";
+import type { Bot } from "@/state/store";
+import type { GlossBodyId } from "../../shared/gloss-bodies";
+import { MausAvatar } from "./Avatar";
+
+const FACES: ReadonlyArray<readonly [GlossBodyId, MausColor]> = [["pebble", "green"], ["droplet", "blue"], ["softstar", "orange"]];
+const ADD = "ui-button ui-button-primary inline-flex items-center justify-center rounded-full";
+
+/** No bot to show: archived ones and ones moved to another place don't count. */
+export function noAgentsYet(bots: ReadonlyArray<Pick<Bot, "hidden" | "movedTo">>): boolean {
+  return !bots.some((bot) => !bot.hidden && !bot.movedTo);
+}
+
+/** The chat's place while there is no bot yet: one way forward, Add agent. */
+export function NoAgents() {
+  const dispatch = useStoreDispatch();
+  return (
+    <div data-no-agents className="flex flex-col items-center gap-3 px-6 text-center">
+      <div aria-hidden="true" className="flex items-end gap-2 pb-1">
+        {FACES.map(([body, color], index) => (
+          <MausAvatar key={body} bodyId={body} color={color} bodyColor={MAUS_COLORS[color]} size={index === 1 ? 56 : 44} animated={false} trackPointer={false} />
+        ))}
+      </div>
+      <h1 className="text-[17px] font-semibold text-ink">{t("addAgent.empty.title")}</h1>
+      <p className="max-w-[300px] text-[13px] leading-[18px] text-ink-secondary">{t("addAgent.empty.body")}</p>
+      <button type="button" data-add-agent="main" onClick={() => dispatch({ type: "newBot" })} className={cn(ADD, "ui-button-lg mt-1 gap-1.5")}>
+        <Plus size={16} aria-hidden="true" />{t("addAgent.title")}
+      </button>
+    </div>
+  );
+}
+
+/** The sidebar's list while there is no bot yet; folded to its avatars, just the round button. */
+export function SidebarNoAgents({ icons }: { icons: boolean }) {
+  const dispatch = useStoreDispatch();
+  const add = () => dispatch({ type: "newBot" });
+  if (icons) {
+    return (
+      <button type="button" data-add-agent="sidebar" onClick={add} aria-label={t("addAgent.title")} title={t("addAgent.title")}
+        className={cn(ADD, "mx-auto mt-2 size-9 p-0")}>
+        <Plus size={18} aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <div data-no-agents="sidebar" className="flex flex-col items-center gap-3 px-3 py-6 text-center">
+      <p className="text-[13px] leading-[18px] text-ink-secondary">{t("addAgent.empty.title")}</p>
+      <button type="button" data-add-agent="sidebar" onClick={add} className={cn(ADD, "ui-button-md gap-1.5 px-4")}>
+        <Plus size={15} aria-hidden="true" />{t("addAgent.title")}
+      </button>
+    </div>
+  );
+}
