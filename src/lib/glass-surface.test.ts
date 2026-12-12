@@ -110,4 +110,9 @@ describe("glass surface", () => {
     expect(mcp).toContain('data-mcp-row className="flex flex-wrap items-center gap-3"');
     expect(mcp).toContain('data-mcp-row-actions className="ml-auto flex flex-wrap items-center justify-end gap-1"');
   });
+
+  it("never holds an entrance fade under a pop-up, which would leave the glass nothing of the page to blur", () => {
+    expect(rule(".ui-scrim")).toContain("animation: fade-in 200ms ease-out backwards;");
+    expect(css).toMatch(/--animate-fade-in: fade-in 0\.2s ease-out backwards;/);
+  });
 });

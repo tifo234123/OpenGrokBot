@@ -146,7 +146,9 @@
      spaces siblings out. Rare, first-time motion, so it may run past the
      300ms UI ceiling. */
   --animate-rise: rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-fade-in: fade-in 0.2s ease-out both;
+  /* `backwards`, not `both`: a fade held at its last frame keeps its element a compositing layer, and a glass pop-up
+     inside it then blurs only that layer, leaving the page behind sharp. */
+  --animate-fade-in: fade-in 0.2s ease-out backwards;
   /* onboarding: a spotlight card or a first-sight hint scaling in from its
      anchor. Never from zero; nothing appears from nothing. */
   --animate-spot-in: spot-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -1716,7 +1718,7 @@ body {
   /* Dims the app under a first-run dialog as a sheet does: half in a light skin, deeper in a dark one. */
   .ui-scrim {
     background: rgb(0 0 0 / 0.5);
-    animation: fade-in 200ms ease-out both;
+    animation: fade-in 200ms ease-out backwards; /* not `both`, as --animate-fade-in */
   }
   @container style(--code-color-scheme: dark) {
     .ui-scrim { background: rgb(0 0 0 / 0.7); }
