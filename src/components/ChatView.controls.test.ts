@@ -11,7 +11,7 @@ import { en } from "@/locales";
 const fixture = vi.hoisted(() => {
   vi.stubGlobal("window", {});
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-  return { showThreads: true, advanced: true, menus: [] as { ariaLabel: string; items: MenuRow[] }[], dispatch: vi.fn(), canWrite: null as boolean | null, showToolCalls: false, platform: "other", localReasonCode: "cua-driver-unavailable", localMessage: "", model: null as ComponentProps<typeof ModelPicker> | null,
+  return { phone: false, showThreads: true, advanced: true, menus: [] as { ariaLabel: string; items: MenuRow[] }[], dispatch: vi.fn(), canWrite: null as boolean | null, showToolCalls: false, platform: "other", localReasonCode: "cua-driver-unavailable", localMessage: "", model: null as ComponentProps<typeof ModelPicker> | null,
   };
 });
 type MenuRow = { key: string; disabled?: boolean; heading?: string; active?: boolean; note?: string; submenu?: MenuRow[]; onSelect?: () => void };
@@ -19,7 +19,7 @@ vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return { ...original, useStore: () => ({
     state: { ...original.initialState, config: fixture.showToolCalls ? { features: { showToolCalls: true } } : null,
-      instances: [{ instanceId: "test", driverKind: "codex", displayName: "Test" } as InstanceInfo] },
+      instances: [{ instanceId: "test", driverKind: "codex", displayName: "Test", models: { default: "profile-default", options: [] } } as unknown as InstanceInfo] },
     dispatch: fixture.dispatch,
   }) };
 });
@@ -29,6 +29,10 @@ vi.mock("./DesktopCapabilities", async (importOriginal) => ({
   useDesktopCapabilities: () => ({ capabilities: { dictation: { available: false }, host: { packaged: true, platform: fixture.platform }, localComputer: { available: false, reasonCode: fixture.localReasonCode, message: fixture.localMessage } }, ready: true }),
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
+vi.mock("@/lib/use-media-query", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/use-media-query")>();
+  return { ...original, useMediaQuery: (query: string, fallback?: boolean) => query === original.PHONE_LAYOUT ? fixture.phone : original.useMediaQuery(query, fallback) };
+});
 vi.mock("@/lib/thread-preferences", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/thread-preferences")>(),
   useShowThreads: () => fixture.advanced && fixture.showThreads,
@@ -674,6 +678,26 @@ describe("thread control placement", () => {
     expect(levelRows().find((row) => row.key === "approval:ask")?.active).toBe(true);
     pickLevel("auto");
     expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "updateTask", botId: "bot", threadId: "selected", patch: { approvalMode: "auto" } });
+  });
+
+  it.each([true, false])("leaves a phone's chat with no model control, only ⋯'s Model row to the bot's own (Advanced: %s)", (advanced) => {
+    fixture.phone = true;
+    fixture.advanced = advanced;
+    try {
+      fixture.model = null;
+      fixture.menus = [];
+      const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
+      expect(markup).toContain("<textarea");
+      expect(markup).not.toContain("data-test-model-control");
+      expect(fixture.model).toBeNull();
+      const model = fixture.menus.find((menu) => menu.ariaLabel === "More")!.items.find((item) => item.key === "model")!;
+      fixture.dispatch.mockClear();
+      model.onSelect!();
+      expect(fixture.dispatch.mock.calls.flat()).toContainEqual(expect.objectContaining({ type: "toggleSettings", open: true, section: "model" }));
+    } finally {
+      fixture.phone = false;
+      fixture.advanced = true;
+    }
   });
 
   it("shows the selected thread's model in Simple mode's header too", () => {
