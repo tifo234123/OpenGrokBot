@@ -49,7 +49,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSection } from "./AppsSection";
 import { AppTile, tileStanding, useTileActions, type ConnectWhom } from "./AppTile";
 import { useAppTileWindow } from "./app-tile-window";
-import { clearPluginsSearch, pendingPluginsSearch } from "@/lib/plugins-search";
+import { clearPluginsSearch, onPluginsSearch, pendingPluginsSearch } from "@/lib/plugins-search";
 import { appCatalogMemory, loadAppCatalog, onAppCatalog, type AppCatalog, type CatalogPagination, type ConnectorSetup } from "@/lib/app-catalog-cache";
 export { ServiceIcon, type ToolkitCard } from "./ServiceIcon";
 
@@ -238,7 +238,12 @@ export function PluginsPanel() {
 
   useEffect(() => {
     clearPluginsSearch();
+    const stopSearch = onPluginsSearch((text) => {
+      setSearch(text);
+      clearPluginsSearch();
+    });
     return () => {
+      stopSearch();
       opening.current?.cancel();
       opening.current = null;
       for (const stop of polls.current.values()) stop();

@@ -7,7 +7,7 @@ import type { AppState, Bot, InstanceInfo, Message } from "@/state/store";
 
 vi.mock("./ChatMarkdown", async (importOriginal) => ({
   ...await importOriginal<typeof import("./ChatMarkdown")>(),
-  ChatMarkdown: ({ text }: { text: string }) => createElement("p", { "data-md": "" }, text),
+  ChatMarkdown: ({ text, agentDrafts }: { text: string; agentDrafts?: boolean }) => createElement("p", { "data-md": "", "data-agent-drafts": agentDrafts ? "" : undefined }, text),
 }));
 vi.mock("./DesktopCapabilities", async (importOriginal) => ({
   ...await importOriginal<typeof import("./DesktopCapabilities")>(),
@@ -37,7 +37,7 @@ let root: Root;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function draw(bot: Bot) {
   const state: AppState = {
-    ...initialState, connected: true, selectedId: "pepper", bots: [bot],
+    ...initialState, connected: true, selectedId: bot.id, bots: [bot],
     instances: [{ instanceId: "test", driverKind: "codex", displayName: "Test", snapshot: { state: "available" } } as InstanceInfo],
     config: { features: {} } as AppState["config"],
   };
@@ -96,6 +96,14 @@ describe("conversational replies", () => {
     const bubbles = [...document.querySelectorAll<HTMLElement>("[data-reply-segment]")];
     expect(bubbles.map((el) => el.classList.contains("reply-bubble-in"))).toEqual([true, true, true]);
     expect(bubbles.map((el) => el.style.animationDelay)).toEqual(["0ms", "120ms", "240ms"]);
+  });
+
+  it("lets only the Personality Creator's replies draw an agent draft as its card", async () => {
+    const drafts = () => [...document.querySelectorAll("[data-md]")].map((el) => el.hasAttribute("data-agent-drafts"));
+    await draw(profile({ id: "personality-creator" }));
+    expect(drafts()).toEqual([true]);
+    await draw(profile({}));
+    expect(drafts()).toEqual([false]);
   });
 
   it("keeps a single bubble for a default bot", async () => {

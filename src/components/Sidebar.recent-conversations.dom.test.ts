@@ -145,3 +145,10 @@ it("keeps every working conversation in the list, ahead of newer finished ones",
   await render([scout]);
   expect(order()).toEqual(["done-6", "done-5", "done-4", "done-3", "done-2", "done-1"]);
 });
+
+it("leaves the Personality Creator's conversations to its own row, out of the recent list", async () => {
+  const creator = { ...bot("personality-creator", "", 90), name: "Personality Creator", section: undefined };
+  await render([creator, bot("Scout", "Research", 10)]);
+  expect(order()).toEqual(["launch-plan", "Scout-main"]);
+  expect(host.querySelector("[data-personality-creator-row]")).not.toBeNull();
+});

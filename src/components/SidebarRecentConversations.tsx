@@ -4,6 +4,7 @@ import { CheckCircle2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { hiddenFromSidebar } from "@/lib/default-bot";
 import { t } from "@/lib/i18n";
+import { isPersonalityCreator } from "@/lib/personality-creator";
 import { isPlaceId } from "@/lib/place-chat";
 import { threadRowCloser } from "@/lib/room-thread-close";
 import { localizedTaskTitle } from "@/lib/task-title";
@@ -32,7 +33,8 @@ export function SidebarRecentConversations({ bots, groups, routineRuns, viewerEm
   const [expanded, setExpanded] = useState(true);
   const entries = useMemo(() => {
     const runThreads = new Set(routineRuns?.map((run) => run.threadId));
-    const botEntries = bots.filter((bot) => !bot.hidden && !isPlaceId(bot.id) && bot.id !== welcoming && !hiddenFromSidebar(bot, viewerEmail))
+    // The Personality Creator has its own row above the list, as it does among the bots.
+    const botEntries = bots.filter((bot) => !bot.hidden && !isPlaceId(bot.id) && !isPersonalityCreator(bot) && bot.id !== welcoming && !hiddenFromSidebar(bot, viewerEmail))
       .flatMap((owner) => (owner.tasks ?? [{ threadId: owner.threadId, title: owner.title, createdAt: 0, updatedAt: owner.messages.at(-1)?.at,
         busy: owner.busy, activity: owner.activity, waitingForTeammates: owner.waitingForTeammates }])
         .filter((task) => !task.routineRunId).map((task) => ({ owner, task })));

@@ -653,6 +653,7 @@ interface MessageScope {
   currentBotId?: string;
   delivered?: DeliveredFiles;
   originals?: DeliveredFiles;
+  agentDrafts?: boolean;
 }
 
 export type DeliveredFiles = Readonly<Record<string, string>>;
@@ -668,7 +669,8 @@ type OpenFence = NonNullable<MarkdownPart["fence"]>;
 const OPEN_FENCE_KEY = "pre-0";
 
 function MarkdownCode({ node, children, fence }: BlockProps & { fence?: OpenFence }) {
-  if (fence) return fence.lang.trim().toLowerCase() === AGENT_DRAFT_FENCE ? <AgentDraftPending /> : <CodeBlock code={fence.code} lang={fence.lang} initialWrap={fence.wrap} open />;
+  const drafts = use(MessageScopeContext).agentDrafts === true;
+  if (fence) return drafts && fence.lang.trim().toLowerCase() === AGENT_DRAFT_FENCE ? <AgentDraftPending /> : <CodeBlock code={fence.code} lang={fence.lang} initialWrap={fence.wrap} open />;
   const streamSource = use(StreamSourceContext);
   const position = (node as { position?: { start: { offset?: number }; end: { offset?: number } } } | undefined)?.position;
   const open = streamSource !== null && !closedFence(streamSource, position?.start.offset, position?.end.offset);
@@ -681,7 +683,7 @@ function MarkdownCode({ node, children, fence }: BlockProps & { fence?: OpenFenc
   if (lang.trim().toLowerCase() === "mermaid" && !open) {
     return <MermaidDiagram code={code} />;
   }
-  if (lang.trim().toLowerCase() === AGENT_DRAFT_FENCE && (open || parseAgentDraft(code, null))) return open ? <AgentDraftPending /> : <AgentDraftCard code={code} />;
+  if (drafts && lang.trim().toLowerCase() === AGENT_DRAFT_FENCE && (open || parseAgentDraft(code, null))) return open ? <AgentDraftPending /> : <AgentDraftCard code={code} />;
   return <CodeBlock code={code} lang={lang} initialWrap={wrap || (!open && startsWrapped(code))} open={open} />;
 }
 
@@ -884,8 +886,10 @@ function markdownParts(text: string, streaming: boolean, streamed: boolean): Mar
   });
 }
 
-function ChatMarkdownComponent({ text, message, mentionPeers = NO_MENTION_PEERS, everyone = false, mentionPerson, delivered, originals }: {
+function ChatMarkdownComponent({ text, message, mentionPeers = NO_MENTION_PEERS, everyone = false, mentionPerson, delivered, originals, agentDrafts }: {
   text: string; message?: MessageAttachmentContext;
+  /** Draws an `agent-draft` block as the card that makes the agent: only the Personality Creator's own replies. */
+  agentDrafts?: boolean;
   mentionPeers?: readonly MentionPeer[]; everyone?: boolean; mentionPerson?: MentionPerson;
   /** Delivered copies by file name, and the originals those copies came from (copy path -> original). */
   delivered?: DeliveredFiles; originals?: DeliveredFiles;
@@ -948,7 +952,7 @@ function ChatMarkdownComponent({ text, message, mentionPeers = NO_MENTION_PEERS,
     return <StreamSourceContext value={whole}>{parse(whole, null)}</StreamSourceContext>;
   };
   // A message still streaming has no saved files to fetch yet.
-  const scope = { message: streaming ? undefined : message, imageOffsets: streaming ? undefined : parts[0]?.imageOffsets, threads, currentBotId, delivered, originals };
+  const scope = { message: streaming ? undefined : message, imageOffsets: streaming ? undefined : parts[0]?.imageOffsets, threads, currentBotId, delivered, originals, agentDrafts };
   return (
     <MessageScopeContext.Provider value={scope}>
       <div data-look="bot-text" data-streaming={streaming ? "" : undefined} className="chat-md min-w-0 [&>:where(:not(:first-child))]:mt-2">
@@ -975,7 +979,7 @@ export const ChatMarkdown = memo(ChatMarkdownComponent, (previous, next) => (
   && samePeers(previous.mentionPeers ?? NO_MENTION_PEERS, next.mentionPeers ?? NO_MENTION_PEERS)
   && previous.everyone === next.everyone && sameMentionPerson(previous.mentionPerson, next.mentionPerson)
   && previous.message?.threadId === next.message?.threadId
-  && previous.message?.messageId === next.message?.messageId
+  && previous.message?.messageId === next.message?.messageId && previous.agentDrafts === next.agentDrafts
   && sameDelivered(previous.delivered, next.delivered) && sameDelivered(previous.originals, next.originals)
 ));
 

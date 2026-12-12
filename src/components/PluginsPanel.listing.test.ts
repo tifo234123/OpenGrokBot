@@ -60,6 +60,7 @@ vi.mock("./Avatar", () => ({ BotAvatar: () => null }));
 const { PluginsPanel } = await import("./PluginsPanel");
 const { StoreSourceContext } = await import("@/state/store-context");
 const { t } = await import("@/lib/i18n");
+const { pendingPluginsSearch, searchPluginsFor } = await import("@/lib/plugins-search");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -157,6 +158,28 @@ describe("opening the Apps panel again", () => {
     expect(loaded).toBeGreaterThan(0);
     expect(reopened).toEqual({ tiles: loaded, loadingShown: false, catalogRequests: 1 });
     expect(refreshed).toContain("Mail 0 v2");
+  });
+});
+
+describe("a search for an app named elsewhere", () => {
+  const searched = () => host.querySelector("input")!.value;
+
+  it("opens the panel on it, and fills it in when the panel is already open, then lets it go", async () => {
+    searchPluginsFor("Mail 0");
+    await open();
+    expect(searched()).toBe("Mail 0");
+    expect(pendingPluginsSearch()).toBe("");
+
+    await act(async () => searchPluginsFor("Cal 6"));
+    await flush();
+    expect(searched()).toBe("Cal 6");
+    expect(host.querySelector('[data-app-tile="app6"]')).not.toBeNull();
+    expect(host.querySelector('[data-app-tile="app0"]')).toBeNull();
+    expect(pendingPluginsSearch()).toBe("");
+
+    await close();
+    await open();
+    expect(searched()).toBe("");
   });
 });
 

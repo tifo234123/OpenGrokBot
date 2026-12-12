@@ -24,6 +24,7 @@ vi.mock("@/lib/app-catalog-cache", () => {
 });
 vi.mock("@/lib/connected-apps", () => ({ preloadConnectedApps: async () => ({ services: { gmail: { connected: true } }, authoritative: true }) }));
 const { ChatMarkdown } = await import("./ChatMarkdown");
+const { StreamingReplyContext } = await import("@/state/live-reply");
 const { NewBotNameHost } = await import("./NewBotName");
 const { makeNewBot } = await import("@/lib/new-bot");
 const { pendingPluginsSearch } = await import("@/lib/plugins-search");
@@ -51,8 +52,9 @@ afterEach(async () => {
 });
 
 const card = () => host.querySelector<HTMLElement>("[data-agent-draft]");
-async function render(text: string) {
-  await act(async () => root.render(createElement(Fragment, null, createElement(ChatMarkdown, { text }), createElement(NewBotNameHost))));
+async function render(text: string, agentDrafts = true, streaming = false) {
+  await act(async () => root.render(createElement(StreamingReplyContext, { value: streaming },
+    createElement(Fragment, null, createElement(ChatMarkdown, { text, agentDrafts }), createElement(NewBotNameHost)))));
   await act(async () => { await Promise.resolve(); });
 }
 
@@ -79,6 +81,21 @@ describe("an agent draft in chat", () => {
     await render("```agent-draft\n{\"name\": \"Half\"}\n```");
     expect(card()).toBeNull();
     expect(host.querySelector("pre")!.textContent).toContain("\"name\": \"Half\"");
+  });
+
+  it("leaves a draft as code in a reply that is not the Personality Creator's", async () => {
+    await render(message, false);
+    expect(card()).toBeNull();
+    expect(host.querySelector("pre")!.textContent).toContain("\"systemPrompt\"");
+  });
+
+  it("shows a draft still being written as a draft only in the Personality Creator's reply", async () => {
+    const writing = "```agent-draft\n{\"name\": \"Ha";
+    await render(writing, true, true);
+    expect(host.querySelector("[data-agent-draft-pending]")).not.toBeNull();
+    await render(writing, false, true);
+    expect(host.querySelector("[data-agent-draft-pending]")).toBeNull();
+    expect(host.querySelector("pre")!.textContent).toContain("\"name\": \"Ha");
   });
 
   it("opens Add agent filled in from the draft, with the instructions as edited on the card, and says which apps are left to connect", async () => {
