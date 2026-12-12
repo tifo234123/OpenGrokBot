@@ -5398,5 +5398,7 @@
   "app.liveHeld.tooManyFiles": "Diese Seite wird nicht mehr aktualisiert: Ihr Ordner enthält zu viele Dateien.",
   "app.liveHeld.noIndex": "Diese Seite wird nicht mehr aktualisiert: Ihr Ordner hat keine index.html.",
   "app.liveHeld.missing": "Diese Seite wird nicht mehr aktualisiert: Ihr Ordner wurde verschoben oder gelöscht.",
-  "app.liveHeld.told": "{bot} wurde gebeten, das zu beheben."
+  "app.liveHeld.told": "{bot} wurde gebeten, das zu beheben.",
+  "server.personalityCreator.introTitle": "Lass uns einen neuen Agenten entwerfen.",
+  "server.personalityCreator.introBody": "Beschreib mir in ein, zwei Sätzen, welche Aufgabe er übernehmen soll. Ich stelle ein paar kurze Fragen und entwerfe dann seinen Namen, sein Aussehen, seine Anweisungen und die Apps, die er braucht. Du erstellst ihn aus dem Entwurf."
 }

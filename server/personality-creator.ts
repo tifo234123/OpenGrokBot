@@ -2,6 +2,7 @@ import { AGENT_DRAFT_BODIES, AGENT_DRAFT_FENCE } from "../shared/agent-draft.ts"
 import { GLOSS_BODIES } from "../shared/gloss-bodies.ts";
 import { GENERAL_AGENT_PROMPT, isPersonalityCreator, PERSONALITY_CREATOR_ID, PERSONALITY_CREATOR_LOOK, PERSONALITY_CREATOR_NAME } from "../shared/personality-creator.ts";
 import { MAUS_COLOR_NAMES } from "../shared/wire.ts";
+import { serverLine, type LineLanguage } from "./server-lines.ts";
 import type { BotRecord, Message, Store } from "./store.ts";
 
 export type PersonalityCreatorStore = Pick<Store, "bots" | "bot" | "createBot" | "patchBot" | "patchBotProfile" | "appendMessage" | "reorderBots">;
@@ -73,15 +74,15 @@ export async function personalityCreatorTurnInstructions(catalog: () => Promise<
   return personalityCreatorInstructions(apps);
 }
 
-export function personalityCreatorIntro(): Omit<Message, "id" | "at"> {
-  const title = "Let's design a new agent.";
-  const subtitle = "Tell me the job it should do, in a sentence or two. I'll ask a few short questions, then draft its name, look, instructions and the apps it needs. You create it from the draft.";
+export function personalityCreatorIntro(language?: string): Omit<Message, "id" | "at"> {
+  const title = serverLine(language, "server.personalityCreator.introTitle");
+  const subtitle = serverLine(language, "server.personalityCreator.introBody");
   return { role: "bot", kind: "options", text: `${title} ${subtitle}`, card: { title, subtitle, options: ["Handle my email", "Research topics for me", "Help me write posts"], fixedOptions: true } };
 }
 
 /** Makes sure this place has its Personality Creator: made once with its intro and listed last, so the person's own first
  * agent stays first; on every later start given back its name and its instructions from this file, and unhidden. */
-export function ensurePersonalityCreator(store: PersonalityCreatorStore): BotRecord {
+export function ensurePersonalityCreator(store: PersonalityCreatorStore, lineLanguage?: LineLanguage): BotRecord {
   const soul = personalityCreatorInstructions();
   const existing = store.bot(PERSONALITY_CREATOR_ID);
   if (existing) {
@@ -93,6 +94,6 @@ export function ensurePersonalityCreator(store: PersonalityCreatorStore): BotRec
   const created = store.createBot({ name: PERSONALITY_CREATOR_NAME, soul, ...PERSONALITY_CREATOR_LOOK }, { id: PERSONALITY_CREATOR_ID, seedMessages: false });
   const bot = store.patchBot(created.id, { avatarCrop: "mascot", computer: "off", browser: false }) ?? created;
   store.reorderBots([...store.bots.filter((one) => one.id !== bot.id).map((one) => one.id), bot.id]);
-  store.appendMessage(bot.threadId, personalityCreatorIntro());
+  store.appendMessage(bot.threadId, personalityCreatorIntro(lineLanguage?.()));
   return bot;
 }

@@ -7368,6 +7368,8 @@
   "addAgent.prompt.askMessage": "I'm creating an agent called {name}, with the {body} look in {color}. Help me write its system prompt.",
   "addAgent.prompt.askMessageUnnamed": "I'm creating a new agent. Help me write its system prompt.",
   "personalityCreator.subtitle": "Design a new agent",
+  "server.personalityCreator.introTitle": "Let's design a new agent.",
+  "server.personalityCreator.introBody": "Tell me the job it should do, in a sentence or two. I'll ask a few short questions, then draft its name, look, instructions and the apps it needs. You create it from the draft.",
   "agentDraft.title": "Agent draft",
   "agentDraft.unnamed": "New agent",
   "agentDraft.instructions": "Instructions",

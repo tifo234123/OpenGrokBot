@@ -8,6 +8,7 @@ import { canReach } from "./peer-roster.ts";
 import {
   ensurePersonalityCreator, personalityCreatorInstructions, personalityCreatorPatchRefusal, personalityCreatorTurnInstructions,
 } from "./personality-creator.ts";
+import "./server-line-packs.ts";
 import { Store } from "./store.ts";
 import * as composio from "./composio.ts";
 import type { AppConfig } from "./config.ts";
@@ -31,6 +32,14 @@ describe("the Personality Creator", () => {
     expect(reopened.messagesFor(reopened.bots[0]!.threadId).map((message) => message.card?.title)).toEqual(["Let's design a new agent."]);
     expect(reopened.needsSeed()).toBe(true);
     expect(ensureDefaultBot(reopened, { dataDir: DATA_DIR })).toBeNull();
+  });
+
+  it("writes its intro in the language of the place it is made for", () => {
+    const store = new Store(selection);
+    const creator = ensurePersonalityCreator(store, () => "de");
+    const [intro] = store.messagesFor(creator.threadId);
+    expect(intro?.card?.title).toBe("Lass uns einen neuen Agenten entwerfen.");
+    expect(intro?.text).toMatch(/^Lass uns einen neuen Agenten entwerfen\. Beschreib mir /);
   });
 
   it("joins an install that has agents, listed after them, and gives back its name and instructions on the next start", () => {
