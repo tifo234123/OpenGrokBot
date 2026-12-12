@@ -2,7 +2,8 @@ import { Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { MAUS_COLORS, type MausColor } from "@/lib/mascot";
-import { useStoreDispatch } from "@/state/store-select";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { Bot } from "@/state/store";
 import type { GlossBodyId } from "../../shared/gloss-bodies";
 import { isPersonalityCreator } from "../../shared/personality-creator";
@@ -17,9 +18,16 @@ export function noAgentsYet(bots: ReadonlyArray<Pick<Bot, "hidden" | "movedTo"> 
   return !bots.some((bot) => !bot.hidden && !bot.movedTo && !isPersonalityCreator(bot));
 }
 
-/** The chat's place while there is no bot yet: one way forward, Add agent. */
+/** Whether to offer Add agent: the server lets an owner or admin add one, and a Team Cloud's member. Still unknown
+ * (`null`) offers it, as the sidebar does. */
+export function canAddAgent(ownerOrAdmin: boolean | null, team: unknown): boolean {
+  return ownerOrAdmin !== false || Boolean(team);
+}
+
+/** The chat's place while there is no bot yet: one way forward, Add agent, for a session allowed to add one. */
 export function NoAgents() {
   const dispatch = useStoreDispatch();
+  const allowed = canAddAgent(useOwnerOrAdmin(), useStoreSelector((s) => s.config?.team));
   return (
     <div data-no-agents className="flex flex-col items-center gap-3 px-6 text-center">
       <div aria-hidden="true" className="flex items-end gap-2 pb-1">
@@ -28,10 +36,12 @@ export function NoAgents() {
         ))}
       </div>
       <h1 className="text-[17px] font-semibold text-ink">{t("addAgent.empty.title")}</h1>
-      <p className="max-w-[300px] text-[13px] leading-[18px] text-ink-secondary">{t("addAgent.empty.body")}</p>
-      <button type="button" data-add-agent="main" onClick={() => dispatch({ type: "newBot" })} className={cn(ADD, "ui-button-lg mt-1 gap-1.5")}>
-        <Plus size={16} aria-hidden="true" />{t("addAgent.title")}
-      </button>
+      {allowed && <>
+        <p className="max-w-[300px] text-[13px] leading-[18px] text-ink-secondary">{t("addAgent.empty.body")}</p>
+        <button type="button" data-add-agent="main" onClick={() => dispatch({ type: "newBot" })} className={cn(ADD, "ui-button-lg mt-1 gap-1.5")}>
+          <Plus size={16} aria-hidden="true" />{t("addAgent.title")}
+        </button>
+      </>}
     </div>
   );
 }
