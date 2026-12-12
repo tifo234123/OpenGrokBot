@@ -313,8 +313,7 @@ const Bubble = memo(function Bubble({
   const [viewRaw, setViewRaw] = useState(false);
   const speech = useSpeech();
   const speaking = speech.messageId === message.id && speech.status !== "idle";
-  const rawText = peer ? peer.body : botLineText(message);
-  const agentDrafts = !user && !peer && isPersonalityCreator({ id: botId });
+  const rawText = peer ? peer.body : botLineText(message), agentDrafts = !user && !peer && isPersonalityCreator({ id: botId });
   const text = user ? rawText : stripLeakedSystemHarnessMessages(rawText);
   const botMenu = useBotMessageMenu({
     text,
