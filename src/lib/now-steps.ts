@@ -15,6 +15,11 @@ export interface NowStep {
   hover?: string;
 }
 
+/** The finished steps the live status line keeps above itself, newest last. */
+export function finishedSteps(steps: readonly NowStep[], limit = 3): NowStep[] {
+  return steps.filter((step) => step.state !== "now").slice(-limit);
+}
+
 const DONE_NAMED: Partial<Record<string, LocaleKey>> = {
   command: "chat.now.ranNamed",
   web: "chat.now.searchedWebFor",

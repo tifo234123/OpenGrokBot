@@ -1121,19 +1121,19 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
                 bot={bot}
                 state={toolInFlight ? "working" : "thinking"}
                 size={advanced ? 36 : 28}
-                forward={false}
+                forward={false} motion={presenceVisible ? undefined : "blink"}
                 lookAround={1}
                 trackPointer={false}
               />
-            }
+            } mark={<BotAvatar bot={bot} size={14} label="" animated={false} trackPointer={false} />}
             simple={!advanced}
             className={cn(!advanced && presenceUnderBubble && SIMPLE_STACKED)}
             label={teammatesWorking ? t("chat.teammatesWorking") : sharedRun.label}
             visible={presenceVisible} threadId={bot.threadId}
             {...now}
-            phrases={teammatesWorking ? undefined : now.phrases}
+            phrases={teammatesWorking ? undefined : now.phrases} trail={showToolCalls ? undefined : now.trail}
             seed={`${bot.id}:${bot.threadId ?? ""}:${busySince ?? ""}`}
-            answering={popping !== null}
+            answering={popping !== null && !waiting}
             since={busySince} reserve={windowedMessages.length > 0}
           />{presenceVisible && sharedRun.line}{isNewChatThread(bot.threadId) && <NewChatUnsent botId={bot.id} />}
         </div>

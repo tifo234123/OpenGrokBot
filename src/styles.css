@@ -9,6 +9,7 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "./styles/turn-status.css";
 
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover
@@ -2516,6 +2517,7 @@ body {
 }
 @keyframes turn-mascot-out {
   from { opacity: 1; transform: scale(1); }
+  55% { opacity: 1; transform: scale(1); }
   to { opacity: 0; transform: scale(0.96); }
 }
 /* the reply grows up from the mascot, staying on the left edge */
@@ -2535,7 +2537,7 @@ body {
 }
 .turn-mascot-out {
   transform-origin: 18px 18px;
-  animation: turn-mascot-out 140ms ease-out both;
+  animation: turn-mascot-out 300ms ease-out both;
 }
 .turn-answer {
   transform-origin: 18px 100%;
@@ -2727,12 +2729,11 @@ html[data-cloud-intent-morph] [data-tour="composer"] { view-transition-name: clo
 /* Simple mode's typing row is quieter: the sheen runs from tertiary ink up to secondary. */
 .turn-phrase-quiet .thinking-shimmer { color: var(--color-ink-tertiary); }
 .turn-phrase-quiet .thinking-sheen > span::before { color: var(--color-ink-secondary); }
-/* rotating presence phrase: the new phrase fades in where the old one was;
-   only one is ever drawn */
+/* rotating presence phrase: the new phrase rises into the old one's place out of a soft blur; only one is ever drawn */
 @keyframes turn-phrase-in {
-  from { opacity: 0; }
+  from { opacity: 0; transform: translateY(0.3em); filter: blur(2px); }
 }
-.turn-phrase-in { animation: turn-phrase-in 0.32s ease-out both; }
+.turn-phrase-in { animation: turn-phrase-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes icon-morph-in {
   from { opacity: 0; transform: scale(0.84); }
   to { opacity: 1; transform: none; }

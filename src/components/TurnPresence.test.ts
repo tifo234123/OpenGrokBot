@@ -282,7 +282,7 @@ describe("TurnPresence's room", () => {
     expect(tail()).toBeNull();
     const line = host.querySelector<HTMLElement>(".turn-presence")!;
     expect(line.classList).toContain("-mt-3");
-    expect(line.firstElementChild!.classList, "the line is as tall as the room it takes").toContain("h-9");
+    expect(line.querySelector("[data-turn-row]")!.classList, "the line is at least as tall as the room it takes").toContain("min-h-9");
 
     render({ visible: false, simple: true, reserve: true, className: "-mt-3" });
     expect(host.querySelector(".turn-presence"), "fading out, it still holds the room").not.toBeNull();
@@ -294,5 +294,130 @@ describe("TurnPresence's room", () => {
   it("leaves nothing behind unless asked to keep its room", () => {
     render({ visible: false });
     expect(host.innerHTML).toBe("");
+  });
+});
+
+describe("the live step's glyph", () => {
+  it("leads the phrase with the step's kind and morphs in when the kind changes", () => {
+    render({ label: "Working", phrases: ["Searching the web"], phase: "web", activity: "web" });
+    const glyph = () => host.querySelector("[data-turn-glyph]");
+    expect(glyph()?.getAttribute("data-turn-glyph")).toBe("web");
+    expect(glyph()?.getAttribute("aria-hidden")).toBe("true");
+    expect(glyph()?.querySelector("svg")?.getAttribute("class")).toContain("animate-icon-morph");
+    render({ simple: true, phrases: ["Running scrape.py"], phase: "step", activity: "command" });
+    expect(glyph()?.getAttribute("data-turn-glyph")).toBe("command");
+  });
+
+  it("has none while the bot thinks, or with no phrase to lead", () => {
+    render({ label: "Working", phrases: ["Thinking"], phase: "think", activity: "thinking" });
+    expect(host.querySelector("[data-turn-glyph]")).toBeNull();
+    render({ label: "Working", activity: "web" });
+    expect(host.querySelector("[data-turn-glyph]")).toBeNull();
+  });
+});
+
+describe("the phrase rewriting itself", () => {
+  it("enters from the first frame the new phrase is drawn, and may wrap to a second line in Simple mode", () => {
+    const entering: boolean[] = [];
+    function Probe({ phrases }: { phrases: string[] }) {
+      useLayoutEffect(() => { entering.push(Boolean(host.querySelector("[data-turn-now] .turn-phrase-in"))); });
+      return createElement(TurnPresence, { avatar: null, visible: true, seed, since: null, simple: true, phrases, phase: "web" });
+    }
+    act(() => root.render(createElement(Probe, { phrases: ["Searching the web"] })));
+    act(() => root.render(createElement(Probe, { phrases: ["Searching the web for robotics demos with video from the last 3 days"] })));
+    expect(entering).toEqual([false, true]);
+    const phrase = host.querySelector("[data-turn-now] .thinking-shimmer")!;
+    expect(phrase.classList).toContain("line-clamp-2");
+    expect(phrase.classList).not.toContain("truncate");
+    act(() => void vi.advanceTimersByTime(320));
+    expect(host.querySelector(".turn-phrase-in")).toBeNull();
+  });
+});
+
+describe("the finished steps above the line", () => {
+  const trail = [
+    { id: "a", label: "Searched the web for \u201cdemos\u201d", state: "done" as const, hover: "demos" },
+    { id: "b", label: "Read a page", state: "failed" as const },
+  ];
+  const rows = () => [...host.querySelectorAll("[data-turn-step]")].map((row) => `${row.getAttribute("data-turn-step")}: ${row.textContent}`);
+
+  it("are compact rows, each led by the mark in the avatar's column, a failed one by a cross and its state for readers", () => {
+    render({ simple: true, phrases: ["Running scrape.py"], phase: "step", trail, mark: createElement("i", { "data-mark": "" }) });
+    expect(rows()).toEqual(["done: Searched the web for \u201cdemos\u201d", "failed: Read a pagefailed"]);
+    const [done, failed] = host.querySelectorAll("[data-turn-step]");
+    expect(done!.querySelector("[data-mark]")).not.toBeNull();
+    expect(failed!.querySelector("[data-mark]")).toBeNull();
+    expect(done!.getAttribute("title")).toBe("demos");
+    expect(done!.classList).toContain("turn-step-in");
+    expect(host.querySelector(".turn-presence")!.firstElementChild!.hasAttribute("data-turn-trail"), "above the line").toBe(true);
+  });
+
+  it("make way for the card when it opens, and go with the line when the answer takes over", () => {
+    render({ label: "Working", phrases: ["Running scrape.py"], phase: "step", trail, card: createElement("p", null, "steps"), cardLabel: "What Ledger is doing" });
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click());
+    expect(host.querySelector("[data-turn-trail]")).toBeNull();
+    render({ label: "Working", phrases: ["Running scrape.py"], phase: "step", trail, answering: true });
+    expect(host.querySelector("[data-turn-trail]")).toBeNull();
+    expect(host.querySelector("[data-turn-status]")).toBeNull();
+  });
+});
+
+describe("the mascot's arrival and settling", () => {
+  const mascot = () => host.querySelector("[data-turn-mascot]");
+
+  it("sprouts while the bot works, and settles as the turn ends while its line fades beside it", () => {
+    render({ avatar: createElement("svg"), label: "Working", phrases: ["Searching the web"], phase: "web" });
+    expect(mascot()!.classList).toContain("turn-sprout");
+    render({ avatar: createElement("svg"), visible: false, label: "Working", phrases: ["Searching the web"], phase: "web" });
+    expect(mascot()!.classList).toContain("turn-settle");
+    expect(host.querySelector(".turn-presence")!.getAttribute("data-phase")).toBe("out");
+    expect(host.querySelector("[data-turn-status]"), "the line fades out rather than being cut").not.toBeNull();
+    act(() => void vi.advanceTimersByTime(PRESENCE_OUT_MS));
+    expect(host.querySelector(".turn-presence")).toBeNull();
+  });
+
+  it("settles under the answer that takes its place", () => {
+    render({ avatar: createElement("svg"), label: "Working" });
+    render({ avatar: createElement("svg"), label: "Working", answering: true });
+    expect(mascot()!.classList).toContain("turn-settle");
+  });
+
+  it("leaves at once with reduced motion", () => {
+    document.documentElement.dataset.reducedMotion = "true";
+    try {
+      render({ avatar: createElement("svg"), label: "Working" });
+      render({ avatar: createElement("svg"), visible: false, label: "Working" });
+      expect(host.querySelector(".turn-presence")).toBeNull();
+    } finally {
+      delete document.documentElement.dataset.reducedMotion;
+    }
+  });
+
+  it("draws no empty column when there is no avatar", () => {
+    render({ label: "Working" });
+    expect(mascot()).toBeNull();
+  });
+});
+
+describe("turn-status.css", () => {
+  const css = readFileSync("src/styles/turn-status.css", "utf8").replace(/\r\n/g, "\n");
+  const duration = (rule: string) => Number(css.match(new RegExp(String.raw`\.${rule} \{[^}]*animation: [\w-]+ (\d+)ms`))?.[1]);
+
+  it("is drawn by the app's stylesheet", () => {
+    expect(readFileSync("src/styles.css", "utf8")).toContain('@import "./styles/turn-status.css";');
+  });
+
+  it("keeps every beat inside the 300ms ceiling", () => {
+    for (const rule of ["turn-sprout", "turn-settle", "turn-step-in"]) expect(duration(rule), rule).toBeLessThanOrEqual(300);
+  });
+
+  it("switches every beat off under both reduced-motion settings", () => {
+    const media = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    const flagged = css.slice(css.indexOf(':root[data-reduced-motion="true"]'));
+    for (const name of ["turn-sprout", "turn-settle", "turn-step-in"]) {
+      expect(media.slice(0, media.indexOf("}\n")), name).toContain(`.${name}`);
+      expect(flagged, name).toContain(`.${name}`);
+    }
+    expect(flagged).toContain(".turn-presence .thinking-sheen { display: none; }");
   });
 });

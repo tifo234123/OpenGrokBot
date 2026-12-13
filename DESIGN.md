@@ -356,6 +356,10 @@ Motion explains a change. It never decorates.
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.
+  One exception: a working turn's mascot sprouts from a dot (20%) under the
+  person's message and squashes as it lands, within 300ms, because that beat
+  is the change: the bot has picked the message up. When the turn ends it
+  settles with one blink while its status line fades.
 - **Hover and press transitions are 120ms** on colour and opacity only. Don't
   animate layout. One exception: buttons (`.ui-button`, `.ui-icon-button`)
   and the sidebar's bot rows and pinned bots shrink to 98% while pressed, over
