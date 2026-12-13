@@ -1,0 +1,223 @@
+/* Simple mode's message spotlight: a held, right-clicked or context-key message lifted over the blurred chat, with
+   quick reactions above it and its actions below, and the reaction chips that hang under its bubble. */
+
+.message-spotlight {
+  --spotlight-accent: var(--bot-accent, var(--color-accent));
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+
+.message-spotlight-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 45% at 50% 35%, color-mix(in srgb, var(--spotlight-accent) 12%, transparent), transparent 70%),
+    color-mix(in srgb, var(--color-app) 62%, transparent);
+  backdrop-filter: blur(28px) saturate(1.1);
+}
+
+.message-spotlight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: none;
+}
+.message-spotlight-layer > * {
+  pointer-events: auto;
+}
+
+.message-spotlight-bubble {
+  position: absolute;
+  overflow: hidden;
+  max-width: none;
+  margin: 0;
+}
+.message-spotlight-bubble[data-clipped="true"] {
+  mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent);
+}
+
+.message-spotlight-bar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-menu) 88%, transparent);
+  backdrop-filter: blur(20px);
+}
+.message-spotlight-bar-more {
+  display: grid;
+  grid-template-columns: repeat(8, 40px);
+  border-radius: var(--radius-4xl);
+}
+.message-spotlight-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  font-size: 26px;
+  line-height: 1;
+  transition: background-color 120ms ease-out;
+}
+.message-spotlight-bar button:hover,
+.message-spotlight-bar button:focus-visible {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  outline: none;
+}
+.message-spotlight-bar button:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus);
+}
+.message-spotlight-bar button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+.message-spotlight-bar .message-spotlight-more {
+  width: 36px;
+  height: 36px;
+  margin-inline-start: 4px;
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  color: var(--color-ink-secondary);
+}
+
+.message-spotlight-menu {
+  position: absolute;
+  width: 240px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 28px;
+  background:
+    linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--spotlight-accent) 10%, transparent)),
+    color-mix(in srgb, var(--color-menu) 88%, transparent);
+  backdrop-filter: blur(20px);
+}
+.message-spotlight-row {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: var(--radius-xl);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: start;
+}
+.message-spotlight-row:hover,
+.message-spotlight-row:focus-visible {
+  background: var(--color-menu-hover);
+  outline: none;
+}
+.message-spotlight-row:disabled {
+  opacity: 0.6;
+  background: none;
+}
+.message-spotlight-meta {
+  color: var(--color-ink-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.message-spotlight-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-ink-secondary);
+}
+.message-spotlight-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.message-spotlight-separator {
+  height: 0.5px;
+  margin: 4px 12px;
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+
+[data-spotlight-chips] {
+  position: relative;
+  z-index: 1;
+  margin-top: -6px;
+  padding-inline: 10px;
+}
+[data-spotlight-chips] > [role="group"] {
+  margin-top: 0;
+}
+[data-spotlight-chips] [data-reaction-chip] {
+  min-height: 22px;
+  padding: 0 7px;
+  background: var(--color-raised);
+  box-shadow: 0 0 0 2px var(--color-app);
+  font-size: 16px;
+  line-height: 22px;
+}
+[data-spotlight-chips] [data-reaction-chip]:not([data-device-only]) {
+  border-width: 0;
+}
+[data-spotlight-chips] [data-reaction-chip][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent) 32%, var(--color-card));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) {
+    .message-spotlight-backdrop {
+      animation: spotlight-fade 270ms ease-out backwards;
+    }
+    .message-spotlight-bar {
+      transform-origin: 50% 100%;
+      animation: spotlight-grow 270ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .message-spotlight-menu {
+      transform-origin: 50% 0;
+      animation: spotlight-grow 270ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .message-spotlight[data-side="left"] .message-spotlight-bar {
+      transform-origin: 0 100%;
+    }
+    .message-spotlight[data-side="left"] .message-spotlight-menu {
+      transform-origin: 0 0;
+    }
+    .message-spotlight[data-side="right"] .message-spotlight-bar {
+      transform-origin: 100% 100%;
+    }
+    .message-spotlight[data-side="right"] .message-spotlight-menu {
+      transform-origin: 100% 0;
+    }
+    .message-spotlight[data-leaving] .message-spotlight-backdrop {
+      animation: spotlight-unfade 500ms ease-out forwards;
+    }
+    .message-spotlight[data-leaving] :is(.message-spotlight-bar, .message-spotlight-menu) {
+      animation: spotlight-shrink 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-spotlight-bar button {
+    transition: none;
+  }
+}
+
+@keyframes spotlight-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes spotlight-unfade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes spotlight-shrink {
+  to {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes spotlight-grow {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}

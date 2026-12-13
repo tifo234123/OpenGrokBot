@@ -1,7 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { SmilePlus } from "lucide-react";
 import { REACTIONS, type Reaction } from "../../shared/reactions";
 import { ACTION_ICON, messageActionClass } from "@/components/MessageActions";
+import { MessageSpotlight } from "@/components/MessageSpotlight";
 import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { useCanWriteIn, useReactor } from "@/lib/cloud-guest";
 import { cn } from "@/lib/cn";
@@ -225,4 +226,29 @@ function Chips({ threadId, message, bots = [], align = "start", canReact = true 
       })}
     </div>
   );
+}
+
+type RowProps = {
+  simple?: boolean;
+  threadId: string;
+  botId: string;
+  message: Message;
+  bots: readonly Bot[];
+  text: string;
+  side: "user" | "bot";
+  canReact: boolean;
+  /** Whether Simple mode's spotlight offers the quick reactions on this message. */
+  canPick: boolean;
+  onReply: () => void;
+};
+
+/** A message row's reaction chips; in Simple mode also the spotlight a long-press, right-click or the context-menu key opens. */
+export function MessageReactions({ simple, bots, canReact, ...row }: RowProps) {
+  const chips = <ReactionChips threadId={row.threadId} message={row.message} bots={bots} align={row.side === "user" ? "end" : "start"} canReact={canReact} />;
+  return simple ? <SpotlitReactions {...row} chips={chips} /> : chips;
+}
+
+function SpotlitReactions({ chips, ...row }: Omit<RowProps, "simple" | "bots" | "canReact"> & { chips: ReactNode }) {
+  const { mine, react } = useReaction(row.threadId, row.message);
+  return <MessageSpotlight {...row} chips={chips} mine={mine} react={react} labelOf={labelOf} />;
 }
