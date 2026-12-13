@@ -35,8 +35,8 @@ describe("a run of one sender's bubbles", () => {
     expect(joinedCorners("end", { above: false, below: false })).toBe("");
   });
 
-  it("pulls a bubble in the same run up from the 16px between senders to 4px", () => {
-    expect(SIMPLE_STACKED).toBe("-mt-3");
+  it("pulls a bubble in the same run up from the 16px between senders to 8px", () => {
+    expect(SIMPLE_STACKED).toBe("-mt-2");
   });
 });
 

@@ -89,14 +89,15 @@ describe("one card for every question", () => {
 });
 
 describe("QuestionCard", () => {
-  it("leads with the bot that asks, then the question in clear ink, then one button per choice", () => {
+  it("leads with the bot that asks, then the question in a lettered card, one lettered choice per option, and Or reply below under it", () => {
     const html = render(asked());
     expect(html).toContain("Ledger asks");
-    expect(html).toMatch(/text-ink"><bdi dir="auto">Should I apply the fix to the pricing page\?</);
+    expect(html).toMatch(/data-lettered-title=""[^>]*>Should I apply the fix to the pricing page\?</);
+    expect(html.match(/data-lettered-badge=""[^>]*>[ABC]</g)?.map((badge) => badge.at(-2))).toEqual(["A", "B", "C"]);
     for (const choice of CHOICES) expect(html).toContain(`>${choice}</span>`);
     expect(html.match(/data-ask-choice=""/g)).toHaveLength(3);
     expect(html).not.toContain("aria-keyshortcuts");
-    expect(html).toContain('placeholder="Something else…"');
+    expect(html).toContain(">Or reply below</button>");
     expect(html).not.toContain("Submit");
   });
 
@@ -177,12 +178,14 @@ describe("QuestionCard", () => {
 });
 
 describe("a settled question", () => {
-  it("folds a pick into one calm line: You chose, with a check", () => {
+  it("folds a pick to the question and that one choice, its letter filled", () => {
     const html = render(asked({ answered: "answer", answeredText: CHOICES[0] }));
     expect(html).toContain('data-ask-card="settled"');
-    expect(html).toContain("You chose:");
     expect(html).toContain(CHOICES[0]);
-    expect(html).not.toContain("data-ask-choice");
+    for (const other of CHOICES.slice(1)) expect(html).not.toContain(`>${other}<`);
+    expect(html.match(/data-ask-choice=""/g)).toHaveLength(1);
+    expect(html).toMatch(/data-lettered-badge="" data-on="true"[^>]*>A</);
+    expect(html).not.toContain("Or reply below");
   });
 
   it("says You answered for the person's own words", () => {

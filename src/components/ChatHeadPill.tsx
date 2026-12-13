@@ -94,38 +94,43 @@ export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false,
     <button
       type="button"
       data-chathead-pill
+      data-chathead-stack=""
       data-tour="bot-pill"
       onClick={onToggle}
       title={memoryAlert ?? t("chat.openBotPanel")}
       aria-label={spoken}
       aria-expanded={open}
       aria-controls={open ? BOT_PANEL_ID : undefined}
-      className="group flex min-w-0 max-w-full items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-ink transition-colors hover:bg-ink/[0.06]"
+      className="group flex min-w-0 max-w-full flex-col items-center text-ink"
     >
-      <BotAvatar bot={bot} size={26} {...avatar} glance={glance} />
-      <span dir="auto" title={bot.name} className="min-w-0 truncate text-[16px] leading-6 tracking-[-0.2px]">{bot.name}</span>
-      {limitMark}
-      {conversation && (
-        <>
-          <ChevronRight size={12} aria-hidden="true" className="shrink-0 text-ink-tertiary" />
-          <span data-chathead-conversation dir="auto" title={conversation} className="min-w-0 max-w-[180px] truncate text-[14px] font-medium leading-5 text-ink-secondary">{conversation}</span>
-        </>
-      )}
-      {privacyLabel && (
-        <span data-chathead-privacy={privacy?.kind} title={privacyLabel} className="flex shrink-0 text-ink-tertiary">
-          <PrivacyIcon size={13} aria-hidden="true" />
-          <span className="sr-only">{privacyLabel}</span>
-        </span>
-      )}
-      {elsewhere > 0 && (
-        <span role="img" data-chathead-elsewhere aria-label={t("task.otherActivity", { count: elsewhere })} className="size-1.5 shrink-0 rounded-full bg-accent" />
-      )}
-      {!open && !conversation && (
-        // Hidden at rest and folded into the gap, so the pill stays tight; it slides in on hover or keyboard focus.
-        <span aria-hidden="true" data-chathead-chevron className={cn("-ml-2 flex w-0 shrink-0 overflow-hidden opacity-0 transition-[width,margin,opacity] group-hover:-ml-0.5 group-hover:w-3 group-hover:opacity-100 group-focus-visible:-ml-0.5 group-focus-visible:w-3 group-focus-visible:opacity-100", CHEVRON_MOTION)}>
-          <ChevronRight size={12} className="shrink-0 text-ink-tertiary" />
-        </span>
-      )}
+      <span data-chathead-mascot="" data-bot-hero-mascot="" className="relative z-[1] -mb-2.5 flex shrink-0">
+        <BotAvatar bot={bot} size={48} {...avatar} glance={glance} />
+      </span>
+      <span data-chathead-name="" className="chathead-glass flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3.5">
+        <span dir="auto" title={bot.name} data-bot-hero-name="" className="min-w-0 truncate text-[15px] font-semibold leading-5">{bot.name}</span>
+        {limitMark}
+        {conversation && (
+          <>
+            <ChevronRight size={12} aria-hidden="true" className="shrink-0 text-ink-tertiary rtl:-scale-x-100" />
+            <span data-chathead-conversation dir="auto" title={conversation} className="min-w-0 max-w-[180px] truncate text-[13px] font-medium leading-5 text-ink-secondary">{conversation}</span>
+          </>
+        )}
+        {privacyLabel && (
+          <span data-chathead-privacy={privacy?.kind} title={privacyLabel} className="flex shrink-0 text-ink-tertiary">
+            <PrivacyIcon size={13} aria-hidden="true" />
+            <span className="sr-only">{privacyLabel}</span>
+          </span>
+        )}
+        {elsewhere > 0 && (
+          <span role="img" data-chathead-elsewhere aria-label={t("task.otherActivity", { count: elsewhere })} className="size-1.5 shrink-0 rounded-full bg-accent" />
+        )}
+        {!open && !conversation && (
+          // Hidden at rest and folded into the gap, so the pill stays tight; it slides in on hover or keyboard focus.
+          <span aria-hidden="true" data-chathead-chevron className={cn("-ml-2 flex w-0 shrink-0 overflow-hidden opacity-0 transition-[width,margin,opacity] group-hover:-ml-0.5 group-hover:w-3 group-hover:opacity-100 group-focus-visible:-ml-0.5 group-focus-visible:w-3 group-focus-visible:opacity-100", CHEVRON_MOTION)}>
+            <ChevronRight size={12} className="shrink-0 text-ink-tertiary rtl:-scale-x-100" />
+          </span>
+        )}
+      </span>
     </button>
     </PanelCovers>
     {toastView}

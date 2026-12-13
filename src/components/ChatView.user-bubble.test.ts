@@ -54,7 +54,8 @@ describe("bot-colored user bubbles", () => {
     const tone = userBubbleTone("yellow");
     const html = renderToStaticMarkup(createElement(ChatView, { bot }));
     expect(html).toContain("user-bubble-colored");
-    expect(html).toContain(`background-color:${tone.background}`);
+    expect(html).toContain(`background-color:var(--bot-accent, ${tone.background})`);
+    expect(html.match(/<main data-look="chat"[^>]*>/)![0]).toContain(`--bot-accent:${tone.background}`);
     expect(html).toContain("background-image:none");
     expect(html).not.toContain(tone.gradient);
     expect(html).toContain(`--color-ink:${tone.ink}`);

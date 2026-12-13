@@ -28,7 +28,7 @@ function mount(message: Message) {
 }
 
 const button = (label: string) => Array.from(host.querySelectorAll("button")).find((element) => element.textContent?.trim() === label);
-const choice = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("[data-ask-choice]")).find((element) => element.textContent?.trim() === label)!;
+const choice = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("[data-ask-choice]")).find((element) => element.querySelector('[dir="auto"]')?.textContent?.trim() === label)!;
 
 function type(field: HTMLTextAreaElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
@@ -66,19 +66,35 @@ describe("answersInOneTap", () => {
 });
 
 describe("QuestionCard answered in one step", () => {
-  it("sends a pick at once, shows it on its way while the others wait, and settles when it lands", () => {
+  it("sends a pick at once and folds the card to it, the others gone, and stays folded when it lands", () => {
     mount(card([plan]));
     expect(button("Submit answer")).toBeUndefined();
     act(() => choice("Pro").click());
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(dispatch.mock.calls[0]![0]).toMatchObject({ type: "decideRequest", threadId: "t1", requestId: "req-1", behavior: "answer" });
     expect(dispatch.mock.calls[0]![0].message).toContain("A: Pro");
-    expect(choice("Pro").getAttribute("aria-busy")).toBe("true");
+    expect(host.querySelector("[data-chosen]")).not.toBeNull();
+    expect(choice("Pro").getAttribute("aria-checked")).toBe("true");
+    expect(choice("Pro").querySelector("[data-lettered-badge]")?.getAttribute("data-on")).toBe("true");
+    expect(choice("Free").closest("[data-lettered-row]")?.hasAttribute("data-gone")).toBe(true);
     expect(choice("Free").disabled).toBe(true);
     act(() => choice("Free").click());
     expect(dispatch, "one answer at a time").toHaveBeenCalledTimes(1);
+    expect(host.querySelector("[data-lettered-hint]")).toBeNull();
     mount(card([plan], { answered: "answer", answeredText: "The user answered your questions.\n\nQ: Which plan should the workspace use?\nA: Pro" }));
-    expect(host.querySelector('[data-ask-card="settled"]')?.textContent).toContain("You chose: Pro");
+    const settled = host.querySelector('[data-ask-card="settled"]')!;
+    expect(settled.textContent).toContain("Pro");
+    expect(settled.textContent).not.toContain("Free");
+  });
+
+  it("unfolds again when the pick fails to send, so another can be chosen", () => {
+    mount(card([plan]));
+    act(() => choice("Pro").click());
+    act(() => dispatch.mock.calls[0]![0].onError());
+    expect(host.querySelector("[data-chosen]")).toBeNull();
+    expect(choice("Free").disabled).toBe(false);
+    act(() => choice("Free").click());
+    expect(dispatch.mock.calls[1]![0].message).toContain("A: Free");
   });
 
   it("takes no letter key: a choice is pressed", () => {
@@ -88,9 +104,12 @@ describe("QuestionCard answered in one step", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it("sends the person's own words from Something else on Enter", () => {
+  it("opens a field with the caret in it behind Or reply below, and sends the person's own words on Enter", () => {
     mount(card([plan]));
+    expect(host.querySelector("textarea")).toBeNull();
+    act(() => host.querySelector<HTMLButtonElement>("[data-lettered-hint]")!.click());
     const field = host.querySelector("textarea")!;
+    expect(document.activeElement).toBe(field);
     type(field, "Enterprise");
     expect(dispatch).not.toHaveBeenCalled();
     press(field, { key: "Enter" });
@@ -127,7 +146,7 @@ describe("QuestionCard answered in one step", () => {
 
   it("keeps options-only questions one-tap without a text field", () => {
     mount(card([{ ...plan, custom: false }]));
-    expect(host.querySelector("textarea, input")).toBeNull();
+    expect(host.querySelector("textarea, input, [data-lettered-hint]")).toBeNull();
     act(() => choice("Pro").click());
     expect(dispatch).toHaveBeenCalledTimes(1);
   });

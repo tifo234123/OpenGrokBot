@@ -304,11 +304,13 @@ describe("the live step's glyph", () => {
     expect(glyph()?.getAttribute("data-turn-glyph")).toBe("web");
     expect(glyph()?.getAttribute("aria-hidden")).toBe("true");
     expect(glyph()?.querySelector("svg")?.getAttribute("class")).toContain("animate-icon-morph");
-    render({ simple: true, phrases: ["Running scrape.py"], phase: "step", activity: "command" });
+    render({ label: "Working", phrases: ["Running scrape.py"], phase: "step", activity: "command" });
     expect(glyph()?.getAttribute("data-turn-glyph")).toBe("command");
   });
 
-  it("has none while the bot thinks, or with no phrase to lead", () => {
+  it("has none while the bot thinks, in Simple mode, or with no phrase to lead", () => {
+    render({ simple: true, phrases: ["Running scrape.py"], phase: "step", activity: "command" });
+    expect(host.querySelector("[data-turn-glyph]")).toBeNull();
     render({ label: "Working", phrases: ["Thinking"], phase: "think", activity: "thinking" });
     expect(host.querySelector("[data-turn-glyph]")).toBeNull();
     render({ label: "Working", activity: "web" });
@@ -317,20 +319,29 @@ describe("the live step's glyph", () => {
 });
 
 describe("the phrase rewriting itself", () => {
-  it("enters from the first frame the new phrase is drawn, and may wrap to a second line in Simple mode", () => {
+  const rewrite = (simple: boolean) => {
     const entering: boolean[] = [];
     function Probe({ phrases }: { phrases: string[] }) {
       useLayoutEffect(() => { entering.push(Boolean(host.querySelector("[data-turn-now] .turn-phrase-in"))); });
-      return createElement(TurnPresence, { avatar: null, visible: true, seed, since: null, simple: true, phrases, phase: "web" });
+      return createElement(TurnPresence, { avatar: null, visible: true, seed, since: null, simple, phrases, phase: "web" });
     }
     act(() => root.render(createElement(Probe, { phrases: ["Searching the web"] })));
     act(() => root.render(createElement(Probe, { phrases: ["Searching the web for robotics demos with video from the last 3 days"] })));
-    expect(entering).toEqual([false, true]);
+    return entering;
+  };
+
+  it("enters from the first frame the new phrase is drawn", () => {
+    expect(rewrite(false)).toEqual([false, true]);
+    act(() => void vi.advanceTimersByTime(320));
+    expect(host.querySelector(".turn-phrase-in")).toBeNull();
+  });
+
+  it("cuts to the new phrase in Simple mode, where it may wrap to a second line", () => {
+    expect(rewrite(true)).toEqual([false, false]);
     const phrase = host.querySelector("[data-turn-now] .thinking-shimmer")!;
     expect(phrase.classList).toContain("line-clamp-2");
     expect(phrase.classList).not.toContain("truncate");
-    act(() => void vi.advanceTimersByTime(320));
-    expect(host.querySelector(".turn-phrase-in")).toBeNull();
+    expect(phrase.classList).toContain("turn-sheen-quick");
   });
 });
 

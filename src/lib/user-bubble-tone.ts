@@ -187,7 +187,11 @@ function darkInkTone(palette: string): UserBubbleTone {
 }
 
 export function userBubbleTone(color: MausColor): UserBubbleTone {
-  const palette = MAUS_COLORS[color];
+  return paletteTone(MAUS_COLORS[color]);
+}
+
+/** The tone for any bot colour given as `#rrggbb`, such as a mascot's own body tint. */
+export function paletteTone(palette: string): UserBubbleTone {
   const { h } = toOklch(palette);
   return h >= YELLOW_HUES.from && h <= YELLOW_HUES.to ? darkInkTone(palette) : whiteInkTone(palette);
 }
@@ -204,11 +208,15 @@ export function quoteSurface(inset: string, background: string): string {
   return mixSrgb(inset, background, 0.7);
 }
 
-/** `flat`: Simple mode's one even fill, the tone's background with no gradient over it. */
-export function userBubbleStyle(color: MausColor, { flat = false }: { flat?: boolean } = {}): CSSProperties {
-  const tone = userBubbleTone(color);
+/** `flat`: Simple mode's one even fill, the chat's `--bot-accent` (the same tone) with no gradient over it. */
+export function userBubbleStyle(color: MausColor, options: { flat?: boolean } = {}): CSSProperties {
+  return paletteBubbleStyle(MAUS_COLORS[color], options);
+}
+
+export function paletteBubbleStyle(palette: string, { flat = false }: { flat?: boolean } = {}): CSSProperties {
+  const tone = paletteTone(palette);
   return {
-    backgroundColor: tone.background,
+    backgroundColor: flat ? `var(--bot-accent, ${tone.background})` : tone.background,
     backgroundImage: flat ? "none" : tone.gradient,
     "--color-bubble-user": tone.background,
     "--color-bubble-user-ink": tone.ink,

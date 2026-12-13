@@ -28,6 +28,7 @@ import {
   type Asker,
 } from "./AskCard";
 import { ExpandableText } from "./ExpandableText";
+import { LetteredQuestion } from "./LetteredQuestion";
 import { useInboxOrigin } from "./InboxLine";
 import { accessRequestWords, cardAnswerFor } from "./bot-access/access-card";
 
@@ -51,6 +52,11 @@ export function cardQuestions(card: NonNullable<Message["card"]>): AskQuestion[]
 
 export function answersInOneTap(questions: readonly AskQuestion[]): boolean {
   return questions.length === 1 && !questions[0]!.multiSelect && questions[0]!.options.length > 0;
+}
+
+/** One question answered with one tap, its choices bare labels: drawn as a lettered card that folds to the pick. */
+function lettered(questions: readonly AskQuestion[]): boolean {
+  return answersInOneTap(questions) && questions[0]!.options.every((option) => !option.description);
 }
 
 function answersOf(draft: Draft): string[] {
@@ -104,10 +110,11 @@ export function QuestionCard({
   const [active, setActive] = useState(0);
   const [sent, setSent] = useState<{ answer: string; label?: string } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [pickedIndex, setPickedIndex] = useState<number | null>(null);
 
   if (!card?.requestId || !questions.length) return null;
   if (decidedByBot(card)) return <DecidedQuestion threadId={threadId} asker={asker} card={card} questions={questions} />;
-  if (card.answered || card.expired || card.stopped) return <SettledQuestion card={card} questions={questions} />;
+  if (card.answered || card.expired || card.stopped) return <SettledQuestion card={card} questions={questions} asker={asker} />;
 
   const currentIndex = Math.min(active, questions.length - 1);
   const current = questions[currentIndex]!;
@@ -164,12 +171,43 @@ export function QuestionCard({
     ? <AskHeader asker={asker} line={t("ask.header.asks", { name: asker.name })} origin={origin} />
     : undefined;
   const needsSubmit = !oneTap || multi || questions.length > 1;
+  const dismiss = card.questionRequest?.declinable && !sending ? () => dispatch({ type: "decideRequest", threadId, requestId: card.requestId!, behavior: "deny", onError: () => setFailed(true) }) : undefined;
+
+  if (lettered(questions) && title && !subtitle && card.questionRequest?.origin !== "output") {
+    const reply = freeText ? (
+      <AskReply label={t("question.somethingElse")} placeholder={t("question.somethingElse")} color={asker?.color} value={draft.custom}
+        onChange={(value) => update(currentIndex, { custom: value })} onSend={typed} sending={sending && !sent?.label} maxLength={MAX_CUSTOM_ANSWER} />
+    ) : undefined;
+    const labels = current.options.map((option) => option.label);
+    return (
+      <div className="w-full max-w-[560px]">
+        <LetteredQuestion
+          ariaLabel={t("question.aria.card")}
+          title={title}
+          choices={labels}
+          chosen={sending && sent?.label !== undefined ? pickedIndex : null}
+          accent={asker}
+          header={header}
+          onPick={(index) => {
+            if (sending) return;
+            setPickedIndex(index);
+            choose(labels[index]!);
+          }}
+          onDismiss={dismiss}
+          dismissLabel={t("question.decline")}
+          reply={reply}
+          quiet={typedPast}
+        />
+        {failed && <AskError>{t("ask.error")}</AskError>}
+      </div>
+    );
+  }
 
   return (
     <AskCard
       ariaLabel={t("question.aria.card")}
       header={header}
-      onDismiss={card.questionRequest?.declinable && !sending ? () => dispatch({ type: "decideRequest", threadId, requestId: card.requestId!, behavior: "deny", onError: () => setFailed(true) }) : undefined}
+      onDismiss={dismiss}
       dismissLabel={card.questionRequest?.declinable ? t("question.decline") : undefined}
       title={title ?? (asker ? t("question.card.named", { name: asker.name }) : t("question.card.title"))}
       subtitle={subtitle}
@@ -276,7 +314,7 @@ function DecidedQuestion({ threadId, asker, card, questions }: { threadId: strin
   );
 }
 
-function SettledQuestion({ card, questions }: { card: NonNullable<Message["card"]>; questions: readonly AskQuestion[] }) {
+function SettledQuestion({ card, questions, asker }: { card: NonNullable<Message["card"]>; questions: readonly AskQuestion[]; asker?: Asker }) {
   const [open, setOpen] = useState(false);
   if (card.stopped) return <AskSettledLine tone="stopped" ariaLabel={t("question.aria.card")}>{t("ask.settled.stopped")}</AskSettledLine>;
   if (card.expired) return <AskSettledLine tone="expired" ariaLabel={t("question.aria.card")}>{t("ask.settled.expired")}</AskSettledLine>;
@@ -288,6 +326,9 @@ function SettledQuestion({ card, questions }: { card: NonNullable<Message["card"
   const full = answer ? answerWithoutPreamble(answer) : "";
   const choices = questions.length === 1 ? questions[0]!.options.map((option) => option.label) : [];
   const many = questions.length > 1;
+  if (!many && lettered(questions) && choices.includes(line.value) && questions[0]!.question.length <= TITLE_MAX) {
+    return <LetteredQuestion ariaLabel={t("question.aria.card")} title={questions[0]!.question} choices={choices} chosen={choices.indexOf(line.value)} accent={asker} />;
+  }
   return (
     <AskSettledLine
       ariaLabel={t("question.aria.card")}

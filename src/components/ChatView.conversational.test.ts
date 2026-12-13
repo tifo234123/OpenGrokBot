@@ -75,7 +75,7 @@ describe("conversational replies", () => {
     const bubbles = [...document.querySelectorAll<HTMLElement>("[data-reply-segment]")];
     expect(bubbles).toHaveLength(3);
     expect(bubbles.every((el) => !el.classList.contains("reply-bubble-in"))).toBe(true);
-    for (const el of bubbles) expect([...el.classList]).toEqual(expect.arrayContaining(["bg-card", "rounded-[18px]", "px-3", "text-[15px]", "leading-[22px]", "min-w-9"]));
+    for (const el of bubbles) expect([...el.classList]).toEqual(expect.arrayContaining(["bg-card", "rounded-[22px]", "px-3.5", "text-[15px]", "leading-[22px]", "min-w-9"]));
     // Each bubble in the run keeps a 6px tail at its bottom start corner; the top corners stay round.
     for (const el of bubbles) {
       expect([...el.classList]).toContain("rounded-es-[6px]");
@@ -123,11 +123,24 @@ describe("conversational replies", () => {
     expect(items.slice(0, 2)).toEqual(["Reply", "Copy message"]);
   });
 
+  it("rounds every corner of each Simple bubble in a run of one sender", async () => {
+    const run: Message[] = [
+      { id: "u1", role: "user", kind: "text", text: "first", at: 1 },
+      { id: "u2", parentId: "u1", role: "user", kind: "text", text: "second", at: 2 },
+      { id: "b1", parentId: "u2", role: "bot", kind: "text", text: "one", at: 3 },
+      { id: "b2", parentId: "b1", role: "bot", kind: "text", text: "two", at: 4 },
+    ];
+    await draw(profile({ messages: run, activeLeafId: "b2" }));
+    const bubbles = ["u1", "u2", "b1", "b2"].map((id) => document.querySelector(`[data-mid='${id}'] [data-chat-bubble]`)!);
+    expect(bubbles.map((el) => [...el.classList].find((name) => /^rounded-\[\d+px\]$/.test(name)))).toEqual(["rounded-[20px]", "rounded-[20px]", "rounded-[22px]", "rounded-[22px]"]);
+    for (const el of bubbles) expect([...el.classList].filter((name) => /^rounded-(?:ss|se|es|ee|s|e|t|b)-/.test(name))).toEqual([]);
+  });
+
   it("puts a formatted reply in the bot's bubble in Simple mode, and on the open page in Advanced", async () => {
     const bubbleOf = () => document.querySelector("[data-mid='m2'] [data-chat-bubble]")!;
     await draw(profile({}));
     expect(bubbleOf().getAttribute("data-chat-bubble")).toBe("simple");
-    expect([...bubbleOf().classList]).toEqual(expect.arrayContaining(["bg-card", "rounded-[18px]"]));
+    expect([...bubbleOf().classList]).toEqual(expect.arrayContaining(["bg-card", "rounded-[22px]"]));
     setAdvancedMode(true);
     try {
       await draw(profile({}));

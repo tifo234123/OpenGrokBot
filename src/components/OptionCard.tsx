@@ -8,6 +8,7 @@ import { mcpRequestActionLabel } from "@/lib/mcp-request-label";
 import { isPersistentQuestionCard, parseChoices } from "../../shared/ask-question";
 import { ASK_QUIET_BUTTON, AskCard, AskChoices, AskReply, AskSettledLine, returnFocusToComposer, settledAnswer } from "./AskCard";
 import { ExpandableText } from "./ExpandableText";
+import { LetteredQuestion } from "./LetteredQuestion";
 
 const MAX_CHOICES = 6;
 
@@ -43,7 +44,7 @@ export function OptionCard({
   const [custom, setCustom] = useState("");
   const card = message.card;
   const dispatch = useStoreDispatch();
-  const { botColor, hiddenOnboarding, quiet } = useStoreSelector((state) => {
+  const { botColor, botBody, hiddenOnboarding, quiet } = useStoreSelector((state) => {
     const bot = state.bots.find((candidate) => candidate.id === botId);
     const panel = state.forkPanel;
     const transcript = panel && panel.threadId === threadId && panel.kind === (groupId ? "group" : "bot") && panel.ownerId === (groupId ?? botId)
@@ -54,6 +55,7 @@ export function OptionCard({
     const index = transcript.findIndex((entry) => entry.id === message.id);
     return {
       botColor: bot?.color,
+      botBody: bot?.mascotBodyColor,
       hiddenOnboarding: shouldHideOnboardingCard(message, transcript),
       quiet: Boolean(card && !card.answered && index >= 0 && transcript.slice(index + 1).some((later) => later.role === "user" && later.kind === "text")),
     };
@@ -79,9 +81,15 @@ export function OptionCard({
     ? () => dispatch({ type: "dismissCard", botId, threadId, messageId: message.id, groupId })
     : undefined;
 
+  const letteredLook = options.length > 0 && !card.mcpRequest;
+  const accent = botColor && { color: botColor, mascotBodyColor: botBody };
   if (card.requestId && card.answered) {
     const closed = !card.answeredText && (card.answered === "deny" || card.answered === "unavailable");
     const picked = closed ? undefined : card.answeredText ?? (card.answered === "answer" || card.answered === "allow" ? "" : card.answered);
+    const pickedIndex = picked ? labels.indexOf(optionLabel(picked)) : -1;
+    if (letteredLook && pickedIndex >= 0) {
+      return <LetteredQuestion ariaLabel={card.title} title={card.title} choices={labels} chosen={pickedIndex} accent={accent || undefined} />;
+    }
     return (
       <AskSettledLine
         ariaLabel={card.title}
@@ -94,6 +102,28 @@ export function OptionCard({
       >
         {closed ? t("question.status.closed") : picked ? settledAnswer(optionLabel(picked), labels) : <span>{card.title} · {t("question.status.answered")}</span>}
       </AskSettledLine>
+    );
+  }
+
+  const reply = !card.answered && !card.tool && !card.fixedOptions ? (
+    <AskReply label={t("onboarding.card.custom")} placeholder={t("question.somethingElse")} color={botColor} value={custom} onChange={setCustom} onSend={answer} />
+  ) : undefined;
+  if (letteredLook) {
+    const answeredIndex = options.indexOf(card.answeredText ?? card.answered ?? "");
+    return (
+      <LetteredQuestion
+        ariaLabel={card.title}
+        title={card.title}
+        explanation={card.subtitle ? <ExpandableText text={card.subtitle} className="text-[14px] leading-5 text-ink-secondary" /> : undefined}
+        choices={labels}
+        chosen={answeredIndex >= 0 ? answeredIndex : null}
+        accent={accent || undefined}
+        onPick={(index) => answer(options[index]!)}
+        onDismiss={dismiss}
+        dismissLabel={t("onboarding.card.dismiss")}
+        reply={reply}
+        quiet={quiet}
+      />
     );
   }
 

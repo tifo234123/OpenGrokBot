@@ -209,8 +209,7 @@ describe("header name", () => {
     const pill = markup.match(/<button[^>]*data-chathead-pill="true"[^>]*>([\s\S]*?)<\/button>/);
     expect(pill?.[0]).toContain('aria-label="Open Pepper&#x27;s profile"');
     expect(pill?.[1]).toContain(">Pepper</span>");
-    expect(pill?.[0]).toContain("rounded-lg");
-    expect(pill?.[0]).not.toContain("rounded-full");
+    expect(pill?.[0]).toContain('data-chathead-stack=""');
     fixture.advanced = true;
   });
 
@@ -366,16 +365,23 @@ describe("thread control placement", () => {
     fixture.advanced = true;
   });
 
-  it.each([true, false])("calls from the composer beside dictation, not the header (advanced %s)", (advanced) => {
-    fixture.advanced = advanced;
+  it("calls from the composer beside dictation, not the header, in Advanced mode", () => {
+    fixture.advanced = true;
     const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
     const header = markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("data-composer-row"));
     expect(header).not.toContain("data-call-button");
-    expect(markup).not.toContain('data-call-button="header"');
     const actions = markup.slice(markup.indexOf("data-composer-actions"));
     expect(actions).toContain('data-call-button="composer"');
     expect(markup.match(/data-call-button=/g)).toHaveLength(1);
+  });
+
+  it("puts a round call button in Simple mode's floating head, one that leaves the + menu's call to the composer", () => {
+    fixture.advanced = false;
+    const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
     fixture.advanced = true;
+    const header = markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("data-composer-row"));
+    expect(header).toMatch(/data-chathead-call="true"[^>]*><div data-call-root="panel"[^>]*><button[^>]*data-call-button="panel"/);
+    expect(markup).not.toContain('data-call-button="header"');
   });
 
   it("gives the editor its own line above the composer's footer of controls", () => {
