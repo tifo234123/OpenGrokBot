@@ -1,0 +1,63 @@
+[data-reply-table-bubble] [data-table-card] {
+  min-width: min(100%, 20rem);
+  border-radius: 0;
+  background: transparent;
+}
+[data-reply-table-bubble] [data-table-card] thead {
+  background: var(--color-card);
+}
+[data-reply-table-bubble] [data-table-card] :is(th, td) {
+  padding: 12px 16px;
+}
+[data-reply-table-bubble] [data-table-card] td {
+  border-top: 1px solid var(--color-hairline);
+}
+
+[data-chat-bubble="simple"] .chat-md .chat-code-block {
+  outline: none;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-card), var(--color-ink) 7%);
+}
+[data-chat-bubble="simple"] .chat-md .chat-code-block :is(pre, code) {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+}
+[data-chat-bubble="simple"] .chat-md .chat-code-block pre {
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  padding-block: 12px;
+  padding-inline: 14px 64px;
+}
+[data-chat-bubble="simple"] .chat-md [data-code-plate] {
+  opacity: 1;
+  background: transparent;
+  --tw-ring-color: transparent;
+}
+
+.chat-md [data-web-link] {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+.chat-md [data-web-link]:hover {
+  text-decoration-color: currentColor;
+}
+.chat-md [data-web-link] [data-source-mark] {
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+}
+
+[data-reply-shot] {
+  width: min(258px, 100%);
+  aspect-ratio: 16 / 9;
+}
+[data-reply-shot] img {
+  object-position: top;
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) [data-reply-shot] img {
+    transition: opacity 300ms ease-out;
+  }
+}

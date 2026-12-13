@@ -25,6 +25,8 @@ import { linkPlainPaths } from "../../shared/markdown-plain-paths";
 import { GITHUB_REF_CLASS, isUseMyComputerUrl, LINK_CLASS, SettingsLink, settingsLinkTarget, UseMyComputerLink, usePageOpener, withPageOpen } from "./ChatLinks";
 import { githubRefFromProps, remarkGithubRefs } from "@/lib/github-refs";
 import { GITHUB_REF_ICONS, LinkHoverCard } from "@/components/LinkHoverCard";
+import { SourceMark } from "@/components/SourceMark";
+import { webSource } from "@/lib/web-sources";
 import { useThreadLinkMenu } from "@/components/ThreadLinkMenu";
 import { looksLikeThreadRefUrl, parseThreadRefUrl, resolveThreadRefAddress, remarkThreadRefs } from "../lib/thread-refs";
 import { MarkdownImagePreview, MessageFolderFiles, OutsideWorkspaceFile, saveFailureText, useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
@@ -707,11 +709,16 @@ function MarkdownImage(props: ComponentProps<"img"> & ExtraProps) {
   );
 }
 
+function WebLinkMark({ href }: { href: string }) {
+  const host = webSource(href)?.host;
+  return host ? <SourceMark host={host} /> : null;
+}
+
 function MarkdownLink({ href, children, ...rest }: { href?: string; children?: ReactNode }) {
   // SAFETY: react-markdown hands hast data-* attributes through as string props
   const props = rest as Record<string, unknown>;
   const { threads, currentBotId, message, delivered, originals } = useContext(MessageScopeContext);
-  const linkMenu = useThreadLinkMenu(href), openPage = usePageOpener({ beside: true });
+  const linkMenu = useThreadLinkMenu(href), openPage = usePageOpener({ beside: true }), simple = !useAdvancedMode();
   if (!href) return <span className="break-words">{children}</span>;
   if (isUseMyComputerUrl(href)) return <UseMyComputerLink>{children}</UseMyComputerLink>; if (settingsLinkTarget(href)) return <SettingsLink href={href}>{children}</SettingsLink>;
   const address = parseThreadRefUrl(href);
@@ -745,8 +752,8 @@ function MarkdownLink({ href, children, ...rest }: { href?: string; children?: R
           <span>{children}</span>
         </a>
       ) : (
-        <a {...anchor} href={href} target="_blank" rel="noreferrer" dir="auto" className={LINK_CLASS}>
-          {children}
+        <a {...anchor} href={href} target="_blank" rel="noreferrer" dir="auto" data-web-link={simple ? "" : undefined} className={LINK_CLASS}>
+          {simple && <WebLinkMark href={href} />}{children}
         </a>
       )}</>; }}
     </LinkHoverCard>

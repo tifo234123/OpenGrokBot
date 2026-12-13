@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { Bot } from "@/state/store";
 
 // Advanced mode's fold-out settings list Library too, with what the bot made, as Simple mode's panel does.
-vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => true, setAdvancedMode: () => {} }));
+const mode = vi.hoisted(() => ({ advanced: true }));
+vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => mode.advanced, setAdvancedMode: () => {} }));
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => false }));
 vi.mock("./bot-settings/useSlackManagement", () => ({ useSlackManagementUrl: () => null }));
 vi.mock("./bot-settings/useBotSettingsDerived", () => ({ useBotSettingsDerived: () => ({}) }));
@@ -42,6 +43,37 @@ describe("Advanced bot settings", () => {
       await act(async () => host.querySelector<HTMLButtonElement>(`[data-bot-settings-section="${section}"] > button`)!.click());
       expect(fixture.dispatch).toHaveBeenCalledWith({ type: "toggleSettings", open: true, section });
     }
+    await act(async () => root.unmount());
+    host.remove();
+  });
+
+  it("lists the web pages the conversation's replies used under their day in Simple mode only, each with a star kept on this device", async () => {
+    localStorage.clear();
+    const now = Date.now();
+    const linked = { ...bot, title: "", messages: [
+      { id: "m1", role: "user", kind: "text", text: "Research the bicycle", at: now - 60_000 },
+      { id: "m2", role: "bot", kind: "text", text: ["**Sources:**", "- [History of the bicycle](https://en.wikipedia.org/wiki/History_of_the_bicycle)", "- [Bicycle](https://www.britannica.com/technology/bicycle)"].join("\n"), at: now },
+    ] } as never as Bot;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const shown = createElement(DesktopCapabilitiesProvider, null, createElement(BotSettingsDialog, { bot: linked }));
+    await act(async () => root.render(shown));
+    expect(host.querySelector('[data-panel-card="links"]')).toBeNull();
+    mode.advanced = false;
+    await act(async () => root.render(createElement(DesktopCapabilitiesProvider, null, createElement(BotSettingsDialog, { bot: linked }))));
+    const links = host.querySelector('[data-panel-card="links"]')!;
+    expect(links.textContent).toContain("Today");
+    expect([...links.querySelectorAll('[data-panel-row="link"]')].map((row) => row.querySelector("button > span:last-child")!.textContent)).toEqual([
+      "en.wikipedia.org/wiki/History_of_the_bicycleen.wikipedia.org",
+      "britannica.com/technology/bicyclewww.britannica.com",
+    ]);
+    expect(links.querySelector("[data-library-stars-hint]")!.textContent).toBe("Stars are saved on this device only");
+    const star = links.querySelector<HTMLButtonElement>("[data-link-star]")!;
+    await act(async () => star.click());
+    expect(star.getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("omb-library-favourites")!)).toEqual({ "bot-1": ["https://en.wikipedia.org/wiki/History_of_the_bicycle"] });
+    mode.advanced = true;
     await act(async () => root.unmount());
     host.remove();
   });

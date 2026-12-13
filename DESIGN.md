@@ -317,9 +317,14 @@ element's job and never a pixel value:
   a bot's bubble is a tint finished with a faint top-lit sheen and a 0.5px
   inset line of ink at 6% (`BOT_BUBBLE_FINISH`), on light grounds only; a
   dark ground keeps the flat tint.
-- **Rich content in a reply stays in the bubble.** Tables, code and quotes are
-  drawn alike: no fill of their own, a 1px hairline and a faint tint. One
-  reply is one bubble.
+- **Rich content in a reply stays with the reply.** Code and quotes stay in the
+  bubble: code on an inset panel a step lighter than the bubble, in one quiet
+  ink, wrapped, with Copy always at its top end. In Simple mode a table is a
+  bubble of its own (the card fill, a 1px `hairline` edge, rows parted by
+  full-width lines), and the reply's prose before and after it are bubbles too,
+  joined as one run in the order they were written. A link to a web page
+  leads with its site's mark (`SourceMark`); in a reply that mark is one the
+  app ships or the site's initial, never a picture fetched for it.
 - **Scrims** (`ui-scrim`) dim the app behind a modal dialog; nothing else
   dims the app.
 
