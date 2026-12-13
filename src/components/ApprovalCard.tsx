@@ -111,6 +111,7 @@ export function approvalCardOutcome(card: OptionCardData): string | undefined {
   if (card.modelRequest) return t("approval.status.modelChanged");
   if (card.routineRequest) return t("approval.status.routineConfirmed");
   if (card.skillRequest) return t("approval.status.skillConfirmed");
+  if (card.sensitiveCheck?.sent) return t(card.sensitiveCheck.sent === "without" ? "approval.status.sentWithout" : "approval.status.sentAnyway");
   return t("approval.status.allowed");
 }
 

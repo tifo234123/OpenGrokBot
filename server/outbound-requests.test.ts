@@ -42,6 +42,16 @@ describe("OutboundRequestService", () => {
     await expect(held.answer).resolves.toBe("deny");
   });
 
+  it("sends without the flagged parts only when the person allows it that way", async () => {
+    const service = new OutboundRequestService();
+    const allowed = open(service);
+    expect(service.resolve({ threadId: "t1", requestId: allowed.requestId, behavior: "allow", without: true })).toEqual({ claimed: true, state: "allowed-without" });
+    await expect(allowed.answer).resolves.toBe("allow-without");
+    const denied = open(service);
+    expect(service.resolve({ threadId: "t1", requestId: denied.requestId, behavior: "deny", without: true })).toEqual({ claimed: true, state: "denied" });
+    await expect(denied.answer).resolves.toBe("deny");
+  });
+
   it("times out as a denial rather than waiting forever", async () => {
     const service = new OutboundRequestService();
     const held = open(service, 20);

@@ -479,7 +479,7 @@ import { TeamMemory, TEAM_MEMORY_KINDS, type TeamMemoryKind } from "./team-memor
 import { describeTool } from "./activity.ts";
 import { OutboundRequestService } from "./outbound-requests.ts";
 import { createOutboundHold, OUTBOUND_HOLD_MS, type OutboundHoldAnswer } from "./outbound-hold.ts";
-import { connectorCallsIn, outboundCallsIn } from "../shared/outbound.ts";
+import { connectorCallsIn, outboundCallsIn } from "../shared/outbound.ts"; import { checkRelayFrame, prepareWithout, withSentNote } from "./sensitive-send/relay.ts";
 import { connectorAccessDecision, describeConnectorScopes } from "../shared/connector-scopes.ts";
 import { bindThreadLogCapProvider, threadLogCapOrDefault } from "./thread-log-rotation.ts";
 import { listenWebhookIngress, type WebhookIngress } from "./webhook-ingress.ts"; import { createBotApiHost } from "./bot-api-host.ts"; import { BotApiManager } from "./bot-api.ts"; import { BOT_API_PARTS, BOT_API_REFUSAL, BOT_API_TOOLS, botApiRouteRefused } from "./bot-api-fence.ts";
@@ -14263,14 +14263,16 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
         if (opaque && currentSender.connectorTools !== undefined && !sandbox.open(currentSender)) return refuseOutbound(sandbox.refusal);
         // Files the call names on this computer are read now and listed on its card; they go to Composio's storage (Composio runs the tool, never reading this disk) only after the last check below.
         const files = await prepareConnectorFiles(body, connectorFileDeps({ scope: connectorFileScope({ roots: messageFileRootsForThread(currentSender.id, internalCapability.threadId), attachmentStore: ATTACHMENTS_DIR, messages: store.messagesFor(internalCapability.threadId), appData: [DATA_DIR, process.env.OMB_USER_DATA], vm: localVmThreadTargets.get(internalCapability.threadId), guestRoot: VM_WORKSPACE_GUEST }), via: teamConnections.via(actor.access), serviceSlugs, appFor: (tool) => describeTool(tool).app })); if ("refusal" in files) return refuseOutbound(files.refusal);
-        const fullAccess = outboundTool !== null && sendsFreely();
-        const held: OutboundHoldAnswer = outboundTool
+        const sendCheck = await checkRelayFrame(body, files), heldTool = outboundTool ?? (sendCheck?.result.mustAsk ? sendCheck.tool : null);
+        const fullAccess = heldTool !== null && sendsFreely();
+        const held: OutboundHoldAnswer = heldTool
           ? await outboundHold.hold({
-            bot: currentSender, threadId: internalCapability.threadId, tool: outboundTool, calls: files.cardCalls(outboundCalls), opaque, fullAccess,
-            active: () => internalCapabilityIsActive(internalCapability),
+            bot: currentSender, threadId: internalCapability.threadId, tool: heldTool, calls: files.cardCalls(outboundCalls.length ? outboundCalls : connectorCalls), opaque, fullAccess,
+            active: () => internalCapabilityIsActive(internalCapability), ...(sendCheck ? { check: sendCheck.result } : {}),
           })
           : { ok: true, approved: false };
         if (!held.ok) return refuseOutbound(held.text);
+        const copies = held.without && sendCheck ? await prepareWithout(sendCheck.result, files).catch(() => null) : undefined; if (copies === null) return refuseOutbound("OpenMausBot did not send this: it could not make the copy without the flagged parts. Nothing was sent.");
         const outboundApproved = held.approved;
         if (outboundApproved) requireActiveInternalCapability();
         let dispatchRefusal: string | undefined;
@@ -14299,22 +14301,22 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
             const nextDrafts = new Set(reservedDrafts);
             const draftReservation = reserveGmailDrafts(connectorCalls, nextDrafts);
             if (draftReservation) refuseDispatch(draftReservation);
-            if (outboundTool) {
+            if (heldTool) {
               try {
                 outboundHold.beforeDispatch({
-                  bot: fresh, threadId: internalCapability.threadId, tool: outboundTool, opaque,
+                  bot: fresh, threadId: internalCapability.threadId, tool: heldTool, opaque,
                   fullAccess: fullAccess && sendsFreely(), approved: outboundApproved,
                 });
               } catch (error) {
                 refuseDispatch(error instanceof Error ? error.message : String(error));
               }
             }
-            const sent = files.upload ? await files.upload().catch((error: unknown) => refuseDispatch(error instanceof Error ? error.message : String(error))) : undefined; requireActiveInternalCapability(); for (const key of nextDrafts) reservedDrafts.add(key); return sent as typeof body | undefined;
+            const sent = files.upload ? await files.upload().catch((error: unknown) => refuseDispatch(error instanceof Error ? error.message : String(error))) : undefined; requireActiveInternalCapability(); for (const key of nextDrafts) reservedDrafts.add(key); return (copies ? copies.frame(sent ?? body) : sent) as typeof body | undefined;
           }, undefined, teamConnections.via(actor.access)[1],
         ); if (answer.status === 200 && connectorCalls.length) showDraftAnswer(store, internalCapability.threadId, internalCapability.botId, connectorCalls, answer.bytes, rpc?.id, conversationLanguage(internalCapability.threadId)); return answer; }); } catch (error) {
           if (dispatchRefusal) return refuseOutbound(dispatchRefusal);
           throw error;
-        }
+        } if (sendCheck) upstream = { ...upstream, bytes: withSentNote(upstream.bytes, upstream.contentType, sendCheck.result, held, copies?.paths ?? []) };
         const headers: Record<string, string> = {
           "content-type": upstream.contentType,
           "cache-control": "no-store",

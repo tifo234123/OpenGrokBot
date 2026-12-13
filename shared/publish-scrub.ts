@@ -61,6 +61,19 @@ const PRIVATE_KEY = /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----(?:\r?\n[A-Za-z0-9+/
 /** A bearer token with letters and digits in it: "Bearer YOUR_TOKEN" in a skill's example stays. */
 const BEARER = /\b(Bearer\s+)([A-Za-z0-9._~+/=-]{20,})(?![A-Za-z0-9._~+/=-])/g;
 
+/** Each span scrubSecrets takes out of `text`, where it starts; overlapping shapes are all listed. */
+export function secretSpans(text: string): Array<{ index: number; value: string }> {
+  const spans: Array<{ index: number; value: string }> = [];
+  for (const shape of [PRIVATE_KEY, ...SECRET_SHAPES]) {
+    for (const match of text.matchAll(shape)) spans.push({ index: match.index, value: match[0] });
+  }
+  for (const match of text.matchAll(BEARER)) {
+    const token = match[2]!;
+    if (/\d/.test(token) && /[A-Za-z]/.test(token)) spans.push({ index: match.index + match[1]!.length, value: token });
+  }
+  return spans;
+}
+
 function scrubSecrets(text: string, found: Found): string {
   let out = text.replace(PRIVATE_KEY, (match) => take(found, "secrets", match, SCRUB_MARKS.secret));
   for (const shape of SECRET_SHAPES) out = out.replace(shape, (match) => take(found, "secrets", match, SCRUB_MARKS.secret));
@@ -139,6 +152,31 @@ const PHONE_TRUNK = /(?<![A-Za-z0-9_.+-])0\d{2,4}[ -]\d{3,4}[ -]\d{3,4}(?![A-Za-
 /** Without a `+`, only spaced groups a timestamp or an id never has: 415 555 0132, (415) 555 0132, 98765 43210. */
 const PHONE_SPACED = /(?<![A-Za-z0-9_.+:/-])(?:\(?[2-9]\d{2}\)? \d{3} \d{4}|[6-9]\d{4} \d{5})(?![A-Za-z0-9_]|[ .:-]\d)/g;
 const digitCount = (value: string) => value.replace(/\D/g, "").length;
+
+/** The personal email addresses and phone numbers scrubContacts takes out of `text`, each where it starts; a phone
+ * number is its digits alone. */
+export function contactSpans(text: string): Array<{ kind: "email" | "phone"; index: number; value: string }> {
+  const spans: Array<{ kind: "email" | "phone"; index: number; value: string }> = [];
+  const ranges: Array<[number, number]> = [];
+  for (const match of text.matchAll(EMAIL)) {
+    if (keepEmail(match[1]!, match[2]!, match[3]!)) continue;
+    spans.push({ kind: "email", index: match.index, value: `${match[1]}@${match[2]}`.toLowerCase() });
+    ranges.push([match.index, match.index + match[0].length]);
+  }
+  const taken = (index: number) => ranges.some(([start, end]) => index >= start && index < end);
+  const phones: Array<[RegExp, (match: string) => boolean]> = [
+    [PHONE_INTERNATIONAL, (match) => digitCount(match) >= 8 && digitCount(match) <= 15],
+    [PHONE_BARE, () => true], [PHONE_NANP, () => true], [PHONE_SPACED, () => true], [PHONE_TRUNK, (match) => digitCount(match) >= 10],
+  ];
+  for (const [pattern, keep] of phones) {
+    for (const match of text.matchAll(pattern)) {
+      if (!keep(match[0]) || taken(match.index)) continue;
+      spans.push({ kind: "phone", index: match.index, value: match[0].replace(/\D/g, "") });
+      ranges.push([match.index, match.index + match[0].length]);
+    }
+  }
+  return spans;
+}
 
 function scrubContacts(text: string, found: Found): string {
   let out = text.replace(EMAIL, (match, local: string, domain: string, ending: string) =>

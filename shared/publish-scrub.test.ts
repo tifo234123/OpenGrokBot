@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { addScrubCounts, emptyScrubCounts, personalNames, scrubText, scrubTree, type ScrubCounts } from "./publish-scrub.ts";
+import { addScrubCounts, contactSpans, emptyScrubCounts, personalNames, scrubText, scrubTree, secretSpans, type ScrubCounts } from "./publish-scrub.ts";
 
 interface Vector { name: string; input: string; names?: string[]; output: string; counts: ScrubCounts }
 const VECTORS = JSON.parse(readFileSync(join(import.meta.dirname, "publish-scrub.vectors.json"), "utf8")) as Vector[];
@@ -86,5 +86,20 @@ describe("scrubTree", () => {
   it("adds counts field by field", () => {
     expect(addScrubCounts({ paths: 1, emails: 2, phones: 3, names: 4, secrets: 5 }, { paths: 1, emails: 1, phones: 1, names: 1, secrets: 1 }))
       .toEqual({ paths: 2, emails: 3, phones: 4, names: 5, secrets: 6 });
+  });
+});
+
+describe("secretSpans and contactSpans", () => {
+  it.each(VECTORS.filter((vector) => !vector.names).map((vector) => [vector.name, vector] as const))("find something exactly where scrubText takes it: %s", (_name, vector) => {
+    const contacts = contactSpans(vector.input);
+    expect(secretSpans(vector.input).length > 0).toBe(vector.counts.secrets > 0);
+    expect(contacts.some((span) => span.kind === "email")).toBe(vector.counts.emails > 0);
+    expect(contacts.some((span) => span.kind === "phone")).toBe(vector.counts.phones > 0);
+  });
+
+  it("say where each starts and what it is", () => {
+    const text = "Key sk-ant-api03-AbCdEf0123456789AbCdEf0123 and Bearer abcDEF0123456789ghijKLMN; mail Ana.Lima@brightside.io or call +44 20 7946 0958; replies from noreply@brightside.io";
+    expect(secretSpans(text)).toEqual([{ index: 4, value: "sk-ant-api03-AbCdEf0123456789AbCdEf0123" }, { index: 55, value: "abcDEF0123456789ghijKLMN" }]);
+    expect(contactSpans(text)).toEqual([{ kind: "email", index: 86, value: "ana.lima@brightside.io" }, { kind: "phone", index: 117, value: "442079460958" }]);
   });
 });

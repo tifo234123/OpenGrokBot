@@ -267,6 +267,10 @@ export interface PreparedFiles {
   upload?: () => Promise<unknown>;
   /** `calls` (connectorCallsIn of the frame as sent) with the files each will upload. */
   cardCalls<T extends { arguments?: unknown }>(calls: T[]): Array<T & { files?: CardFile[] }>;
+  /** Each file's name, type and bytes, in `files` order, for the content check. */
+  contents: Array<{ name: string; mime: string; bytes: Uint8Array }>;
+  /** Uploads `bytes` in place of file `index`'s own: a copy of it without what the person chose to leave out. */
+  replace(index: number, bytes: Uint8Array): void;
 }
 
 /**
@@ -295,7 +299,12 @@ export async function prepareConnectorFiles(frame: unknown, deps: FileStagingDep
     const mine = files.filter((one) => one.source !== undefined && one.source === call.arguments).map(({ name, path, bytes }) => ({ name, path, bytes }));
     return mine.length ? { ...call, files: mine } : call;
   });
-  if (!ready.length) return { files, cardCalls };
+  const contents = ready.map(({ file, name, mimetype }) => ({ name, mime: mimetype, bytes: file.bytes }));
+  const replace = (index: number, bytes: Uint8Array) => {
+    const one = ready[index];
+    if (one) one.file = { ...one.file, bytes };
+  };
+  if (!ready.length) return { files, cardCalls, contents, replace };
   const put = deps.put ?? putBytes;
   const upload = async () => {
     for (const { reference, file, name, mimetype } of ready) {
@@ -313,7 +322,7 @@ export async function prepareConnectorFiles(frame: unknown, deps: FileStagingDep
     }
     return found.frame;
   };
-  return { files, upload, cardCalls };
+  return { files, upload, cardCalls, contents, replace };
 }
 
 /** prepareConnectorFiles and its upload at once: the frame to send, or the refusal. */

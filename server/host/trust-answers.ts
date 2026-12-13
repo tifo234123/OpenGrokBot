@@ -23,7 +23,8 @@ export function createTrustAnswers(deps: TrustAnswerDeps) {
   const { store, teamMemoryRequests, outsideWrites, outboundRequests } = deps;
   const DATA_DIR = deps.dataDir;
 
-  function resolveAndSendTrust(res: ServerResponse, threadId: string, requestId: string, behavior: "allow" | "deny" | "answer"): boolean {
+  /** `without`: send it without what the content check flagged, which only a card offering that may ask for. */
+  function resolveAndSendTrust(res: ServerResponse, threadId: string, requestId: string, behavior: "allow" | "deny" | "answer", without = false): boolean {
     const remembered = teamMemoryRequests.resolve(threadId, requestId, behavior) ?? outsideWrites.resolve(threadId, requestId, behavior);
     if (remembered) {
       json(res, 200, remembered);
@@ -34,7 +35,11 @@ export function createTrustAnswers(deps: TrustAnswerDeps) {
     );
     if (outboundCard?.card?.outboundRequest) {
       const outboundBot = outboundCard.from?.botId ? store.bot(outboundCard.from.botId) : store.botByThread(threadId);
-      const result = outboundRequests.resolve({ threadId, requestId, behavior });
+      if (without && behavior === "allow" && !outboundCard.card.sensitiveCheck?.removable) {
+        json(res, 409, { error: "this send has nothing that can be left out" });
+        return true;
+      }
+      const result = outboundRequests.resolve({ threadId, requestId, behavior, without: without && behavior === "allow" });
       if (!result.claimed) {
         if (!outboundCard.card.answered) {
           store.patchMessage(threadId, outboundCard.id, { card: { ...outboundCard.card, answered: "unavailable", dismissed: true } });
@@ -43,18 +48,23 @@ export function createTrustAnswers(deps: TrustAnswerDeps) {
         return true;
       }
       if (result.state === "already_settled") {
-        json(res, 200, { ok: true, outcome: result.behavior === "allow" ? "allowed-once" : "rejected", alreadySettled: true });
+        json(res, 200, { ok: true, outcome: result.behavior === "allow" || result.behavior === "allow-without" ? "allowed-once" : "rejected", alreadySettled: true });
         return true;
       }
+      const check = outboundCard.card.sensitiveCheck;
       store.patchMessage(threadId, outboundCard.id, {
-        card: { ...outboundCard.card, answered: result.state === "allowed" ? "allow" : "deny" },
+        card: {
+          ...outboundCard.card,
+          answered: result.state === "denied" ? "deny" : "allow",
+          ...(check && result.state !== "denied" ? { sensitiveCheck: { ...check, sent: result.state === "allowed-without" ? "without" as const : "anyway" as const } } : {}),
+        },
       });
       appendDecision(DATA_DIR, {
         threadId, requestId, botId: outboundBot?.id, botName: outboundBot?.name,
         tool: outboundCard.card.tool, summary: outboundCard.card.subtitle,
-        decision: result.state === "allowed" ? "user-approved" : "user-denied", source: "user",
+        decision: result.state === "denied" ? "user-denied" : "user-approved", source: "user",
       });
-      json(res, 200, { ok: true, outcome: result.state === "allowed" ? "allowed-once" : "rejected" });
+      json(res, 200, { ok: true, outcome: result.state === "denied" ? "rejected" : "allowed-once" });
       return true;
     }
     return false;

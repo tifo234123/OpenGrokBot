@@ -72,6 +72,11 @@ where they belong instead of adding new places.
 - **No new asks.** No new permission asks, approval cards, confirm dialogs,
   nags or waits that interrupt the person, and no default below Full access.
   A bot gets on with the work; a change that needs undoing gets **Undo**.
+  One exception, by the owner's call: a send to someone else that carries
+  financial figures, a card or account number, a password or key, a government
+  ID or a list of people's contacts waits on the "Send on your behalf?" card at
+  any access level, with what was found and where, and so does a send with a
+  file the check could not read. A message that has gone out has no **Undo**.
 - **Bots set themselves up.** A new bot asks its questions in chat
   (`/setup`). Don't add form fields for things the bot can learn by asking.
 - **Simple mode comes first.** It is the default for new installs. Design the

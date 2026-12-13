@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { ConnectorCall } from "../shared/outbound.ts";
 import { describeTool } from "./activity.ts";
 
-export type OutboundAnswer = "allow" | "deny" | "timeout";
+/** allow-without: send, leaving out what the content check flagged. */
+export type OutboundAnswer = "allow" | "allow-without" | "deny" | "timeout";
 
 interface Held {
   botId: string;
@@ -15,7 +16,7 @@ interface Held {
 
 export type OutboundResolution =
   | { claimed: false }
-  | { claimed: true; state: "allowed" | "denied" }
+  | { claimed: true; state: "allowed" | "allowed-without" | "denied" }
   | { claimed: true; state: "already_settled"; behavior: OutboundAnswer };
 
 export class OutboundRequestService {
@@ -44,13 +45,13 @@ export class OutboundRequestService {
     entry.settle(answer);
   }
 
-  resolve(input: { threadId: string; requestId: string; behavior: "allow" | "deny" | "answer" }): OutboundResolution {
+  resolve(input: { threadId: string; requestId: string; behavior: "allow" | "deny" | "answer"; without?: boolean }): OutboundResolution {
     const entry = this.held.get(input.requestId);
     if (!entry || entry.threadId !== input.threadId) return { claimed: false };
     if (entry.answered) return { claimed: true, state: "already_settled", behavior: entry.answered };
-    const answer: OutboundAnswer = input.behavior === "allow" ? "allow" : "deny";
+    const answer: OutboundAnswer = input.behavior !== "allow" ? "deny" : input.without ? "allow-without" : "allow";
     this.settle(input.requestId, answer);
-    return { claimed: true, state: answer === "allow" ? "allowed" : "denied" };
+    return { claimed: true, state: answer === "allow" ? "allowed" : answer === "allow-without" ? "allowed-without" : "denied" };
   }
 
   pending(threadId: string): string[] {
