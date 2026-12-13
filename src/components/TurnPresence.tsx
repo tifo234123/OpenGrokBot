@@ -1,19 +1,21 @@
 import { useSharedClock } from "@/lib/shared-clock";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { WorkingTimer } from "@/components/WorkingIndicator";
 import { phraseAt, phraseHoldMs } from "@/lib/live-activity";
-import { quietText, silenceText } from "@/lib/now-steps";
+import { quietText, silenceText, type NowStep } from "@/lib/now-steps";
 import { silentSince } from "@/state/turn-status";
 import { t } from "@/lib/i18n";
 import { formatElapsed } from "@/lib/working-time";
 import type { StepQuiet } from "../../shared/turn-progress";
+import { reducedMotion } from "./MenuMotion";
+import { turnGlyph } from "./turn-glyph";
 
 const FADE_MS = 320;
 /** How long `.turn-mascot-out` runs before the line is taken off the page. */
-export const PRESENCE_OUT_MS = 140;
-/** Simple mode's line, and Advanced's beside its 36px avatar. */
+export const PRESENCE_OUT_MS = 300;
+/** The room a gone line keeps: one line of Simple mode, or Advanced's 36px avatar. */
 const PRESENCE_ROW_HEIGHT = "h-9";
 
 export function useRotatingPhrase(
@@ -26,9 +28,11 @@ export function useRotatingPhrase(
   const [clock, setClock] = useState({ phaseSeed, step: 0 });
   if (clock.phaseSeed !== phaseSeed) setClock({ phaseSeed, step: 0 });
   const step = clock.phaseSeed === phaseSeed ? clock.step : 0;
-  const [previous, setPrevious] = useState<string | null>(null);
   const current = phraseAt(phrases, phaseSeed, step);
-  const shown = useRef(current);
+  // Set while rendering, so the new phrase's first frame already enters instead of showing whole for one frame.
+  const [swap, setSwap] = useState<{ shown: string; previous: string | null }>({ shown: current, previous: null });
+  if (swap.shown !== current) setSwap({ shown: current, previous: swap.shown });
+  const previous = swap.shown === current ? swap.previous : swap.shown;
 
   useEffect(() => {
     if (!active || phrases.length < 2) return;
@@ -37,12 +41,10 @@ export function useRotatingPhrase(
   }, [active, phrases.length, phaseSeed, step]);
 
   useEffect(() => {
-    if (shown.current === current) return;
-    setPrevious(shown.current);
-    shown.current = current;
-    const timer = setTimeout(() => setPrevious(null), FADE_MS);
+    if (swap.previous === null) return;
+    const timer = setTimeout(() => setSwap((now) => now === swap ? { shown: now.shown, previous: null } : now), FADE_MS);
     return () => clearTimeout(timer);
-  }, [current]);
+  }, [swap]);
 
   return { current, previous };
 }
@@ -60,6 +62,34 @@ export function ShimmerPhrase({ text, className }: { text: string; className?: s
 }
 
 const NOTHING: readonly string[] = [];
+
+/** What kind of step is running now, as a glyph before its phrase; it morphs in when the kind changes. */
+function NowGlyph({ activity, className }: { activity?: string; className?: string }) {
+  const Glyph = turnGlyph(activity);
+  if (!Glyph) return null;
+  return (
+    <span aria-hidden="true" data-turn-glyph={activity} className={cn("flex shrink-0 items-center", className)}>
+      <Glyph key={activity} size={14} className="animate-icon-morph" />
+    </span>
+  );
+}
+
+/** The steps this turn has finished, as compact rows above the live line, each led by `mark` in the avatar's column. */
+function StepTrail({ steps, mark, simple }: { steps: readonly NowStep[]; mark?: ReactNode; simple: boolean }) {
+  return (
+    <ol data-turn-trail="" className="flex min-w-0 max-w-full flex-col">
+      {steps.map((step) => (
+        <li key={step.id} data-turn-step={step.state} title={step.hover} className={cn("turn-step-in flex min-w-0 max-w-full items-center gap-2 text-[13px] leading-6 text-ink-tertiary", simple && "ps-2")}>
+          <span aria-hidden="true" className={cn("flex shrink-0 justify-center", simple ? "w-7" : "w-9")}>
+            {step.state === "failed" ? <X size={12} className="text-danger" /> : mark ?? <Check size={12} />}
+          </span>
+          <span dir="auto" className="min-w-0 truncate">{step.label}</span>
+          {step.state === "failed" && <span className="sr-only">{t("chat.now.stateFailed")}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
 // The spaces keep copied text readable; the flex gap does the spacing on screen.
 const Dot = () => <span aria-hidden="true" className="text-[12px] text-ink-tertiary"> · </span>;
 
@@ -97,6 +127,9 @@ export function TurnPresence({
   quiet,
   threadId,
   stepCount,
+  activity,
+  trail,
+  mark,
   card,
   cardLabel,
   className,
@@ -121,6 +154,12 @@ export function TurnPresence({
   threadId?: string;
   /** Tool calls started in the current turn, shown beside the timer while the bot is working. */
   stepCount?: number;
+  /** The live step's kind (`turn.progress`'s activity), drawn as a glyph before its phrase. */
+  activity?: string;
+  /** Finished steps of this turn, kept above the line while it works; leave it out where the chat already shows them. */
+  trail?: readonly NowStep[];
+  /** A small mark leading each finished step, in the avatar's column. */
+  mark?: ReactNode;
   card?: ReactNode;
   cardLabel?: string;
   className?: string;
@@ -147,7 +186,7 @@ export function TurnPresence({
     if (!mounted) return;
     const handoff = wasAnswering.current;
     wasAnswering.current = false;
-    if (handoff) {
+    if (handoff || reducedMotion()) {
       setMounted(false);
       return;
     }
@@ -159,6 +198,8 @@ export function TurnPresence({
   // Until the effect below has run, a presence becoming visible enters as a fresh one would, whatever it last left.
   const phaseNow = !mounted && visible ? (answering ? "answer" : "think") : presencePhase;
   const showWorking = phaseNow === "think";
+  // Leaving, the line stays to fade out beside the settling mascot; handing over to the answer, it goes at once.
+  const showLine = phaseNow !== "answer";
   const expandable = Boolean(card) && showWorking;
   useEffect(() => {
     if (!expandable) setOpen(false);
@@ -185,18 +226,19 @@ export function TurnPresence({
   const shown = mounted || visible;
   const { current, previous } = useRotatingPhrase(now ?? NOTHING, phase ?? now?.[0] ?? "", seed, shown && showWorking && now !== null);
   if (!shown) return reserve ? <div aria-hidden="true" data-turn-tail="" className={cn(PRESENCE_ROW_HEIGHT, className)} /> : null;
-  const status = showWorking && simple ? (
+  const status = showLine && simple ? (
     <span id={statusId} className="flex min-w-0 items-baseline gap-x-1.5 text-[14px] leading-[22px] text-ink-tertiary" data-turn-status>
-      <span className="turn-phrase turn-phrase-quiet relative grid min-w-0" title={hover} data-turn-now={now ? "" : undefined}>
+      {now && <NowGlyph activity={activity} className="h-5.5 self-start" />}
+      <span className="turn-phrase turn-phrase-quiet turn-phrase-wrap relative grid min-w-0" title={hover} data-turn-now={now ? "" : undefined}>
         {now ? (
-          <ShimmerPhrase key={`in:${current}`} text={label ? `${label} · ${current}` : current} className={cn("truncate", previous !== null && "turn-phrase-in")} />
+          <ShimmerPhrase key={`in:${current}`} text={label ? `${label} · ${current}` : current} className={cn("line-clamp-2 break-words", previous !== null && "turn-phrase-in")} />
         ) : (
           <span>{label ?? t("chat.typing")}</span>
         )}
       </span>
       {now && quiet && <QuietPart quiet={quiet} />}
     </span>
-  ) : showWorking ? (
+  ) : showLine ? (
     <span id={statusId} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-none" data-turn-status>
       {now ? <span className="text-[13px] text-ink-secondary">{lead}</span> : <ShimmerPhrase text={lead} className="text-[13px]" />}
       {since !== null && (
@@ -214,6 +256,7 @@ export function TurnPresence({
       {now && (
         <>
           <Dot />
+          <NowGlyph activity={activity} className="self-center text-ink-tertiary" />
           {/* One phrase at a time: a fading old phrase sat out of flow and a longer one drew over the size beside it. */}
           <span className="turn-phrase relative grid min-w-0 max-w-full text-[13px]" title={hover} data-turn-now>
             <ShimmerPhrase
@@ -235,16 +278,18 @@ export function TurnPresence({
     </span>
   ) : null;
   return (
-    <div ref={root} className={cn("turn-presence flex min-w-0 max-w-full flex-col items-start", className)}>
+    <div ref={root} data-phase={phaseNow} className={cn("turn-presence flex min-w-0 max-w-full flex-col items-start", className)}>
+      {showLine && !open && trail && trail.length > 0 && <StepTrail steps={trail} mark={mark} simple={simple} />}
       <div
+        data-turn-row=""
         title={simple && showWorking ? [lead, since !== null ? formatElapsed(Date.now() - since) : null, detail ?? (now ? current : null), size].filter(Boolean).join(" · ") : undefined}
         className={cn(
-          simple ? cn("flex min-w-0 max-w-full items-center gap-2 ps-2", PRESENCE_ROW_HEIGHT) : "flex min-w-0 max-w-full items-center gap-2",
+          simple ? "flex min-h-9 min-w-0 max-w-full items-center gap-2 ps-2" : "flex min-w-0 max-w-full items-center gap-2",
           phaseNow === "think" && "turn-mascot-in",
           phaseNow === "out" && "turn-mascot-out",
         )}
       >
-        {avatar}
+        {avatar != null && <span data-turn-mascot="" className={cn("flex shrink-0", showWorking ? "turn-sprout" : "turn-settle")}>{avatar}</span>}
         {expandable ? (
           <button
             ref={toggle}

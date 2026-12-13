@@ -8,7 +8,7 @@ import { focusActivityRun } from "@/lib/activity-focus";
 import { friendlyNowPhrases, taskSubject } from "@/lib/friendly-activity";
 import { t } from "@/lib/i18n";
 import { turnNowPhrases } from "@/lib/live-activity";
-import { nowSteps, type NowStep, type NowStepState } from "@/lib/now-steps";
+import { finishedSteps, nowSteps, type NowStep, type NowStepState } from "@/lib/now-steps";
 
 const MARK: Record<NowStepState, string> = { done: "✓", failed: "✕", now: "●" };
 const STATE: Record<NowStepState, LocaleKey> = { done: "chat.now.stateDone", failed: "chat.now.stateFailed", now: "chat.now.stateNow" };
@@ -54,6 +54,7 @@ export function useTurnNow(bot: Pick<Bot, "id" | "name" | "threadId" | "tasks">,
     : taskSubject(title, messages.flatMap((message) => message.text ? [message.text] : [])), [advanced, title, messages]);
   const shown = advanced ? exact : friendlyNowPhrases(status, lastMessage, subject);
   const steps = useMemo(() => nowSteps(messages, status), [messages, status]);
+  const trail = useMemo(() => finishedSteps(steps), [steps]);
   const quiet = status && "quiet" in status ? status.quiet : undefined;
   const tail = status?.activity === "command" && "tail" in status ? status.tail : undefined;
   const turnId = live.turnId ?? lastMessage?.turnId;
@@ -70,6 +71,8 @@ export function useTurnNow(bot: Pick<Bot, "id" | "name" | "threadId" | "tasks">,
     hover: exact?.hover,
     quiet,
     stepCount: advanced ? live.toolSteps : undefined,
+    activity: status?.activity,
+    trail,
     cardLabel: t("chat.now.title", { name: bot.name }),
     card: steps.length > 0 || tail?.length ? <NowCard steps={steps} tail={tail} onOpenActivity={openActivity} /> : undefined,
   };

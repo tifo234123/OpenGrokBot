@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Message } from "@/state/store";
-import { nowSteps, quietText, silenceText, stepLabel } from "./now-steps";
+import { finishedSteps, nowSteps, quietText, silenceText, stepLabel } from "./now-steps";
 
 describe("a turn that has gone silent", () => {
   it("says nothing for the first two minutes, then counts minutes and hours", () => {
@@ -72,5 +72,20 @@ describe("a long step's sign of life", () => {
     expect(quietText({ kind: "busy" }, at)).toBe("busy, no output yet");
     expect(quietText({ kind: "idle" }, at)).toBe("idle, no output yet");
     expect(quietText(undefined, at)).toBeUndefined();
+  });
+});
+
+describe("the finished steps the live line keeps", () => {
+  it("are the done and failed steps, newest last, without the running one, three at most", () => {
+    const steps = [
+      { id: "1", label: "one", state: "done" as const },
+      { id: "2", label: "two", state: "failed" as const },
+      { id: "3", label: "three", state: "done" as const },
+      { id: "4", label: "four", state: "done" as const },
+      { id: "5", label: "five", state: "now" as const },
+    ];
+    expect(finishedSteps(steps).map((step) => step.id)).toEqual(["2", "3", "4"]);
+    expect(finishedSteps(steps, 1).map((step) => step.id)).toEqual(["4"]);
+    expect(finishedSteps([{ id: "x", label: "x", state: "now" }])).toEqual([]);
   });
 });

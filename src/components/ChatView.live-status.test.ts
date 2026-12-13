@@ -10,10 +10,11 @@ import type { ModelPicker } from "./ModelPicker";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const dispatch = vi.hoisted(() => vi.fn());
+const shownTools = vi.hoisted(() => ({ on: false }));
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return { ...original, useStore: () => ({
-    state: { ...original.initialState, config: null, instances: [{ instanceId: "test", driverKind: "claudeAgent", displayName: "Test" } as InstanceInfo] },
+    state: { ...original.initialState, config: shownTools.on ? { features: { showToolCalls: true } } as never : null, instances: [{ instanceId: "test", driverKind: "claudeAgent", displayName: "Test" } as InstanceInfo] },
     dispatch,
   }) };
 });
@@ -82,6 +83,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   mode.advanced = true;
+  shownTools.on = false;
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
@@ -122,8 +124,8 @@ describe("Simple mode's working line", () => {
     expect(mascot()).not.toBeNull();
     expect(statusLine(), "the conversation's title names the work").toBe("Working on Dashboard");
     expect(mascot()!.innerHTML).toContain('width="28px"');
-    const row = mascot()!.firstElementChild as HTMLElement;
-    expect([...row.classList]).toEqual(expect.arrayContaining(["h-9", "ps-2", "gap-2"]));
+    const row = mascot()!.querySelector<HTMLElement>("[data-turn-row]")!;
+    expect([...row.classList]).toEqual(expect.arrayContaining(["min-h-9", "ps-2", "gap-2"]));
     expect(row.title).toMatch(/^Working · /);
     expect(mascot()!.querySelector("[data-turn-status]")!.classList).toContain("text-ink-tertiary");
     expect(mascot()!.classList).not.toContain("-mt-3");
@@ -131,7 +133,8 @@ describe("Simple mode's working line", () => {
     engine({ type: "item.completed", itemType: "assistant_text", text: intro.text! } as Partial<RuntimeEvent>);
     render(busyBot([ask, intro]));
     expect(mascot()!.classList, "under the bot's own bubble it sits close, as one more part of the reply").toContain("-mt-3");
-    // The reply that just arrived pops in first; the line comes back once it has.
+    expect(statusLine(), "the bot's words rise in above the line, which keeps going under them").toBe("Working on Dashboard");
+    expect(host.querySelector("[data-turn-mascot]")!.classList).toContain("turn-sprout");
     act(() => void vi.advanceTimersByTime(600));
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_write", file: "index.html", bytes: 14 * 1024 + 300 } as Partial<RuntimeEvent>);
     expect(statusLine()).toBe("Putting the page together");
@@ -292,5 +295,30 @@ describe("what the bot is doing right now", () => {
     expect(statusLine()).toBe("Running scrape.py · idle, no output yet");
     act(() => toggle()!.click());
     expect(steps()).toEqual(["done: Searched the web for “Acme construction leads”", "now: Running scrape.py"]);
+  });
+});
+
+describe("the steps a turn has finished", () => {
+  const search: Message = { id: "search", role: "bot", kind: "activity", at: started + 4_000, turnId: "t1",
+    tool: { name: "WebSearch", itemId: "s1", ok: true, step: { activity: "web", target: "robotics demos" } } };
+  const trail = () => [...host.querySelectorAll("[data-turn-step]")].map((row) => row.textContent);
+
+  it("stay above the live line, led by the bot's own small mark, with the live step's glyph before its phrase", () => {
+    mode.advanced = false;
+    engine({ type: "turn.started" });
+    engine({ type: "item.started", itemType: "tool", itemId: "s2", title: "WebSearch" } as Partial<RuntimeEvent>);
+    engine({ type: "turn.progress", activity: "web", itemId: "s2", target: "robotics demos with video" } as Partial<RuntimeEvent>);
+    render(busyBot([ask, search]));
+    expect(trail()).toEqual(["Searched the web for “robotics demos”"]);
+    expect(host.querySelector("[data-turn-step] svg")?.getAttribute("width"), "the mark is the bot's mascot at 14px").toBe("14px");
+    expect(host.querySelector("[data-turn-glyph]")?.getAttribute("data-turn-glyph")).toBe("web");
+  });
+
+  it("are left to the chat when it already shows each step", () => {
+    shownTools.on = true;
+    engine({ type: "turn.started" });
+    render(busyBot([ask, search]));
+    expect(host.querySelector("[data-testid=tool-activity]"), "the chat draws the step").not.toBeNull();
+    expect(trail()).toEqual([]);
   });
 });

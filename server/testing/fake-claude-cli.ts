@@ -52,7 +52,8 @@
 //   FAKE_CLAUDE_REPLIES  JSON array of replies (string, or string[] for several items) used in order
 //   FAKE_CLAUDE_REPLY_STATE  counter file keeping FAKE_CLAUDE_REPLIES in order across processes
 //   FAKE_CLAUDE_MARKERS_LATEST  1: reply and tool-call markers match only the prompt after its history block
-//   FAKE_CLAUDE_TOOL_CALLS  JSON [{name, input?, ok?, hold?}] each turn calls before its reply (unset: one Bash call). A call
+//   FAKE_CLAUDE_TOOL_CALLS  JSON [{name, input?, ok?, hold?, say?}] each turn calls before its reply (unset: one Bash call);
+//     `say` is a line of narration the model writes just before that call. A call
 //     with `hold` keeps running until FAKE_CLAUDE_RELEASE exists, sending a tool_progress every FAKE_CLAUDE_TOOL_PROGRESS_MS
 //     (default 30000) as 2.1.306 does; hold "busy" | "idle" | "network" also keeps a stand-in child process that burns CPU,
 //     sleeps, or holds a loopback TCP connection, as the call's command would
@@ -191,7 +192,7 @@ const scriptedReplies = (() => {
   }
 })();
 type ScriptedHold = true | "busy" | "idle" | "network";
-type ScriptedToolCall = { name: string; id?: string; input: Record<string, unknown>; ok: boolean; output?: unknown; server?: string; hold?: ScriptedHold };
+type ScriptedToolCall = { name: string; id?: string; input: Record<string, unknown>; ok: boolean; output?: unknown; server?: string; hold?: ScriptedHold; say?: string };
 const HOLDS = new Set<unknown>([true, "busy", "idle", "network"]);
 const parseToolCalls = (raw: string | undefined): ScriptedToolCall[] | null => {
   if (raw === undefined) return null;
@@ -199,7 +200,7 @@ const parseToolCalls = (raw: string | undefined): ScriptedToolCall[] | null => {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return null;
     return parsed
-      .filter((call): call is { name: string; id?: unknown; input?: unknown; ok?: unknown; output?: unknown; server?: unknown; hold?: unknown } => typeof call?.name === "string")
+      .filter((call): call is { name: string; id?: unknown; input?: unknown; ok?: unknown; output?: unknown; server?: unknown; hold?: unknown; say?: unknown } => typeof call?.name === "string")
       .map((call) => ({
         name: call.name,
         ...(typeof call.id === "string" ? { id: call.id } : {}),
@@ -208,6 +209,7 @@ const parseToolCalls = (raw: string | undefined): ScriptedToolCall[] | null => {
         output: call.output,
         ...(typeof call.server === "string" ? { server: call.server } : {}),
         ...(HOLDS.has(call.hold) ? { hold: call.hold as ScriptedHold } : {}),
+        ...(typeof call.say === "string" ? { say: call.say } : {}),
       }));
   } catch {
     return null;
@@ -1019,6 +1021,7 @@ const playHeldCalls = (calls: ScriptedToolCall[], usage: object, done: () => voi
     const call = calls[index];
     if (!call) return done();
     const id = call.id ?? `tu-${process.pid}-${++toolUseCount}`;
+    if (call.say) out({ type: "assistant", message: { id: `msg-say-${id}`, content: [{ type: "text", text: call.say }], usage } });
     event({ type: "message_start", message: { id: `msg-${id}`, usage } });
     event({ type: "content_block_start", index: 0, content_block: { type: "tool_use", id, name: call.name, input: {} } });
     event({ type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(call.input) } });
@@ -1530,6 +1533,7 @@ const playTurnNow = (prompt: JsonValue, late = false) => {
     const failureContext: string[] = [];
     for (const call of scriptedCalls) {
       const id = call.id ?? `tu-${process.pid}-${++toolUseCount}`;
+      if (call.say) out({ type: "assistant", message: { content: [{ type: "text", text: call.say }], usage } });
       out({ type: "assistant", message: { content: [{ type: "tool_use", id, name: call.name, input: call.input }], usage } });
       const reply = call.server ? await anyMcpToolCall(call.server, call.name, call.input)
         : call.name === "Bash" && call.output === undefined && process.env.FAKE_CLAUDE_RUN_BASH === "1" ? runBash(String((call.input as { command?: unknown } | undefined)?.command ?? ""))
