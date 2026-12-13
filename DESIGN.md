@@ -360,6 +360,15 @@ Motion explains a change. It never decorates.
 - **300ms ceiling.** Only first-run onboarding may run longer. A streaming
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
+  Two exceptions, by the owner's call, both Simple mode only and both measured
+  from the reference app the owner asked us to match: **Home to a chat** pushes
+  the chat in on a critically damped spring (90% of the way in about 150ms,
+  settled by 380ms, no overshoot) while Home drifts 30% the other way, and the
+  way back pops it out over 300ms, ease-out cubic (`src/styles/home.css`).
+  The spring's tail is the settle, not a wait: the chat takes input from its
+  first frame. And on a **cold start** the mascot holds alone on the app's
+  ground for 2.5s, once per window session, then cuts to the screen the app
+  restored; a click or a key ends it early, and automation never sees it.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.
   One exception: a working turn's mascot sprouts from a dot (20%) under the
   person's message and squashes as it lands, within 300ms, because that beat

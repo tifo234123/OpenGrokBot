@@ -67,20 +67,20 @@ export function SidebarPhoneBar({ query, onQuery }: { query: string; onQuery: (q
     <div data-sidebar-phone-bar className="px-3 pb-3 pt-1">
       <CloudRoomCard />
       <CloudUsageCard />
-      <div className="flex items-center gap-2 not-first:mt-2">
+      <div data-phone-bar-row className="flex items-center gap-2 not-first:mt-2">
         <SidebarPopoverMenu
           items={items}
           ariaLabel={t("sidebar.tools")}
           triggerClassName="shrink-0 rounded-full"
           triggerTitle={t("sidebar.tools")}
           renderTrigger={({ open }) => (
-            <span className={`relative flex size-11 items-center justify-center rounded-full border border-hairline text-ink ${open ? "bg-raised" : "bg-card"}`}>
+            <span data-home-glass className={`relative flex size-11 items-center justify-center rounded-full border border-hairline text-ink ${open ? "bg-raised" : "bg-card"}`}>
               <LayoutGrid size={19} aria-hidden="true" />
               {automationsNeedYou && <span aria-hidden className="absolute right-1 top-1 size-2.5 rounded-full bg-danger ring-2 ring-app" />}
             </span>
           )}
         />
-        <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-hairline bg-card pl-3.5 pr-1.5 text-ink-secondary focus-within:border-focus">
+        <div data-home-glass data-home-search className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-hairline bg-card pl-3.5 pr-1.5 text-ink-secondary focus-within:border-focus">
           <Search size={17} aria-hidden="true" className="shrink-0" />
           <input
             value={query}

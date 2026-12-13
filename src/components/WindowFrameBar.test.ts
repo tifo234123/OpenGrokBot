@@ -303,12 +303,13 @@ describe("Simple's sidebar corner", () => {
   };
   const grid = (width: number) => ({ left: 0, right: width });
 
-  it("lets the tiles rise into the corner only while their first row fits between the rail's button and Inbox, Search and New", () => {
+  it("lets the tiles rise into the corner only while their first row fits between the rail's button and Home, Inbox, Search and New", () => {
     expect(tilesClearCorner(row(1, 280), grid(280)), "the usual sidebar: the corner's buttons leave a tile no room").toBe(false);
     expect(tilesClearCorner(row(1, 400), grid(400))).toBe(true);
-    expect(tilesClearCorner(row(2, 400), grid(400))).toBe(true);
+    expect(tilesClearCorner(row(2, 400), grid(400))).toBe(false);
+    expect(tilesClearCorner(row(2, 460), grid(460))).toBe(true);
     expect(tilesClearCorner(row(3, 400), grid(400))).toBe(false);
-    expect(tilesClearCorner([...row(2, 400), ...row(3, 400, 106)], grid(400)), "a second row under it changes nothing").toBe(true);
+    expect(tilesClearCorner([...row(2, 460), ...row(3, 460, 106)], grid(460)), "a second row under it changes nothing").toBe(true);
     expect(tilesClearCorner([{ top: 10, left: 20, right: 98 }], grid(400)), "a tile under the rail's button").toBe(false);
     expect(tilesClearCorner([], grid(400))).toBe(false);
   });

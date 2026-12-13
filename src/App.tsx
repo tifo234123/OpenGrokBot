@@ -53,6 +53,10 @@ import { CloudAsleepStrip } from "@/components/CloudAsleepStrip";
 import { LiveConnectionStrip } from "@/components/LiveConnectionStrip";
 import { CloudSendStrip } from "@/components/CloudSendStrip";
 import { HomeLine } from "@/components/HomeLine";
+import { InAppBannerHost } from "@/components/home/InAppBanner";
+import { LaunchSplash } from "@/components/home/LaunchSplash";
+import { HomeView } from "@/components/home/HomeView";
+import { useHomeOpen } from "@/lib/home-nav";
 import { useTeamChats } from "@/state/team-chats";
 import { needsYouVersion, useTeamPeopleLoader } from "@/state/team-people";
 import { newChatBot } from "@/state/new-chat";
@@ -270,6 +274,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   // Open beside a panel below 1280, the sidebar keeps to 280 so the chat keeps its 440; Simple's bot panel never moves it.
   const sidebarBesidePanel = anySidePanel(panelsMovingSidebar(sidePanels)) && !sidebarAndPanelFit;
   const notificationTray = notificationFeed && !calendarFocus;
+  const homeShown = useHomeOpen() && !advanced && sidebarInline;
 
   // Only engines truly absent, never status checks that could not finish on a busy machine (onboarding.ts).
   const noEngines = noEnginesDue({ connected, instances });
@@ -493,6 +498,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
         />
       )}
       {!calendarFocus && <PlacesRail />}
+      {homeShown && <HomeView />}
       <RailFootRelay />
       <NewLocalFromMenu />
       {/* A framed window: the sidebar sits on the frame with the top bar and the rail, one field in one colour, and the
@@ -663,6 +669,8 @@ function Application() {
         <CloudTimeZoneSync viewer={viewer} />
         <LazyGuidedTour />
         <LiveCallHost />
+        <InAppBannerHost />
+        <LaunchSplash />
         <LazyFirstConversationTour quiet={spotlightsQuiet(viewer)} />
       </StoreProvider>
     </DesktopCapabilitiesProvider>

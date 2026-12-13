@@ -8,6 +8,7 @@ vi.mock("./notification-preferences", () => ({
 }));
 
 import { setLocale } from "./i18n";
+import { registerInAppBanner } from "./in-app-banner";
 import {
   buildNotificationOptions,
   requestNotificationPermission,
@@ -273,5 +274,35 @@ describe("notification titles", () => {
       showNotification({ ...frame, kind: "question", groupId: "g1", title }, vi.fn());
       expect(notices.at(-1)?.title).toBe(title);
     }
+  });
+});
+
+describe("the in-app banner and the system notification", () => {
+  let release: (() => void) | null = null;
+  afterEach(() => { release?.(); release = null; });
+
+  it("stays quiet in the system once the banner has shown the notice", () => {
+    const { notices } = installNotification("granted", true);
+    const shown: string[] = [];
+    release = registerInAppBanner((note) => { shown.push(note.threadId); return true; });
+    showNotification(frame, vi.fn(), null, "another-thread");
+    expect(shown).toEqual(["thread-1"]);
+    expect(notices).toHaveLength(0);
+  });
+
+  it("goes to the system when the mounted banner does not show the notice", () => {
+    const { notices } = installNotification("granted", true);
+    release = registerInAppBanner(() => false);
+    showNotification(frame, vi.fn(), null, "another-thread");
+    expect(notices).toHaveLength(1);
+  });
+
+  it("goes to the system while the window is not in front, banner or not", () => {
+    const { notices } = installNotification("granted", false);
+    const show = vi.fn(() => true);
+    release = registerInAppBanner(show);
+    showNotification(frame, vi.fn(), null, "another-thread");
+    expect(show).not.toHaveBeenCalled();
+    expect(notices).toHaveLength(1);
   });
 });

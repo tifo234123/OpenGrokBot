@@ -13,6 +13,7 @@
 @import "./agent-cursor.css";
 @import "./styles/turn-status.css";
 @import "./styles/call.css";
+@import "./styles/home.css";
 
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover
@@ -3908,7 +3909,7 @@ button:disabled.bg-danger {
   -webkit-app-region: no-drag;
 }
 
-/* Simple's sidebar in the window frame: the rail's button, Inbox, Search and New sit in its top corner
+/* Simple's sidebar in the window frame: the rail's button, Home, Inbox, Search and New sit in its top corner
    (Sidebar's corner row), and the bot tiles rise beside them while their first
    row leaves the corner free (SidebarTileGrid measures it). */
 [data-sidebar-top-row="corner"] + [data-sidebar-tiles][data-beside-corner] {

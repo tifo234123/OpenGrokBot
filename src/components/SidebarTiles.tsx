@@ -131,9 +131,9 @@ export const SidebarBotTile = memo(function SidebarBotTile({ primary = false, dr
   );
 });
 
-/** How much of the grid's ends a framed window's corner takes (Sidebar's corner row): the rail's button at its left, Inbox,
- * Search and New at its right. */
-const CORNER_CLEAR = { left: 40, right: 112 } as const;
+/** How much of the grid's ends a framed window's corner takes (Sidebar's corner row): the rail's button at its left, Home,
+ * Inbox, Search and New at its right. */
+const CORNER_CLEAR = { left: 40, right: 148 } as const;
 
 type Edges = { left: number; right: number };
 

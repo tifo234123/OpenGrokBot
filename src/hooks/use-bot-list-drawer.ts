@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type SetStateAction, type SyntheticEvent } from "react";
+import { homeNavStacks, homeNavTransition, type HomeNavDirection } from "@/lib/home-nav";
 
 export interface DrawerPlace {
   selectedId: string;
@@ -34,21 +35,29 @@ function blurEditableField() {
  * as it starts, a switch made on another device) leaves it open.
  */
 export function useBotListDrawer(place: DrawerPlace) {
-  const [state, setState] = useState<DrawerState>(CLOSED);
+  const [state, setDrawn] = useState<DrawerState>(CLOSED);
+  const drawn = useRef(state);
+  const setState = useCallback((next: SetStateAction<DrawerState>, motion?: HomeNavDirection) => {
+    const from = drawn.current, to = typeof next === "function" ? next(from) : next;
+    drawn.current = to;
+    if (!motion || to.open === from.open || !homeNavStacks()) return setDrawn(to);
+    homeNavTransition(motion, () => setDrawn(to));
+  }, []);
   const acted = useRef(false);
+  const toChat = place.view === "chat";
   const show = useCallback(() => {
     acted.current = false;
     blurEditableField();
-    setState((s) => ({ ...s, open: true, first: false }));
-  }, []);
-  const hide = useCallback(() => setState((s) => ({ ...s, open: false, first: false })), []);
+    setState((s) => ({ ...s, open: true, first: false }), toChat ? "pop" : undefined);
+  }, [setState, toChat]);
+  const hide = useCallback(() => setState((s) => ({ ...s, open: false, first: false }), toChat ? "push" : undefined), [setState, toChat]);
   const noteAction = useCallback((event: SyntheticEvent) => {
     if (!(event.target instanceof Element && event.target.closest(KEEPS_LIST_OPEN))) acted.current = true;
   }, []);
-  const leave = useCallback(() => setState((s) => (s.open ? { open: false, fromList: true, first: false } : s)), []);
+  const leave = useCallback((motion?: HomeNavDirection) => setState((s) => (s.open ? { open: false, fromList: true, first: false } : s), motion), [setState]);
   useEffect(() => {
-    leave();
-  }, [place.selectedId, place.view, leave]);
+    leave(toChat ? "push" : undefined);
+  }, [place.selectedId, place.view, toChat, leave]);
   // Opening the apps page or a bot's settings goes somewhere; closing one (as back does from it) does not.
   useEffect(() => {
     if (place.pluginsOpen) leave();
@@ -57,8 +66,8 @@ export function useBotListDrawer(place: DrawerPlace) {
     if (place.settingsOpen) leave();
   }, [place.settingsOpen, leave]);
   useEffect(() => {
-    if (acted.current) leave();
-  }, [place.botThread, place.groupThread, leave]);
+    if (acted.current) leave(toChat ? "push" : undefined);
+  }, [place.botThread, place.groupThread, toChat, leave]);
   /** One step back: the open list closes, and a screen reached from the list brings the list back. */
   const back = useCallback(() => {
     acted.current = false;
@@ -68,7 +77,7 @@ export function useBotListDrawer(place: DrawerPlace) {
       blurEditableField();
       return { open: true, fromList: false, first: true };
     });
-  }, []);
+  }, [setState]);
   const backSteps = (state.open && !state.first ? 1 : 0) + (state.fromList ? 1 : 0);
   return { open: state.open, show, hide, noteAction, back, backSteps };
 }
