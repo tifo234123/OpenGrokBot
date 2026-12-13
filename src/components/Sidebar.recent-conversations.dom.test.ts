@@ -72,6 +72,7 @@ it.each([false, true])("shows cross-department activity and opens the exact conv
   builder.tasks!.push(
     { threadId: "archived", title: "Archived", createdAt: 100, archivedAt: 0 },
     { threadId: "routine", title: "Routine", createdAt: 100, routineRunId: "run" },
+    { threadId: "ghost", title: "Temporary", createdAt: 100, temporary: true },
   );
   const hidden = { ...bot("Hidden", "Operations", 100), hidden: true };
   await render([scout, builder, hidden]);

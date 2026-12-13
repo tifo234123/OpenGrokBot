@@ -696,7 +696,12 @@ const NOTES_IN_RESULT =
   " Notes cannot be saved from this conversation: on this Cloud only a conversation that only its owner writes in may change memory, and another bot or person wrote here." +
   " Whatever your memory instructions say, do not call memory_update or memory_log or edit memory files this turn. Put any fact worth keeping in your reply; for work another bot handed you, in your result to that bot.";
 
-type MemoryPromptOptions = { managedWrites?: boolean; fileTools?: boolean; enabled?: boolean; writesRefused?: boolean };
+const NOTES_IN_TEMPORARY_CHAT =
+  " This is a temporary chat: the person turned its history off, so nothing from it may be kept." +
+  " Whatever your memory instructions say, do not call memory_update or memory_log or edit memory files this turn; you may still use what your memory already holds.";
+
+/** `writesRefused`: "temporary" in a chat with History off, true where the place refuses this turn's notes. */
+type MemoryPromptOptions = { managedWrites?: boolean; fileTools?: boolean; enabled?: boolean; writesRefused?: boolean | "temporary" };
 
 const memoryReadOnly = (opts: MemoryPromptOptions): boolean => opts.fileTools === false && !opts.managedWrites;
 
@@ -723,7 +728,7 @@ export function memoryNotesPrompt(botId: string, opts: MemoryPromptOptions = {})
   const memory = loadMemory(botId);
   const index = topicIndexBlock(botId, opts.fileTools !== false);
   if (opts.writesRefused || memoryReadOnly(opts)) {
-    const lead = opts.writesRefused ? NOTES_IN_RESULT : " Your saved memory is supplied as context; this turn has no memory editing tools.";
+    const lead = opts.writesRefused === "temporary" ? NOTES_IN_TEMPORARY_CHAT : opts.writesRefused ? NOTES_IN_RESULT : " Your saved memory is supplied as context; this turn has no memory editing tools.";
     if (!memory) return opts.writesRefused ? `${lead}${index}` : "";
     return `${lead}\n\nYour memory (MEMORY.md):\n${memory.text}${memory.truncated ? " [Only the initial memory excerpt is visible.]" : ""}${index}`;
   }

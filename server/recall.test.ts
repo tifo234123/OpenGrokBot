@@ -7,7 +7,7 @@ import { DATA_DIR } from "./config.ts";
 import { deleteMemoryDoc, writeMemoryDoc } from "./memory-store.ts";
 import { closeMessageDb, recallMatchTerm, recallTerms } from "./message-db.ts";
 import { cachedArchiveBots } from "./recall-notes.ts";
-import { archivePassages, buildRecall, enoughMatches, memoryPassages, RECALL_CLOSE, RECALL_OPEN, recallQuery, renderRecall, topicPassages } from "./recall.ts";
+import { archivePassages, buildRecall, enoughMatches, memoryPassages, RECALL_CLOSE, RECALL_OPEN, recallQuery, recallThreadIds, renderRecall, topicPassages } from "./recall.ts";
 import { appendMemoryLog, searchMemoryFiles, writeMemoryFile, writeMemoryTopic, WORKSPACES_DIR } from "./workspace.ts";
 
 const BOT = "bot-recall-test";
@@ -23,6 +23,14 @@ it("keeps a named topic's matching answer when better-ranked matches fill the re
   for (let n = 0; n < 5; n++) writeMemoryTopic(BOT, `decoy-${n}.md`, `- Tapa approved amber test, Tapa amber test ${n}\n`);
   const result = buildRecall({ botId: BOT, message: "Tapa approved amber test", threadIds: [], label: () => "", author: () => "" });
   expect(result?.text).toContain("SEVEN");
+});
+
+describe("recallThreadIds", () => {
+  it("leaves out a temporary chat, open or not, and keeps the bot's other conversations and rooms", () => {
+    const bot = { id: "b", threadId: "temp", tasks: [{ threadId: "temp", temporary: true as const }, { threadId: "kept" }] };
+    expect(recallThreadIds(bot, new Map([["room", {}]]))).toEqual(["kept", "room"]);
+    expect(recallThreadIds({ ...bot, threadId: "kept" }, new Map())).toEqual(["kept"]);
+  });
 });
 
 describe("recall terms and query", () => {

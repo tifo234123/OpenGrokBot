@@ -181,6 +181,12 @@ describe("routeDirectTurn", () => {
     expect(routeDirectTurn(bot, {}, worked, message, instance, false).tier).toBe("complex");
   });
 
+  it("follows the conversation's own reply style over the bot's", () => {
+    const plain = { ...bot, replyStyle: "default" as const };
+    expect(routeDirectTurn(plain, { replyStyle: "conversational" }, [], message, instance, false).quickModel).toBe("Claude Haiku 4.5");
+    expect(routeDirectTurn(bot, { replyStyle: "default" }, [], message, instance, false)).toEqual({ tier: null, model: "claude-opus-5", effort: undefined, variant: undefined });
+  });
+
   it("keeps a message whose only attachment is a video on the configured model", () => {
     const video = { text: "and the other one?", images: [], videos: [{ path: "/attachments/clip.mp4" }] };
     const route = routeDirectTurn(bot, {}, [], video, instance, false);

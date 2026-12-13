@@ -63,6 +63,12 @@ describe("thread page routes", () => {
     expect((await get("/api/bots/b1/threads?state=archived")).body.threads.map((t: WireTask) => t.threadId)).toEqual(["archived"]);
   });
 
+  it("never lists a temporary chat", async () => {
+    const get = harness([task("kept"), task("temp", { temporary: true })]);
+    expect((await get("/api/bots/b1/threads?state=open")).body.threads.map((t: WireTask) => t.threadId)).toEqual(["kept"]);
+    expect((await get("/api/bots/b1/threads?q=Thread")).body.threads.map((t: WireTask) => t.threadId)).toEqual(["kept"]);
+  });
+
   it("pages with the cursor it gave", async () => {
     const get = harness(tasks);
     const first = (await get("/api/bots/b1/threads?limit=2")).body;

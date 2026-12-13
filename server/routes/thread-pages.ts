@@ -69,7 +69,7 @@ export function createThreadPageRoutes(deps: ThreadPageRouteDeps): RouteHandler 
     const rawLimit = url.searchParams.get("limit");
     const limit = rawLimit === null ? DEFAULT_THREAD_PAGE_LIMIT : Number(rawLimit);
     if (!Number.isInteger(limit) || limit < 1) return json(res, 400, { error: "limit must be a positive integer" });
-    return json(res, 200, listPagedThreads(tasks, {
+    return json(res, 200, listPagedThreads(tasks.filter((task) => !task.temporary), {
       ...(state === null ? {} : { state: state as PagedThreadState }),
       before,
       limit,

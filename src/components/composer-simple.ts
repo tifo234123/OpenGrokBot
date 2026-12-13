@@ -27,7 +27,7 @@ export function slotColors(color: Bot["color"] | undefined, room: boolean, simpl
   return { fill: tone.fill, ink: tone.ink, button: { className: BOT_BUTTON, style: botButtonStyle(own) } };
 }
 
-export function composerPlaceholder({ simple, approval, attaching, listening, replying, busy, canSteer, queued, busyName, sendLabel, group, members, jevOn, goal, botName, setupHint, startsThread = false }: {
+export function composerPlaceholder({ simple, approval, attaching, listening, replying, busy, canSteer, queued, busyName, sendLabel, group, members, jevOn, goal, botName, setupHint, startsThread = false, history }: {
   simple: boolean;
   approval: boolean;
   attaching: boolean;
@@ -46,7 +46,10 @@ export function composerPlaceholder({ simple, approval, attaching, listening, re
   setupHint: string | null | undefined;
   /** The room feed's composer: every line starts a thread. */
   startsThread?: boolean;
+  /** A 1:1 chat's History: it takes the place of "Message {name}". */
+  history?: "on" | "off";
 }): string {
+  const plain = history ? t(history === "on" ? "composer.placeholder.historyOn" : "composer.placeholder.historyOff") : t("composer.placeholder.bot", { name: botName });
   if (approval) return t("composer.placeholder.approval");
   if (attaching) return t("composer.placeholder.attaching");
   if (listening) return t("composer.placeholder.listening");
@@ -58,7 +61,7 @@ export function composerPlaceholder({ simple, approval, attaching, listening, re
     if (group && !group.dm && effectiveDefaultResponder(group, members).kind === "mentions") {
       return t("composer.placeholder.group", { name: groupDisplayName(group), hint: t("composer.hint.mentions") });
     }
-    return t("composer.placeholder.bot", { name: group ? groupDisplayName(group) : botName });
+    return group ? t("composer.placeholder.bot", { name: groupDisplayName(group) }) : plain;
   }
   if (busy && canSteer) {
     return queued
@@ -75,7 +78,7 @@ export function composerPlaceholder({ simple, approval, attaching, listening, re
       ? t("composer.placeholder.goal", { name: groupDisplayName(group) })
       : t("composer.placeholder.group", { name: groupDisplayName(group), hint: groupComposerHint(group, members, { jevOn }) });
   }
-  return setupHint ?? t(goal ? "composer.placeholder.goalSolo" : "composer.placeholder.bot", { name: botName });
+  return setupHint ?? (goal ? t("composer.placeholder.goalSolo", { name: botName }) : plain);
 }
 
 /** The round Send button's name: what pressing it does now. Simple mode says it in the bot's terms. */

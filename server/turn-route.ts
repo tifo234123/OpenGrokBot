@@ -104,7 +104,7 @@ export function routeTurn(input: RouteInput): RouteResult {
 /** Routines, webhooks, peer turns, card continuations and unattended runs pass `automated`. */
 export function routeDirectTurn(
   bot: { replyStyle?: ReplyStyle; modelSelection: ModelSelection },
-  task: { modelSelection?: ModelSelection; usage?: { context?: { tokens: number } } },
+  task: { modelSelection?: ModelSelection; replyStyle?: ReplyStyle; usage?: { context?: { tokens: number } } },
   path: readonly { role: string; kind?: string }[],
   message: { text: string; images: readonly unknown[]; videos?: readonly unknown[] },
   instance: { models?: ModelCatalog; quickModelsUsable?: () => boolean; adapter: { capabilities: { effortLevels?: readonly EffortLevel[]; modelVariants?: boolean } } },
@@ -113,7 +113,7 @@ export function routeDirectTurn(
 ): RouteResult {
   const lastAsk = path.findLastIndex((m) => m.role === "user" && m.kind === "text");
   return routeTurn({
-    conversational: isConversational(bot.replyStyle),
+    conversational: isConversational(task.replyStyle ?? bot.replyStyle),
     followsBotModel: task.modelSelection === undefined,
     automated,
     signals: {

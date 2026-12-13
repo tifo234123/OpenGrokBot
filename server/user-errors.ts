@@ -148,6 +148,7 @@ export const USER_ERROR = {
   "serverError.phone.list": "Only the owner or an admin can list phones.",
   "serverError.phone.remove": "Only the owner or an admin can remove phones.",
   "serverError.model.defaultAdmin": "forbidden: this session may change this thread's model, not the bot's default (needs the admin scope)",
+  "serverError.history.offAfterFirstMessage": "History can be turned off only before the first message of a conversation",
   "serverError.department.readFailed": "Saved departments and shared instructions could not be read; the existing file was left unchanged",
   "serverError.department.duplicate": "A department with that name already exists",
   "serverError.department.renameBusy": "Stop this department's active work before renaming it",

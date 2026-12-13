@@ -142,7 +142,7 @@ const SCOPE_RULES =
 export function threadNotesPrompt(
   botId: string,
   threadId: string,
-  opts: { scoped: boolean; enabled?: boolean; managedWrites?: boolean; fileTools?: boolean; writesRefused?: boolean },
+  opts: { scoped: boolean; enabled?: boolean; managedWrites?: boolean; fileTools?: boolean; writesRefused?: boolean | "temporary" },
 ): string {
   if (opts.enabled === false) return "";
   const notes = loadedThreadNotes(readThreadNotes(botId, threadId));

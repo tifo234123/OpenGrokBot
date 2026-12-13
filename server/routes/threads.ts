@@ -599,6 +599,7 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
           const active = onActivePath(hit.threadId, hit.messageId);
           if (bot) {
             const task = store.taskByThread(bot.id, hit.threadId);
+            if (task?.temporary && hit.threadId !== threadId) return null;
             return { ...hit, botId: bot.id, name: bot.name, task: task?.title, onActivePath: active };
           }
           if (group) {
