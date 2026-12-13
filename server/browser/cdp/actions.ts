@@ -15,6 +15,7 @@ import { resolveElement } from "./selectors.ts";
 
 export const DEFAULT_ACTION_TIMEOUT_MS = 15_000;
 const POLL_MS = 100;
+const TYPING_POINTER_WAIT_MS = 300;
 export const MAX_TYPED_KEYS = 500;
 const DRAG_LEAD_PX = 12;
 
@@ -183,7 +184,8 @@ async function untilDialog(context: PointerContext, action: Promise<void>): Prom
 }
 
 /** Shown to people watching before the agent's pointer acts there; the action waits for it. */
-export type PointerReporter = (point: Point, phase: "move" | "click") => Promise<void>;
+export type PointerPhase = "move" | "click" | "type";
+export type PointerReporter = (point: Point, phase: PointerPhase) => Promise<void>;
 
 /** A point the bot passed, refused outside the viewport as it is now: a person's panel can resize it between two calls. */
 async function inViewport(context: PointerContext, point: Point): Promise<Point> {
@@ -277,11 +279,19 @@ async function focusEditable(context: ActionContext, handle: NodeHandle & { ref?
   return editable.kind;
 }
 
+/** Best effort: a field that is hidden or still moving is typed into without being shown. */
+async function showTyping(context: ActionContext, handle: NodeHandle & { ref?: string }, pointer: PointerReporter | undefined): Promise<void> {
+  if (!pointer) return;
+  const point = await actionablePoint(context, handle, Date.now() + TYPING_POINTER_WAIT_MS, { hitTest: false }).catch(() => null);
+  if (point) await pointer(point, "type");
+}
+
 /** Clears the field and inserts the text in one input event, as a paste would. */
-export async function fill(context: ActionContext, target: Exclude<Target, Point>, text: string): Promise<void> {
+export async function fill(context: ActionContext, target: Exclude<Target, Point>, text: string, { pointer }: { pointer?: PointerReporter } = {}): Promise<void> {
   await context.bringToFront();
   refuseErrorPage(context);
   const handle = await element(context, target);
+  await showTyping(context, handle, pointer);
   const kind = await focusEditable(context, handle);
   // Date and time fields take no typed text: set them like a picker would (the events are untrusted).
   if (kind === "value") {
@@ -300,10 +310,14 @@ const FOCUSED_SOMEWHERE = `(() => {
 })()`;
 
 /** Key events per character into the target (or the focused field); past 500 characters the rest is inserted as text. */
-export async function type(context: ActionContext, target: Exclude<Target, Point> | null, text: string): Promise<void> {
+export async function type(context: ActionContext, target: Exclude<Target, Point> | null, text: string, { pointer }: { pointer?: PointerReporter } = {}): Promise<void> {
   await context.bringToFront();
   refuseErrorPage(context);
-  if (target) await focusEditable(context, await element(context, target));
+  if (target) {
+    const handle = await element(context, target);
+    await showTyping(context, handle, pointer);
+    await focusEditable(context, handle);
+  }
   else if (!(await valueInWorld<boolean>(context.frames, context.frames.mainFrameId, FOCUSED_SOMEWHERE))) {
     throw new DriverError("not-editable", "Nothing is focused to type into. Pass the field's ref, or click it first.");
   }

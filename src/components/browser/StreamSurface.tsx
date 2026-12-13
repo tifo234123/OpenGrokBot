@@ -37,7 +37,7 @@ import {
 import { copyText } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
 import { serverErrorText } from "@/lib/server-error";
-import { AgentCursor } from "./AgentCursor";
+import { AgentCursor, type AgentCursorBot } from "./AgentCursor";
 import { AuthPrompt } from "./AuthPrompt";
 import { SelectPopup, type SelectPopupOption } from "./SelectPopup";
 
@@ -192,6 +192,8 @@ export function StreamSurface(props: {
   /** Page input and toolbar commands, through the panel's control rules. */
   readonly input: (input: PreviewStreamInput) => void;
   readonly label?: string;
+  /** The bot acting in this browser: its mascot rides beside its pointer. */
+  readonly bot?: AgentCursorBot;
   readonly onClient?: (client: PreviewStreamClient | null) => void;
   readonly onControl?: (control: PreviewStreamControl | null) => void;
   readonly onMessage?: (message: Readonly<Record<string, unknown>>) => void;
@@ -742,7 +744,7 @@ export function StreamSurface(props: {
           onMouseDown={(event) => event.preventDefault()}
           onContextMenu={(event) => event.preventDefault()}
         />
-        {agentCursor && !you ? <AgentCursor {...agentCursor} controller={control?.controller === "agent" ? "agent" : "none"} /> : null}
+        {agentCursor && !you ? <AgentCursor {...agentCursor} bot={props.bot} controller={control?.controller === "agent" ? "agent" : "none"} /> : null}
         {/* Focus target for page keyboard input. Pinned top-left so focusing it never scrolls the surface; 16px keeps
           iOS from zooming the app on focus. */}
         <textarea

@@ -9,7 +9,7 @@
 // input held by a viewer that leaves is released at once.
 import { randomUUID } from "node:crypto";
 
-import type { PointerReporter } from "../cdp/actions.ts";
+import type { PointerPhase, PointerReporter } from "../cdp/actions.ts";
 import type { AuthChallenge } from "../cdp/auth.ts";
 import type { CdpBrowser } from "../cdp/browser.ts";
 import type { CdpSession, Params } from "../cdp/connection.ts";
@@ -58,7 +58,7 @@ export type ViewerOutput =
   | { type: "clipboard"; text: string } | { type: "extensions"; extensions: InstalledExtension[] }
   | { type: "probe"; x: number; y: number; editable: boolean }
   | { type: "picked"; id: string; pick: PagePick | null }
-  | { type: "pointer"; phase: "move" | "click"; x: number; y: number; sequence: number }
+  | { type: "pointer"; phase: PointerPhase; x: number; y: number; sequence: number }
   | { type: "fileChooser"; id: string; multiple: boolean; accept: string }
   | { type: "fileChooserClosed"; id: string }
   | { type: "download"; id: string; fileName: string; sizeBytes: number }
@@ -734,20 +734,20 @@ export class ViewerHub {
     this.broadcast({ type: "popup", tabId: tab.id }, { holderOnly: true });
   }
 
-  /** The agent's pointer glides to where it acts and pulses before a press, for people watching the tab who can see it. */
+  /** The agent's pointer glides to where it acts, pulses before a press and settles at a field it types into, for people watching the tab who can see it. */
   pointer(tab: Tab): PointerReporter | undefined {
     const drawing = () => [...this.viewers].filter((viewer) => viewer.tab === tab && viewer.options.pointer);
     if (drawing().length === 0) return undefined;
     return async ({ x, y }, phase) => {
-      const show = (next: "move" | "click") => {
+      const show = (next: PointerPhase) => {
         const sequence = ++this.#pointerSequence;
         for (const viewer of drawing()) viewer.push({ type: "pointer", phase: next, x, y, sequence });
       };
       show("move");
       await sleep(AGENT_CURSOR_MOVE_MS);
-      if (phase !== "click") return;
-      show("click");
-      await sleep(AGENT_CURSOR_CLICK_LEAD_MS);
+      if (phase === "move") return;
+      show(phase);
+      if (phase === "click") await sleep(AGENT_CURSOR_CLICK_LEAD_MS);
     };
   }
 

@@ -347,7 +347,7 @@ export async function executeTool(context: ToolContext, call: ToolCall): Promise
       const tab = tabOf(context, call.input.tab);
       const target = element(call.input, false) as { ref: string } | { selector: string };
       return act(context, tab, async () => {
-        await tab.page.fill(target, call.input.text);
+        await tab.page.fill(target, call.input.text, { pointer: context.pointer(tab) });
         if (call.input.submit) await tab.page.press("Enter");
         return textResult(`Filled the field${call.input.submit ? " and pressed Enter" : ""}.`);
       }, { observeChange: true });
@@ -357,7 +357,7 @@ export async function executeTool(context: ToolContext, call: ToolCall): Promise
       const target = call.input.ref !== undefined || call.input.selector !== undefined ? element(call.input, false) as { ref: string } | { selector: string } : null;
       return act(context, tab, async () => {
         if (call.input.clear && target) await tab.page.fill(target, "");
-        await tab.page.type(target, call.input.text);
+        await tab.page.type(target, call.input.text, { pointer: context.pointer(tab) });
         return textResult(`Typed ${[...call.input.text].length} characters.`);
       }, { observeChange: true });
     }

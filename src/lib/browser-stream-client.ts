@@ -207,7 +207,7 @@ export interface PreviewStreamProbe {
 
 /** Where an agent action is about to land, in page CSS pixels. */
 export interface PreviewStreamPointer {
-  readonly phase: "move" | "click";
+  readonly phase: "move" | "click" | "type";
   readonly x: number;
   readonly y: number;
   readonly sequence: number;
@@ -383,7 +383,7 @@ export function createPreviewStreamClient(
         events.onFileChooser?.(null);
       } else if (
         type === "pointer" &&
-        (phase === "move" || phase === "click") &&
+        (phase === "move" || phase === "click" || phase === "type") &&
         typeof x === "number" &&
         typeof y === "number" &&
         typeof sequence === "number"
