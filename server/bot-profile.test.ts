@@ -123,7 +123,7 @@ describe("mascotBody", () => {
       ok: false,
       error:
         "mascotBody must be cursor, blob, circle, squircle, capsule, drop, shield, hexagon, diamond, star, " +
-        "pebble, droplet, softcube, bean, softstar, " +
+        "pebble, droplet, softcube, bean, softstar, puff, bloom, clover, wedge, gem, lozenge, spark, " +
         "pumpkin, ghost, witch, bat, cat, skull, monster, mummy, vampire, spider, " +
         "rocket, anaar, chakri, sparkler, bomb, laddu, chakli, jalebi, katli, karanji, " +
         "obj-controller, obj-barbell, obj-mug, obj-lightbulb, obj-chat, obj-sprout, obj-watering-can, obj-book, " +
@@ -148,7 +148,7 @@ describe("mascotFaceColor", () => {
 });
 
 describe("mascotBodyColor", () => {
-  it.each([["#12ab9f", "#12ab9f"], ["#ABCDEF", "#abcdef"], [null, null]] as const)("accepts %s at both profile boundaries", (input, saved) => {
+  it.each([["#12ab9f", "#12ab9f"], ["#ABCDEF", "#abcdef"], ["ink", "ink"], [null, null]] as const)("accepts %s at both profile boundaries", (input, saved) => {
     for (const strict of [true, false]) {
       expect(parseBotProfilePatch({ mascotBodyColor: input }, strict)).toEqual({ ok: true, patch: { mascotBodyColor: saved } });
     }
@@ -156,7 +156,7 @@ describe("mascotBodyColor", () => {
 
   it.each(["red", "#fff", "#12ab9f0", "12ab9f", "url(#x)", "", 1, {}])("rejects %j", (mascotBodyColor) => {
     expect(parseBotProfilePatch({ mascotBodyColor } as never, true)).toEqual({
-      ok: false, error: "mascotBodyColor must be a #rrggbb hex colour or null",
+      ok: false, error: "mascotBodyColor must be a #rrggbb hex colour, ink, or null",
     });
   });
 });

@@ -113,8 +113,8 @@ describe("New bot's own small dialog", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => { dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click(); });
-    expect(answer()).toEqual({ name: "Echo", audience: "me", look: { mascotBody: "pebble", color: "blue" }, soul: expect.stringContaining("You are an AI agent working for the person in this chat.") });
-    expect(document.querySelector("[data-new-bot-name]"), "it closes on Create").toBeNull();
+    expect(answer()).toEqual({ name: "Echo", audience: "me", look: { mascotBody: "pebble", color: "blue", bodyColor: "#3a80f0" }, soul: expect.stringContaining("You are an AI agent working for the person in this chat.") });
+    expect(document.querySelector("[data-new-bot-name]")!.getAttribute("aria-busy"), "it stays up while the bot is made").toBe("true");
   });
 
   it("outside a department offers Only me, the default, and Everyone", async () => {

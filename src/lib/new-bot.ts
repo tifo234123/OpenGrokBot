@@ -52,8 +52,9 @@ export function announceNewBot(dispatch: (action: Action) => void, bot: Bot, war
 
 /** Who a new team bot is for: its department's people, everyone in the team, or only the person making it. */
 export type NewBotAudience = "department" | "everyone" | "me";
-/** A new bot's avatar: one of the glossy bodies, worn in one of the bot colours. */
-export interface NewBotLook { mascotBody: GlossBodyId; color: MausColor }
+/** A new bot's avatar: one of the glossy bodies, worn in one of the bot colours, or in `bodyColor` (`#rrggbb`) when
+ * the body's tint differs from the bot colour. */
+export interface NewBotLook { mascotBody: GlossBodyId; color: MausColor; bodyColor?: string }
 /** `audience` counts only on a team. `soul`: its instructions, saved as its standing instructions. */
 export interface NewBotAnswer { name: string; audience: NewBotAudience; look: NewBotLook; soul: string }
 /** What the Add agent sheet opens filled in with, from a Personality Creator draft. `apps`: catalog slugs the agent will need. */
@@ -66,14 +67,18 @@ export function unwornColor(bots: ReadonlyArray<Pick<Bot, "color">>): MausColor 
 
 /** A glossy body keeps its own palette unless it is given a body colour, so the bot colour is given as one too. */
 export function lookSettings(look: NewBotLook) {
-  return { color: look.color, mascotBody: look.mascotBody, mascotBodyColor: MAUS_COLORS[look.color].toLowerCase(), avatarCrop: "mascot" as const };
+  return { color: look.color, mascotBody: look.mascotBody, mascotBodyColor: (look.bodyColor ?? MAUS_COLORS[look.color]).toLowerCase(), avatarCrop: "mascot" as const };
 }
 
 type NameAsker = (department: string | undefined, team: boolean, prefill?: NewBotPrefill) => Promise<NewBotAnswer | null>;
 let nameAsker: NameAsker | null = null;
+let nameSettled: ((bot: Bot | null) => void) | null = null;
 /** Where New bot asks for the bot's name and look, and on a team (`team`) who can use it: the sheet mounted with the
  * app; null takes it away. `department`: the one the bot is filed in, which its people then see. */
-export function setNewBotNameAsker(ask: NameAsker | null): void { nameAsker = ask; }
+export function setNewBotNameAsker(ask: NameAsker | null, settled?: (bot: Bot | null) => void): void {
+  nameAsker = ask;
+  nameSettled = ask ? settled ?? null : null;
+}
 
 type Placement = { section?: string; visibility?: "everyone" };
 
@@ -168,11 +173,13 @@ export async function makeNewBot(action: Extract<Action, { type: "newBot" }>, bo
   try {
     made = await createNewBot(action.section, bots, team, request, asked ?? {});
   } catch (cause) {
+    if (asked) nameSettled?.(null);
     failed(action, dispatch, cause);
     return;
   }
   if (asked?.shared && !action.preserveSelection) setTeamSide("team");
   announceNewBot(dispatch, made.bot, made.warnings, { preserveSelection: action.preserveSelection, showThreads, source: "blank", paused: made.paused });
+  if (asked) nameSettled?.(made.bot);
   if (made.startsOnAsk) dispatch({ type: "notice", notice: { kind: "note", botName: null, text: t("newBot.startsOnAsk", { name: made.bot.name }) } });
   action.onCreated?.(made.bot);
 }

@@ -9,10 +9,13 @@ export const MASCOT_MATERIALS = ["fluffy", "matte", "metallic"] as const;
 export const mascotMaterialSchema = z.enum(MASCOT_MATERIALS);
 export type MascotMaterial = z.infer<typeof mascotMaterialSchema>;
 
-/** A custom avatar body tint, stored as lowercase `#rrggbb`. */
+/** The body tint that follows the skin: drawn in its ink, so white on a dark skin and black on a light one. */
+export const MASCOT_BODY_INK = "ink";
+
+/** A custom avatar body tint, stored as lowercase `#rrggbb`, or `MASCOT_BODY_INK`. */
 export const mascotBodyColorSchema = z
   .string()
-  .regex(/^#[0-9a-f]{6}$/i, "must be a #rrggbb hex colour")
+  .regex(/^(#[0-9a-f]{6}|ink)$/i, "must be a #rrggbb hex colour or ink")
   .transform((value) => value.toLowerCase());
 
 export function mascotFaceInk(value: unknown): string | undefined {
