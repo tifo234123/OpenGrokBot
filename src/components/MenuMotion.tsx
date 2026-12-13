@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 /** The app's menu timings, named once; styles.css carries the same values as `--motion-*` on :root.
  * A menu or popover enters over MENU_ENTER_MS (`animate-menu-in`: 40% opacity and 96% scale to full, a strong
  * ease-out, transform and opacity only); a context menu and a dialog cut in on one frame; nothing animates out. */
@@ -35,4 +37,29 @@ export function useMenuMotion(open: boolean, enter: "menu" | "instant" = "menu")
 /** A menu placed at a point (a context menu, a row's actions): it appears on one frame and leaves on one. */
 export function useHeldMenuMotion<T>(value: T | null): MenuMotion & { value: T | null } {
   return { ...useMenuMotion(value != null, "instant"), value };
+}
+
+/** How long a menu that grows out of its trigger takes to shrink back into it. */
+export const GROW_EXIT_MS = 70;
+
+/** A menu that grows out of its trigger and shrinks back into it, as Simple mode's composer + menu does: still shown,
+ * inert and hidden from assistive tech while it leaves. With reduced motion it leaves on the frame it closes. */
+export function useGrowMenuMotion(open: boolean): MenuMotion {
+  const [closing, setClosing] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    setClosing(!open && !reducedMotion());
+  }
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => setClosing(false), GROW_EXIT_MS + 20);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  return {
+    shown: open || closing,
+    closing,
+    className: open ? "menu-grow-in" : closing ? "menu-grow-out" : "",
+    exitProps: closing ? { inert: true, "aria-hidden": true } : NO_EXIT,
+  };
 }
