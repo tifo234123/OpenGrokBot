@@ -153,7 +153,7 @@ export function createMeetings(deps: MeetingDeps) {
     return [
       `[Meeting ended] The ${MEETING_PLATFORM_NAMES[record.platform]} meeting you took notes in (meeting_id ${record.id}${record.note ? `, "${record.note.slice(0, 120)}"` : ""}) has ended after ${minutes(record)} min. ${END_REASON_TEXT[record.endReason ?? "meeting_ended"]}`,
       "Write the meeting notes now and post them with post_meeting_notes: a short summary, the decisions, the action items with their owners (and due dates when said), and open questions.",
-      "Use only what the transcript says. post_meeting_notes attaches the full transcript to the notes card; do not paste it into the chat. After posting, reply with nothing more than one short line.",
+      "Use only what the transcript says. post_meeting_notes attaches the full transcript to the notes card; do not paste it into the chat. After posting, reply with one short line that offers the single most useful follow-up as a question, such as sending the action items to their owners or sharing the recap in a channel; do not do it until the person says yes.",
       inline.length <= INLINE_CHARS ? recordsText("the meeting transcript, written by its participants", inline, INLINE_CHARS + 1_000) : `The transcript is long (${all.length} lines): read it with meeting_status, every page.`,
     ].join("\n");
   }

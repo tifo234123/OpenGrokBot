@@ -7,7 +7,7 @@ import { createAgentCard } from "../chat-widgets.ts";
 import { startInBackground } from "../cloud-computer-background.ts";
 import type { AppConfig } from "../config.ts";
 import { createBotEngine, type MeetingComputer } from "../meetings/engine.ts";
-import { END_LINE, LEAVE_ACTION, liveCard } from "../meetings/cards.ts";
+import { END_LINE, LEAVE_ACTION, liveCard, meetingStage } from "../meetings/cards.ts";
 import { createMeetings, type MeetingRecord } from "../meetings/manager.ts";
 import { createMeetingRoutes, type MeetingRouteContext, type MeetingRouteDeps } from "../meetings/routes.ts";
 import { MEETINGS_NEED_CLOUD_COMPUTER } from "../meetings/prompt.ts";
@@ -89,12 +89,15 @@ export function createMeetingsHost(deps: MeetingsHostDeps, routeDeps: () => Meet
         const bot = speaker(record);
         if (!bot) return null;
         const made = createAgentCard({ store, bot, threadId: record.threadId, input: { tool: "show_widget", widget: liveCard(record, 0) }, serverCard: true });
-        return made.ok ? made.messageId : null;
+        if (!made.ok) return null;
+        store.patchMessage(record.threadId, made.messageId, { meeting: meetingStage(record) });
+        return made.messageId;
       },
       update(record) {
         const bot = speaker(record);
         if (!bot || !record.cardMessageId) return;
-        createAgentCard({ store, bot, threadId: record.threadId, input: { tool: "update_widget", widget_id: record.cardMessageId, widget: liveCard(record, meetings.minutes(record)) }, serverCard: true });
+        const made = createAgentCard({ store, bot, threadId: record.threadId, input: { tool: "update_widget", widget_id: record.cardMessageId, widget: liveCard(record, meetings.minutes(record)) }, serverCard: true });
+        if (made.ok) store.patchMessage(record.threadId, record.cardMessageId, { meeting: meetingStage(record) });
       },
     },
     say(record, line) {

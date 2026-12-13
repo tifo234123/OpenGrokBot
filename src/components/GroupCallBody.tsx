@@ -457,19 +457,20 @@ export default function GroupCall({ group, members }: { group: Group; members: B
   const faceState =
     speakingMember ? "sending" : workingMember ? "working" : phase === "listening" ? "listening" : normalizeState(face?.mascotExpression) ?? "happy";
   const prompt = muted ? "" : pushToTalk ? t("call.turns.releaseToSend", { keys: pushToTalkKeys() }) : t("call.group.sayPrompt");
-  const words = phase === "listening" ? heard || prompt : phase === "speaking" ? speech.caption ?? "" : workingMember ? t("call.group.inTurn") : "";
+  const quiet = phase === "listening" ? prompt : phase === "speaking" ? speech.caption ?? "" : workingMember ? t("call.group.inTurn") : "";
 
   return (
     <TurnsCallBar
       callId={group.id}
       label={t("call.turns.with", { name: groupDisplayName(group) })}
       keysHint={t("call.group.keysHint", { keys: pushToTalkKeys() })}
-      avatar={face ? <BotAvatar bot={face} state={faceState} size={24} /> : null}
+      avatar={face ? <BotAvatar bot={face} state={faceState} size={28} /> : null}
       name={groupDisplayName(group)}
+      tint={speakingMember?.color ?? workingMember?.color}
       phase={phase}
       status={phase === "listening" && muted ? t("call.turns.muted") : status}
-      words={words}
-      wordsQuiet={!heard}
+      live={phase === "listening" ? heard : ""}
+      hint={phase === "listening" && heard ? "" : quiet}
       level={level}
       muted={muted}
       reading={speaker.isSpeaking()}

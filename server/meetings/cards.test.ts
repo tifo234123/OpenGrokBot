@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readWidgetText } from "../../shared/widget-text.ts";
 import { parseWidgetInput } from "../../shared/widget.ts";
 import en from "../../src/locales/en.json" with { type: "json" };
-import { LEAVE_ACTION, liveCard, notesCard } from "./cards.ts";
+import { LEAVE_ACTION, liveCard, meetingStage, notesCard } from "./cards.ts";
 import type { MeetingRecord } from "./manager.ts";
 
 const record = (over: Partial<MeetingRecord> = {}): MeetingRecord => ({
@@ -26,6 +26,14 @@ describe("meeting cards", () => {
     expect(nodes(ended).map((node) => node.value).filter(Boolean)).toEqual(["Ended after 47 min. Everyone else left, so I left too.", "Writing the notes…"]);
     expect(nodes(ended).some((node) => node.type === "Button")).toBe(false);
     expect(nodes(liveCard(record({ phase: "ended", endReason: "denied" }), 0)).find((node) => node.type === "Text")?.value).toBe("The host turned down my request to join.");
+  });
+
+  it("gives the stage the bot's meeting name and the people it saw, before and after it is let in", () => {
+    expect(meetingStage(record())).toEqual({ meetingId: "m-1", platform: "meet", phase: "lobby", shownAs: "Ada (notes)", people: [], others: 0 });
+    const many = Array.from({ length: 15 }, (_, index) => `Person  ${index + 1}`);
+    expect(meetingStage(record({ phase: "ended", attendees: many, others: 2, joinedAt: 10, endedAt: 70 }))).toMatchObject({
+      phase: "ended", others: 2, joinedAt: 10, endedAt: 70, people: many.slice(0, 12).map((name) => name.replace("  ", " ")),
+    });
   });
 
   it("are valid widgets whose words all come from the language packs", () => {

@@ -108,6 +108,7 @@ let deps: LiveMediaDeps = defaults;
 let state: LiveMediaState = IDLE;
 let generation = 0;
 let microphone: MediaStream | null = null;
+let remote: MediaStream | null = null;
 let peer: RTCPeerConnection | null = null;
 let channel: RTCDataChannel | null = null;
 let fishCall: Pick<FishCall, "setMuted" | "close"> | null = null;
@@ -131,6 +132,20 @@ function set(patch: Partial<LiveMediaState>) {
 
 export function liveMedia(): LiveMediaState {
   return state;
+}
+
+function streamOf(track: MediaStreamTrack): MediaStream | null {
+  try {
+    return new MediaStream([track]);
+  } catch {
+    return null;
+  }
+}
+
+/** The call's own audio, for a level meter: the person's microphone and the voice that answers. Null on a call whose
+ * provider plays its voice itself. */
+export function liveAudioSources(): { microphone: MediaStream | null; remote: MediaStream | null } {
+  return { microphone, remote };
 }
 
 /** One function for every consumer, so useSyncExternalStore never resubscribes on a render. */
@@ -222,6 +237,7 @@ export async function startLiveCall(target: { botId: string; threadId: string; p
     peer = connection;
     connection.ontrack = (event) => {
       if (mine !== generation) return;
+      remote = streamOf(event.track);
       void Promise.resolve(deps.playRemote(event.track)).catch(() => {
         if (mine !== generation) return;
         set({ notice: t("call.live.clickToHear") });
@@ -584,6 +600,7 @@ function sendClose() {
 function stopCapturing() {
   microphone?.getTracks().forEach((track) => track.stop());
   microphone = null;
+  remote = null;
   callVoice.stop();
   fishCall?.close();
   fishCall = null;

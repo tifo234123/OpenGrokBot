@@ -18,6 +18,7 @@ import {
 } from "../../../shared/widget";
 import { ASK_QUIET_BUTTON, AskSettledLine, returnFocusToComposer } from "../AskCard";
 import { plainBotBubble } from "../chat-bubble";
+import { MeetingCardStage } from "../meeting/MeetingStage";
 import { WidgetBody } from "./WidgetBody";
 import { WIDGET_COMPACT_BELOW, widgetActionUrl, widgetThreadTarget, WidgetButton, WidgetFormProvider, WidgetGlyph, type WidgetForm } from "./WidgetControls";
 import { kids } from "./widget-style";
@@ -51,7 +52,14 @@ export function WidgetMessage({ botId, threadId, message, viewOnly }: { botId: s
       : null;
   }
   // Replacing a widget renumbers node ids, so a new revision remounts the card.
-  return <WidgetCard key={payload.rev ?? 0} botId={botId} threadId={threadId} messageId={message.id} payload={payload} viewOnly={viewOnly === true} />;
+  const card = <WidgetCard key={payload.rev ?? 0} botId={botId} threadId={threadId} messageId={message.id} payload={payload} viewOnly={viewOnly === true} />;
+  if (!serverCard || !message.meeting) return card;
+  return (
+    <div className="flex w-full max-w-[440px] flex-col gap-2">
+      <MeetingCardStage stage={message.meeting} botId={botId} from={message.from} />
+      {card}
+    </div>
+  );
 }
 
 function WidgetCard({ botId, threadId, messageId, payload, viewOnly }: { botId: string; threadId?: string; messageId: string; payload: WidgetPayload; viewOnly: boolean }) {

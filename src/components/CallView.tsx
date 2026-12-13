@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { callKey, currentCall, deferCallCleanup, endCall, newSince, startCall, useOnCall } from "@/lib/call";
 import { useCallLevel } from "@/lib/call-level";
+import { turnsCallLines } from "@/lib/call-transcript";
 import { CALL_MODES, callModeHint, effectiveCallMode, setCallMode, useCallMode, type CallMode } from "@/lib/call-mode";
 import { chineseConsent, NO, YES } from "../../shared/call-consent";
 import { dismissStartPrompt, hangUpLiveCall, isLiveCallRunning, startLiveCall, useLiveMedia } from "@/lib/live-call-media";
@@ -557,10 +558,12 @@ function Call({ bot }: { bot: Bot }) {
   );
 
   const spokenIds = useRef<Set<string>>(new Set());
+  const earlier = useRef<ReadonlySet<string>>(new Set());
   const started = useRef(false);
   if (!started.current) {
     started.current = true;
     for (const m of messages) spokenIds.current.add(m.id);
+    earlier.current = new Set(spokenIds.current);
   }
 
   const askedApproval = useRef<{
@@ -863,19 +866,20 @@ function Call({ bot }: { bot: Bot }) {
           ? t("call.turns.speaking")
           : t("chat.activity.working");
   const prompt = muted ? "" : pushToTalk ? t("call.turns.releaseToSend", { keys: pushToTalkKeys() }) : t("call.turns.saySomething");
-  const words = phase === "listening" ? heard || prompt : speech.caption ?? "";
 
   return (
     <TurnsCallBar
       callId={bot.id}
       label={t("call.turns.with", { name: bot.name })}
       keysHint={t("call.turns.keysHint", { keys: pushToTalkKeys() })}
-      avatar={<BotAvatar bot={bot} state={mascotState} size={24} />}
+      avatar={<BotAvatar bot={bot} state={mascotState} size={28} />}
       name={bot.name}
+      tint={bot.color}
       phase={phase}
       status={status}
-      words={words}
-      wordsQuiet={phase === "listening" && !heard}
+      lines={turnsCallLines(messages, earlier.current)}
+      live={phase === "listening" ? heard : ""}
+      hint={phase === "listening" && !heard ? prompt : ""}
       level={level}
       muted={muted}
       reading={speaker.isSpeaking()}

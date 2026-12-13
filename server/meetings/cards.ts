@@ -1,5 +1,6 @@
 // The two cards a meeting puts in its conversation: the live one (waiting, in the meeting, ended, with Leave) and the notes.
-import { END_REASON_TEXT, MEETING_PLATFORM_NAMES, type MeetingEndReason } from "../../shared/meetings.ts";
+import { END_REASON_TEXT, MEETING_PLATFORM_NAMES, meetingDisplayName, type MeetingEndReason } from "../../shared/meetings.ts";
+import type { MeetingStage } from "../../shared/wire.ts";
 import type { WidgetText } from "../../shared/widget-text.ts";
 import type { ServerLineKey } from "../server-lines.ts";
 import { WIDGET_LIMITS, type WidgetRoot } from "../../shared/widget.ts";
@@ -58,6 +59,14 @@ export function liveCard(record: MeetingRecord, minutes: number): WidgetRoot {
     children.push({ type: "Row", gap: 2, wrap: true, children: [{ type: "Button", label: "Leave meeting", style: "secondary", onClickAction: { type: LEAVE_ACTION, payload: { meetingId: record.id } }, i18n: { label: words("server.meetings.card.leave") } }] });
   }
   return root(record.note ?? where, record.note ? where : "Meeting notes", children, record.note ? {} : { caption: words("server.meetings.card.title") });
+}
+
+export function meetingStage(record: MeetingRecord): MeetingStage {
+  return {
+    meetingId: record.id, platform: record.platform, phase: record.phase, shownAs: meetingDisplayName(record.botName),
+    people: record.attendees.slice(0, 12).map((name) => clip(name.replace(/\s+/g, " ").trim(), 60)).filter(Boolean), others: record.others,
+    ...(record.joinedAt ? { joinedAt: record.joinedAt } : {}), ...(record.endedAt ? { endedAt: record.endedAt } : {}),
+  };
 }
 
 export interface MeetingNotes {
