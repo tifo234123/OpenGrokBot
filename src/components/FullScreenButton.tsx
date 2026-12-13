@@ -3,14 +3,23 @@ import { Hand, Loader2, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
+import { useAdvancedMode } from "@/lib/interface-mode";
+import type { BotAvatarProps } from "./Avatar";
+import { ComputerScreen } from "./computer-view/ComputerScreen";
+import { WatchedDesktop } from "./computer-view/WatchedDesktop";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
+import { Layer } from "./Layer";
+
+type WatchedBot = BotAvatarProps["bot"] & { id: string; busy?: boolean };
 
 /**
  * Full screen under the bot's screen. Without control it only watches: the bot keeps working and the picture fills
  * the window, with Take control as its own button. With control held it goes on into the live desktop, as before.
  */
-export function FullScreenButton({ held, frame, name, disabled, takeDisabled, error, onTakeControl }: {
+export function FullScreenButton({ held, frame, name, bot, disabled, takeDisabled, error, onTakeControl }: {
   held: boolean;
+  /** Heads the full-screen page in Simple mode with its mascot and whether it is working. */
+  bot?: WatchedBot;
   /** The latest watched frame of the bot's screen. */
   frame: string | null;
   name: string;
@@ -44,7 +53,7 @@ export function FullScreenButton({ held, frame, name, disabled, takeDisabled, er
       </button>
       {watching && !held && (
         <WatchFullScreen
-          frame={frame} name={name} takeDisabled={takeDisabled} error={error}
+          frame={frame} name={name} bot={bot} takeDisabled={takeDisabled} error={error}
           onClose={stopWatching} onTakeControl={() => onTakeControl(true)}
         />
       )}
@@ -53,9 +62,10 @@ export function FullScreenButton({ held, frame, name, disabled, takeDisabled, er
 }
 
 /** The watch-only view: Tab stays inside it, and focus goes back to Full screen when it closes. */
-function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeControl }: {
+function WatchFullScreen({ frame, name, bot, takeDisabled, error, onClose, onTakeControl }: {
   frame: string | null;
   name: string;
+  bot?: WatchedBot;
   takeDisabled: boolean;
   error: string | null;
   onClose: () => void;
@@ -66,6 +76,7 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
   const { dragProps, noDragStyle } = useCaptionChrome();
   const macInset = useDesktopCapabilities().capabilities.windowChrome === "mac-inset";
   const takeRef = useRef<HTMLButtonElement>(null);
+  const advanced = useAdvancedMode();
   const [tried, setTried] = useState(false);
   useModalDialog(dialogRef, onClose);
   // After the dialog has noted Full screen as the place to return to, so autoFocus can't take that place.
@@ -91,6 +102,27 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
 
   const iconButton = "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50";
   const label = t("computer.screenOf", { name });
+  if (!advanced) {
+    return (
+      <Layer modal>
+        <div ref={dialogRef} tabIndex={-1} data-watch-full-screen role="dialog" aria-modal="true" aria-label={label} className="computer-screen">
+          <ComputerScreen
+            bot={bot}
+            name={name}
+            status={t(bot?.busy ? "computerView.status.working" : "computerView.status.idle")}
+            backLabel={t("desktopViewer.exitFullscreen")}
+            onBack={onClose}
+            backRef={exitRef}
+            stage={<WatchedDesktop src={frame} alt={label} botId={bot?.id} />}
+            onTakeControl={() => { setTried(true); onTakeControl(); }}
+            takeRef={takeRef}
+            takeDisabled={takeDisabled}
+            error={tried ? error : null}
+          />
+        </div>
+      </Layer>
+    );
+  }
   return (
     <div ref={dialogRef} tabIndex={-1} data-watch-full-screen role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-[65] flex flex-col bg-app outline-none">
       <header {...dragProps} className={cn("flex shrink-0 flex-wrap items-center gap-2 border-b border-hairline/40 bg-panel px-3 py-2", macInset && "pl-[86px]")}>

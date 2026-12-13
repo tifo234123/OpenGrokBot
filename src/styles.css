@@ -13,6 +13,7 @@
 @import "./agent-cursor.css";
 @import "./styles/turn-status.css";
 @import "./styles/call.css";
+@import "./styles/computer-view.css";
 
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover

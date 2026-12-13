@@ -11,6 +11,9 @@ const fixture = vi.hoisted(() => ({
   attempts: [] as Array<{ target: string; events: Events; client: { focus: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> } }>,
   refuse: false,
   typed: [] as string[],
+  pasted: [] as string[],
+  help: null as null | { messageId: string },
+  answered: 0,
 }));
 vi.mock("@/lib/desktop-connection", () => ({
   connectDesktop: async (_screen: HTMLElement, target: string, options: { events: Events }) => {
@@ -20,6 +23,12 @@ vi.mock("@/lib/desktop-connection", () => ({
     return client;
   },
   typeOnDesktop: (_client: unknown, text: string) => fixture.typed.push(text),
+  pasteTextOnDesktop: (_client: unknown, text: string) => fixture.pasted.push(text),
+}));
+vi.mock("./viewer-pill-host", () => ({
+  DesktopViewerPill: () => null,
+  useWaitingHelp: () => fixture.help,
+  useDone: (_help: unknown, collapse: () => void) => ({ busy: false, done: () => { fixture.answered += 1; collapse(); } }),
 }));
 vi.mock("./DesktopCapabilities", async (importOriginal) => ({
   ...await importOriginal<typeof import("./DesktopCapabilities")>(),
@@ -28,6 +37,7 @@ vi.mock("./DesktopCapabilities", async (importOriginal) => ({
 }));
 
 const { LiveDesktop } = await import("./LiveDesktop");
+const { setAdvancedMode } = await import("@/lib/interface-mode");
 const css = readFileSync("src/styles.css", "utf8");
 const noDragSelector = /\/\* Window drag regions\.[\s\S]*?\*\/\s*([^{]+)\{\s*-webkit-app-region: no-drag;/.exec(css)![1].trim();
 let root: Root;
@@ -44,6 +54,10 @@ beforeEach(async () => {
   fixture.attempts = [];
   fixture.refuse = false;
   fixture.typed = [];
+  fixture.pasted = [];
+  fixture.help = null;
+  fixture.answered = 0;
+  setAdvancedMode(true);
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -138,5 +152,61 @@ describe("the live desktop", () => {
     expect(desktop().matches(noDragSelector)).toBe(true);
     draw({ expanded: false });
     expect(desktop().matches(noDragSelector)).toBe(false);
+  });
+});
+
+describe("the live desktop full screen in Simple mode", () => {
+  const find = (selector: string) => document.querySelector<HTMLElement>(selector);
+  const openSimple = async () => {
+    setAdvancedMode(false);
+    draw({ expanded: true });
+    await settle();
+  };
+
+  it("boots on a black page with Starting the desktop, then shows the desktop with no starting line left", async () => {
+    await openSimple();
+    expect(find("[data-live-desktop]")!.classList.contains("computer-screen")).toBe(true);
+    expect(find("[data-computer-starting]")?.textContent).toBe("Starting the desktop…");
+    flushSync(() => fixture.attempts[0]!.events.connected());
+    expect(find("[data-computer-starting]")).toBeNull();
+    expect(fixture.attempts, "moving to the page must not reconnect").toHaveLength(1);
+  });
+
+  it("offers Trackpad mode in the actions menu, ticks it when on and only then offers Recentre pointer", async () => {
+    await openSimple();
+    flushSync(() => fixture.attempts[0]!.events.connected());
+    flushSync(() => find("[data-computer-actions]")!.click());
+    expect(find("[data-computer-trackpad-toggle]")!.getAttribute("aria-checked")).toBe("false");
+    expect(find("[data-computer-recentre]")).toBeNull();
+    flushSync(() => find("[data-computer-trackpad-toggle]")!.click());
+    flushSync(() => find("[data-computer-actions]")!.click());
+    expect(find("[data-computer-trackpad-toggle]")!.getAttribute("aria-checked")).toBe("true");
+    expect(find("[data-computer-recentre]")).not.toBeNull();
+  });
+
+  it("reads this device's clipboard only when Paste is clicked", async () => {
+    const readText = vi.fn(async () => "from this device");
+    Object.defineProperty(navigator, "clipboard", { value: { readText, writeText: vi.fn(async () => undefined) }, configurable: true });
+    await openSimple();
+    flushSync(() => fixture.attempts[0]!.events.connected());
+    flushSync(() => find("[data-computer-clipboard]")!.click());
+    flushSync(() => find("[data-computer-actions]")!.click());
+    expect(readText, "opening menus never reads the clipboard").not.toHaveBeenCalled();
+    flushSync(() => [...document.querySelectorAll<HTMLElement>("[data-computer-clipboard-menu] button")].find((one) => one.textContent === "Paste from this device")!.click());
+    await settle();
+    expect(readText).toHaveBeenCalledTimes(1);
+    expect(fixture.pasted).toEqual(["from this device"]);
+  });
+
+  it("I'm done hands control back, or answers the bot when it is waiting", async () => {
+    await openSimple();
+    flushSync(() => find("[data-computer-done]")!.click());
+    expect(props.onHandBack).toHaveBeenCalledTimes(1);
+    fixture.help = { messageId: "m1" };
+    draw();
+    expect(find("[data-computer-status]")!.textContent).toBe("Waiting for you");
+    flushSync(() => find("[data-computer-done]")!.click());
+    expect(fixture.answered).toBe(1);
+    expect(props.onExpandedChange).toHaveBeenCalledWith(false);
   });
 });

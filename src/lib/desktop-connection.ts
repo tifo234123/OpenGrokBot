@@ -129,6 +129,11 @@ function pasteOnDesktop(client: RFB, text: string, held: string | null): void {
   if (ctrl !== held) client.sendKey(XK_CONTROL_L, ctrl, false);
 }
 
+/** Puts `text` on the desktop's clipboard and presses Ctrl+V there, as the local paste shortcut does. */
+export function pasteTextOnDesktop(client: RFB, text: string): void {
+  pasteOnDesktop(client, text, null);
+}
+
 /** Explicit text entry works with phone keyboards without reading the clipboard; non-Latin text uses Unicode keysyms. */
 export function typeOnDesktop(client: RFB, text: string): void {
   for (const char of text) {

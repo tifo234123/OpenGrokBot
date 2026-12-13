@@ -1,0 +1,166 @@
+/* The bot's computer, full screen in Simple mode. The page stays black in every skin so the desktop reads as a screen,
+   and its glass is tinted white over that black rather than taken from the skin. */
+.computer-screen {
+  --computer-black: #000;
+  --computer-text: #fff;
+  --computer-text-secondary: rgb(255 255 255 / 0.6);
+  --computer-text-tertiary: rgb(255 255 255 / 0.42);
+  --computer-glass: rgb(255 255 255 / 0.1);
+  --computer-glass-hover: rgb(255 255 255 / 0.16);
+  --computer-glass-edge: rgb(255 255 255 / 0.09);
+  --computer-pointer-blue: #3964cc;
+  --computer-halo-blue: rgb(57 100 204 / 0.38);
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  background: var(--computer-black);
+  color: var(--computer-text);
+  outline: none;
+}
+
+.computer-glass {
+  background: var(--computer-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--computer-glass-edge);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  color: var(--computer-text);
+  transition: background-color 120ms ease-out, opacity 120ms ease-out;
+}
+.computer-glass:is(button):hover:not(:disabled) { background: var(--computer-glass-hover); }
+.computer-glass:is(button):disabled { opacity: 0.5; }
+.computer-glass:is(button):focus-visible { outline: 2px solid var(--computer-text); outline-offset: 2px; }
+
+.computer-round-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+}
+.computer-round-button[data-size="small"] { width: 38px; height: 38px; }
+
+.computer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.computer-stage {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--computer-black);
+}
+
+.computer-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 2;
+  display: flex;
+  min-width: 260px;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 24px;
+  background: rgb(38 38 40 / 0.78);
+}
+.computer-menu-row {
+  display: flex;
+  min-height: 44px;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 16px;
+  text-align: start;
+  color: var(--computer-text);
+}
+.computer-menu-row:hover,
+.computer-menu-row:focus-visible { background: var(--computer-glass); outline: none; }
+.computer-menu-separator { height: 1px; margin: 4px 14px; background: var(--computer-glass-edge); }
+
+.computer-help {
+  display: flex;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100% - 96px);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px;
+  background: rgb(28 28 30 / 0.94);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--computer-glass-edge);
+  outline: none;
+}
+.computer-screen .computer-help:focus-visible { outline: none; box-shadow: none; }
+.computer-help-group {
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.06);
+}
+.computer-help-row + .computer-help-row .computer-help-text { border-top: 1px solid rgb(255 255 255 / 0.08); }
+
+.computer-action-dot {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.computer-action-dot::after,
+.computer-action-dot-halo {
+  position: absolute;
+  border-radius: 9999px;
+  content: "";
+}
+.computer-action-dot::after {
+  left: calc(-2.3px * var(--computer-dot-scale, 1));
+  top: calc(-2.3px * var(--computer-dot-scale, 1));
+  width: calc(4.6px * var(--computer-dot-scale, 1));
+  height: calc(4.6px * var(--computer-dot-scale, 1));
+  background: var(--computer-pointer-blue);
+}
+.computer-action-dot-halo {
+  left: calc(-5.5px * var(--computer-dot-scale, 1));
+  top: calc(-5.5px * var(--computer-dot-scale, 1));
+  width: calc(11px * var(--computer-dot-scale, 1));
+  height: calc(11px * var(--computer-dot-scale, 1));
+  background: var(--computer-halo-blue);
+  opacity: 0;
+  animation: computer-action-halo 3.5s ease-out infinite;
+}
+@keyframes computer-action-halo {
+  0% { opacity: 1; transform: scale(0.55); }
+  14% { opacity: 0; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.computer-trackpad-arrow {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .computer-glass { transition: none; }
+  .computer-action-dot-halo { animation: none; opacity: 0.6; transform: scale(0.8); }
+}
+:root[data-reduced-motion="true"] .computer-glass { transition: none; }
+:root[data-reduced-motion="true"] .computer-action-dot-halo { animation: none; opacity: 0.6; transform: scale(0.8); }

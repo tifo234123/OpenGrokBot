@@ -371,7 +371,11 @@ Motion explains a change. It never decorates.
   50ms, and not at all with reduced motion. The stylesheet does this; don't
   add your own press scale.
 - **No loops** except a live status that is really live (a bot working).
-  Never animate something just to draw the eye.
+  Never animate something just to draw the eye. One exception: on the bot's
+  full-screen computer, the dot where the bot last acted keeps a halo that
+  grows and fades over 500ms every 3.5s, so a tiny mark on a busy desktop
+  stays findable. It never travels between points, and holds still with
+  reduced motion.
 - **Mascots hold still at rest.** A mascot moves while its bot is doing
   something, for a beat that explains a change, and under the pointer (its
   eyes follow, it blinks). Every change blends in over about 300ms, and it
