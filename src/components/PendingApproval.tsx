@@ -7,6 +7,7 @@ import { t, tFromServer } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { SkillRequestPreview } from "@/components/SkillRequestPreview";
 import { SkillBatchPreview } from "@/components/SkillBatchPreview";
+import { SensitiveFindings } from "@/components/SensitiveFindings";
 import { titledCard, titledCardAction, toolLabel } from "./ApprovalCard";
 import { ASK_DARK_PRIMARY, ASK_QUIET_ANSWER, ASK_QUIET_BUTTON, ASK_SECONDARY_BUTTON, AskDetail, AskHeader, AskKickerRow, askPrimary, type Asker } from "./AskCard";
 import { approvalDetailText, outboundSummary } from "@/lib/approval-summary";
@@ -183,6 +184,7 @@ export const PendingApprovalPanel = memo(function PendingApprovalPanel({
   const skill = pending.message.card?.skillRequest;
   const batch = pending.message.card?.skillBatch;
   const placeCard = Boolean(pending.message.card?.computerAsk);
+  const sensitive = pending.message.card?.sensitiveCheck;
   return (
     <div
       role="region"
@@ -226,9 +228,10 @@ export const PendingApprovalPanel = memo(function PendingApprovalPanel({
         )}
       </div>
       {summary && <p dir="auto" className={cn("break-words text-[15px] leading-[22px] text-ink", placeCard ? "mt-2 font-semibold" : "mt-1.5 font-medium")}>{summary}</p>}
+      {sensitive && <SensitiveFindings check={sensitive} />}
       {inline && <AskDetail text={inline} mono label={t("approval.aria.reviewDetails")} />}
       {note && <p dir="auto" data-computer-ask-reason className="mt-1 break-words text-[13px] leading-[18px] text-ink-secondary">{note}</p>}
-      {heldNote && (outbound ? (
+      {heldNote && !sensitive && (outbound ? (
         <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-[18px] text-warning">
           <Send size={13} aria-hidden="true" className="shrink-0" />
           <span title={heldNote}>{t("approval.compact.maySend")}</span>
@@ -287,7 +290,7 @@ export function PendingApprovalActions({
     const sha256 = reviewedSkillSha256(item);
     return sha256 ? [[item.stagedId, sha256]] : [];
   })) : undefined;
-  const decide = (behavior: "allow" | "deny", always = false, rememberCommand = false) =>
+  const decide = (behavior: "allow" | "deny", always = false, rememberCommand = false, withoutFlagged = false) =>
     dispatch({
       type: "decideRequest",
       threadId,
@@ -302,6 +305,7 @@ export function PendingApprovalActions({
       alwaysAllow: always && bot && pending.allowKey ? { botId: bot.id, key: pending.allowKey } : undefined,
       always: always && !pending.allowKey && pending.allowSession ? true : undefined,
       rememberCommand: rememberCommand || undefined,
+      withoutFlagged: withoutFlagged || undefined,
     });
 
   const allow = askPrimary(bot?.color);
@@ -325,7 +329,8 @@ export function PendingApprovalActions({
       </>
     );
   }
-  const always = durableRequest ? null
+  const sensitive = pending.message.card?.sensitiveCheck;
+  const always = durableRequest || sensitive ? null
     : bot && pending.allowKey
       ? { label: t("approval.action.alwaysAllow"), name: t("approval.action.alwaysAllow"), hint: t("approval.action.stopAsking", { name: bot.name, key: pending.allowKey }), run: () => decide("allow", true) }
       : canRememberCommand && pending.commandAllowlist
@@ -339,7 +344,19 @@ export function PendingApprovalActions({
       {t("approval.action.cancelTurn")}
     </button>,
   ] : [];
-  const primary = showPrimary ? [
+  const primary = showPrimary && sensitive ? [
+    <button key="deny" {...marked("deny")} type="button" onClick={() => decide("deny")} className={sensitive.removable ? ASK_QUIET_ANSWER : ASK_SECONDARY_BUTTON}>
+      {t("approval.action.cancel")}
+    </button>,
+    <button key="allow" {...marked("allow")} type="button" onClick={() => decide("allow")} className={sensitive.removable ? ASK_SECONDARY_BUTTON : allow.className} style={sensitive.removable ? undefined : allow.style}>
+      {t("approval.action.sendAnyway")}
+    </button>,
+    sensitive.removable && (
+      <button key="without" {...marked("without")} type="button" onClick={() => decide("allow", false, false, true)} className={allow.className} style={allow.style}>
+        {t("approval.action.sendWithout")}
+      </button>
+    ),
+  ].filter(Boolean) : showPrimary ? [
     always && (
       <button
         key="always"

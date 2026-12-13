@@ -1,6 +1,7 @@
 import type { OutboundPolicy } from "../shared/outbound.ts";
 import { effectiveOutboundPolicy } from "../shared/outbound.ts";
 import type { Notification } from "../shared/notification.ts";
+import type { SensitiveCheck } from "../shared/sensitive-check.ts";
 import { HELD_NOTE } from "./auto-approve.ts";
 import { appendDecision } from "./decision-log.ts";
 import { buildNotification } from "./notify.ts";
@@ -9,6 +10,7 @@ import { outboundCard, type CardCall } from "./outbound-requests.ts";
 import type { BotRecord, GroupRecord, Store } from "./store.ts";
 import { turnWaitedOnPerson } from "./waiting-on-person.ts";
 import { isScriptThread, SCRIPT_CANNOT_ASK } from "./routine-script-thread.ts";
+import { cancelledText } from "./sensitive-send/words.ts";
 
 /** How long a "Send on your behalf?" card waits on the person before it times out. */
 export const OUTBOUND_HOLD_MS = 9 * 60_000;
@@ -27,7 +29,8 @@ export interface OutboundHoldDeps {
   notify: (notification: Notification | null) => void;
 }
 
-export type OutboundHoldAnswer = { ok: true; approved: boolean } | { ok: false; text: string };
+/** `without`: the person chose to send it without what the content check flagged. */
+export type OutboundHoldAnswer = { ok: true; approved: boolean; without?: true } | { ok: false; text: string };
 
 /** The rule a send goes out under without the card, or null when it waits on the card. At Full access a bot with no
  * sending rule of its own sends without asking; a stored rule is kept exactly as set. */
@@ -38,8 +41,9 @@ export function sendsWithoutAsking(rule: OutboundPolicy | undefined, fullAccess:
 }
 
 export interface OutboundHold {
-  /** A send goes out without asking (Full access with no rule of its own, or "allow") or waits on the "Send on your behalf?" card. `fullAccess`: the turn runs at Full access. */
-  hold(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; active: () => boolean }): Promise<OutboundHoldAnswer>;
+  /** A send goes out without asking (Full access with no rule of its own, or "allow") or waits on the "Send on your behalf?" card. `fullAccess`: the turn runs at Full access.
+   * `check`: its content check, which makes the card wait on the person whatever the rule when it found or skipped anything. */
+  hold(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; active: () => boolean; check?: { check: SensitiveCheck; mustAsk: boolean } }): Promise<OutboundHoldAnswer>;
   /** At dispatch time, against the bot as it is now: a send that needs no card is recorded; otherwise the hold must have been approved. Throws the refusal text. */
   beforeDispatch(input: { bot: OutboundHoldBot; threadId: string; tool: string; opaque: boolean; fullAccess: boolean; approved: boolean }): void;
 }
@@ -50,11 +54,12 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
   const { holdMs } = deps;
 
   return {
-    async hold({ bot: currentSender, threadId, tool: outboundTool, calls: outboundCalls, opaque, fullAccess, active }) {
+    async hold({ bot: currentSender, threadId, tool: outboundTool, calls: outboundCalls, opaque, fullAccess, active, check }) {
       const refuseOutbound = (text: string): OutboundHoldAnswer => ({ ok: false, text });
-      if (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque)) {
+      const flagged = check?.mustAsk ? check.check : undefined;
+      if (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque) || flagged) {
         // No one reads a script run's thread: a card there would wait on nobody.
-        if (isScriptThread(threadId)) return refuseOutbound(SCRIPT_CANNOT_ASK);
+        if (isScriptThread(threadId)) return refuseOutbound(flagged ? cancelledText(flagged, "unattended") : SCRIPT_CANNOT_ASK);
         const { app, calls, summary } = outboundCard(outboundCalls);
         const owner = connectorThread(currentSender.id, threadId);
         const held = outboundRequests.open({ botId: currentSender.id, threadId, tool: outboundTool, timeoutMs: holdMs });
@@ -68,9 +73,10 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
             options: ["Allow", "Deny"],
             requestId: held.requestId,
             tool: outboundTool,
-            held: HELD_NOTE["approval.held.outbound"],
-            heldCode: "approval.held.outbound",
+            held: HELD_NOTE[flagged ? "approval.held.sensitive" : "approval.held.outbound"],
+            heldCode: flagged ? "approval.held.sensitive" : "approval.held.outbound",
             outboundRequest: { tool: outboundTool, app, calls },
+            ...(flagged ? { sensitiveCheck: flagged } : {}),
           },
         });
         appendDecision(DATA_DIR, {
@@ -92,28 +98,29 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
             store.setTaskActivity(currentSender.id, threadId, "working");
           }
         }
-        if (answer !== "allow") {
+        if (answer !== "allow" && answer !== "allow-without") {
           if (answer === "timeout") {
             const stale = store.messagesFor(threadId).find((message) => message.id === card.id);
             if (stale?.card && !stale.card.answered) {
               store.patchMessage(threadId, stale.id, { card: { ...stale.card, answered: "unavailable", dismissed: true } });
             }
           }
-          return refuseOutbound(
-            answer === "timeout"
+          return refuseOutbound(flagged ? cancelledText(flagged, answer === "timeout" ? "timeout" : "cancelled")
+            : answer === "timeout"
               ? "OpenMausBot did not send this: nobody answered the approval in time. Ask the user before trying again."
               : "OpenMausBot did not send this: the user declined. Do not retry it; ask the user what they would like instead.",
           );
         }
-        return { ok: true, approved: true };
+        return { ok: true, approved: true, ...(answer === "allow-without" ? { without: true as const } : {}) };
       }
       return { ok: true, approved: false };
     },
     beforeDispatch({ bot: fresh, threadId, tool: outboundTool, opaque, fullAccess, approved }) {
       const rule = sendsWithoutAsking(fresh.outbound, fullAccess, opaque);
+      if (approved) return;
       if (rule) {
         appendDecision(DATA_DIR, { threadId, botId: fresh.id, botName: fresh.name, tool: outboundTool, decision: "auto-approved", source: "outbound", rule });
-      } else if (!approved) {
+      } else {
         throw new Error("The outbound policy changed. Ask for approval again before sending.");
       }
     },

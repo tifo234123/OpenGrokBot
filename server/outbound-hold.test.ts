@@ -214,3 +214,43 @@ describe("Full access with no sending rule of its own", () => {
     await expect(pending).resolves.toMatchObject({ ok: false });
   });
 });
+
+describe("a send the content check flagged", () => {
+  const flagged = {
+    findings: [{ kind: "financial" as const, spot: { file: "deck.pptx", slide: 3 }, excerpt: "Revenue $4.2M", removable: true }],
+    unchecked: [], capped: [], removable: true, removes: [{ file: "deck.pptx", slide: 3 }],
+  };
+  const check = { check: flagged, mustAsk: true };
+
+  it("waits on the card at Full access and under Send without asking, with the findings on it, and sends without them when asked", async () => {
+    for (const [rule, fullAccess] of [[undefined, true], [{ policy: "allow" as const }, false]] as const) {
+      const held = setup(bot(rule));
+      const pending = held.hold.hold({ ...held.input, fullAccess, check, active: () => true });
+      expect(held.appended).toHaveLength(1);
+      expect(held.appended[0].message.card).toMatchObject({ heldCode: "approval.held.sensitive", held: "Check what this sends before it goes.", sensitiveCheck: flagged });
+      held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[0].message.card!.requestId as string, behavior: "allow", without: true });
+      await expect(pending).resolves.toEqual({ ok: true, approved: true, without: true });
+      expect(() => held.hold.beforeDispatch({ ...held.input, fullAccess, approved: true })).not.toThrow();
+    }
+  });
+
+  it("sends at Full access with no card when the check found nothing", async () => {
+    const held = setup(bot(undefined));
+    await expect(held.hold.hold({ ...held.input, fullAccess: true, check: { check: { ...flagged, findings: [], removes: [], removable: false }, mustAsk: false }, active: () => true }))
+      .resolves.toEqual({ ok: true, approved: false });
+    expect(held.appended).toEqual([]);
+  });
+
+  it("tells the bot what was found and where when the person cancels, and refuses in a script run with the same findings", async () => {
+    const held = setup(bot(undefined));
+    const pending = held.hold.hold({ ...held.input, fullAccess: true, check, active: () => true });
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[0].message.card!.requestId as string, behavior: "deny" });
+    await expect(pending).resolves.toEqual({ ok: false, text: "OpenMausBot did not send this: the person cancelled it. Before sending, OpenMausBot's content check found: "
+      + "financial figures in slide 3 of deck.pptx (Revenue $4.2M). Tell the person what was found and where, and ask whether to send it without slide 3 of deck.pptx." });
+
+    const script = setup(bot(undefined));
+    await expect(script.hold.hold({ ...script.input, threadId: scriptThreadId("r1"), fullAccess: true, check, active: () => true }))
+      .resolves.toEqual({ ok: false, text: expect.stringMatching(/^OpenMausBot did not send this: a script run cannot ask the person.*slide 3 of deck\.pptx \(Revenue \$4\.2M\)/) });
+    expect(script.appended).toEqual([]);
+  });
+});
