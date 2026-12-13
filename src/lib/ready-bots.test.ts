@@ -172,3 +172,52 @@ describe("the checked-work pair", () => {
     expect(template.profile.modelSelection).toEqual({ instanceId: "claude", model: "opus" });
   });
 });
+
+describe("the business agents", () => {
+  const roles = { "sales-outbound": "sales", "talent-scout": "business", "growth-marketer": "business", "customer-support": "business", "expense-manager": "business", "invoice-collector": "business", "apartment-hunter": "personal" } as const;
+  const sends = ["sales-outbound", "talent-scout", "customer-support", "invoice-collector"];
+
+  it("sit in the business, sales and personal categories", () => {
+    for (const [id, category] of Object.entries(roles)) expect(readyBot(id), id).toMatchObject({ category });
+    expect(READY_BOTS.filter((bot) => bot.category === "business").map((bot) => bot.id)).toEqual(["talent-scout", "growth-marketer", "customer-support", "expense-manager", "invoice-collector"]);
+  });
+
+  it("send only what the person approves, and never move money", () => {
+    for (const id of sends) expect(readyBot(id)!.soul, id).toContain("Nothing goes out without the user's approval: show each email or message as a draft, and send only the ones they approve.");
+    expect(readyBot("apartment-hunter")!.soul).toContain("send only the ones the user approves");
+    expect(readyBot("growth-marketer")!.soul).toContain("Never launch a campaign, change ad spend, or publish anything yourself");
+    expect(readyBot("expense-manager")!.soul).toContain("Never pay, refund, approve or move money");
+    expect(readyBot("invoice-collector")!.soul).toContain("Never create, change, void or refund an invoice, charge a card, or add a late fee yourself");
+    expect(readyBot("customer-support")!.soul).toContain("never issue a refund yourself");
+    expect(readyBot("apartment-hunter")!.soul).toContain("Never pay a deposit, sign anything");
+  });
+
+  it("each bring one paused routine that drafts or reports, named in the person's language", () => {
+    expect(Object.keys(roles).map((id) => readyBot(id)!.routines!.map((routine) => [routine.name, routine.schedule]))).toEqual([
+      [["Weekly prospect list", { type: "daily", time: "09:00", weekdays: [1] }]],
+      [["Daily candidate sweep", { type: "daily", time: "09:00", weekdays: [1, 2, 3, 4, 5] }]],
+      [["Weekly growth review", { type: "daily", time: "15:00", weekdays: [5] }]],
+      [["Support queue check", { type: "daily", time: "09:00", weekdays: [1, 2, 3, 4, 5] }]],
+      [["Weekly expense roundup", { type: "daily", time: "16:00", weekdays: [5] }]],
+      [["Weekly invoice reminders", { type: "daily", time: "09:00", weekdays: [1] }]],
+      [["Daily listings check", { type: "daily", time: "08:00", weekdays: [0, 1, 2, 3, 4, 5, 6] }]],
+    ]);
+    for (const id of Object.keys(roles)) expect(readyBot(id)!.routines![0]!.prompt, id).not.toMatch(/(send|pay|publish)/i);
+    try {
+      setLocale("pt-br");
+      expect(readyBotTemplate(defaults(), readyBot("invoice-collector")!).routines.map((routine) => routine.name)).toEqual(["Mine", "Lembretes semanais de faturas"]);
+      expect(readyBotTemplate(defaults(), readyBot("plant-care")!).routines.map((routine) => routine.name)).toEqual(["Mine", "Weekly plant check"]);
+    } finally {
+      setLocale("en");
+    }
+  });
+
+  it("point their memory index at the notes they bring", () => {
+    for (const id of Object.keys(roles)) {
+      const { notes } = readyBot(id)!;
+      const own = Object.keys(notes!).find((path) => path.startsWith("memory/"))!;
+      expect(notes!["MEMORY.md"], id).toContain(own);
+      expect(readyBot(id)!.soul, id).toContain(own);
+    }
+  });
+});
