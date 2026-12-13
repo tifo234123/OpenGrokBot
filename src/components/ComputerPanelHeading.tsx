@@ -1,7 +1,10 @@
-import { ChevronLeft, ChevronRight, ChevronsRight, Clock, Plus, Settings } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, ChevronsRight, Clock, Plus, Settings } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ComputerPanelView } from "@/lib/computer-panel-view";
 import { t } from "@/lib/i18n";
+import { routineRunLabel, routineRunTone } from "@/lib/routine-display";
+import type { Routine, RoutineRun } from "@/lib/routines";
+import { scheduleLabel } from "@/lib/schedule-label";
 import { roundButtonCls } from "./bot-panel/rows";
 import { PANEL_TABS } from "./computer-panel-tabs";
 
@@ -45,15 +48,13 @@ export function SimplePanelHeading({ botName, view, onChoose, settingsOpen, onSe
   );
 }
 
-export interface PanelRoutine { id: string; name: string; when: string; enabled: boolean }
-
 /** Simple's routines under the bot's screen: one row each, its clock, name and when it runs, and + for a new one. */
-export function SimplePanelRoutines({ routines, onOpen, onAdd }: { routines: PanelRoutine[]; onOpen: () => void; onAdd: () => void }) {
+export function SimplePanelRoutines({ routines, onOpen }: { routines: ReadonlyArray<Pick<Routine, "id" | "name" | "schedule" | "enabled">>; onOpen: () => void }) {
   return (
     <section data-computer-panel-routines="" className="mt-6">
       <div className="flex items-center justify-between px-1">
         <h3 className="text-[15px] font-medium text-ink">{t("computer.tab.routines")}</h3>
-        <button type="button" onClick={onAdd} aria-label={t("routines.newRoutine")} title={t("routines.newRoutine")} className={PANEL_ICON}>
+        <button type="button" onClick={onOpen} aria-label={t("routines.newRoutine")} title={t("routines.newRoutine")} className={PANEL_ICON}>
           <Plus size={18} aria-hidden="true" />
         </button>
       </div>
@@ -64,7 +65,7 @@ export function SimplePanelRoutines({ routines, onOpen, onAdd }: { routines: Pan
             <Clock size={17} aria-hidden="true" className={cn("mt-0.5 shrink-0", routine.enabled ? "text-success" : "text-ink-tertiary")} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] leading-5 text-ink">{routine.name}</span>
-              <span className="block truncate text-[13px] leading-5 text-ink-secondary">{routine.when}</span>
+              <span className="block truncate text-[13px] leading-5 text-ink-secondary">{scheduleLabel(routine.schedule)}</span>
             </span>
           </button>
         ))}
@@ -89,5 +90,19 @@ export function SimplePanelLinks({ views, onChoose }: { views: ComputerPanelView
         );
       })}
     </div>
+  );
+}
+
+/** Advanced's way into the routines: how many there are, and the one running now. */
+export function PanelRoutinesCard({ count, run, onOpen }: { count: number; run: RoutineRun | undefined; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} className="mt-4 flex w-full items-start gap-3 rounded-xl bg-card p-4 text-left hover:bg-raised">
+      <CalendarClock size={17} className="mt-0.5 shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-medium text-ink">{t("computer.tab.routines")} <span className="ml-1 text-[11px] text-ink-secondary">{count}</span></span>
+        <span className={cn("mt-1 block truncate text-[12px]", run ? routineRunTone(run) : "text-ink-secondary")}>{run ? `${run.routineName} · ${routineRunLabel(run)}` : t("computer.routines.openTitle")}</span>
+      </span>
+      <ChevronRight size={14} className="shrink-0 text-ink-secondary rtl:-scale-x-100" aria-hidden="true" />
+    </button>
   );
 }
