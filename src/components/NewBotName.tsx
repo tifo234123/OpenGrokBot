@@ -109,7 +109,9 @@ export function NewBotNameHost() {
         }}>
         <h2 id="new-bot-name-title" className="truncate text-[17px] font-semibold">{department ? t("newBot.inDepartment", { department }) : t("addAgent.title")}</h2>
         <div data-add-agent-preview={body} className="flex justify-center pb-1 pt-4">
-          <MausAvatar bodyId={body} color={color} bodyColor={tint} size={88} animated={false} trackPointer={false} label={name.trim() || undefined} />
+          <span key={body} data-mascot-idle="" className="mascot-pop flex">
+            <MausAvatar bodyId={body} color={color} bodyColor={tint} size={88} animated={false} trackPointer={false} label={name.trim() || undefined} />
+          </span>
         </div>
         <label className={LABEL}>{t("botSettings.simple.name")}
           <input ref={input} value={name} required={!askCreator} maxLength={BOT_PROFILE_LIMITS.name} onChange={(event) => setName(event.target.value)}

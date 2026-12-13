@@ -314,7 +314,7 @@ export const Transcript = memo(function Transcript({
             )}
             {divider}
             {m.from && m.kind === "text" && botTextShowsSpeaker(items, i) ? (
-              <TextSpeakerLabel threadId={group.threadId} message={m} bot={memberOf(m.from.botId)} members={members} transcript={transcript} teammates={teammatePeers} locale={locale} />
+              <div data-sender-arriving={m.id === emergingId || undefined}><TextSpeakerLabel threadId={group.threadId} message={m} bot={memberOf(m.from.botId)} members={members} transcript={transcript} teammates={teammatePeers} locale={locale} /></div>
             ) : m.from && !user && m.kind !== "text" && newCluster && !(m.kind === "activity" && m.comm) && !laterTextOwns(items, i, m.from.botId, m.at) && (
               <ClusterLabel bot={memberOf(m.from.botId)} name={m.from.name} color={m.from.color} locale={locale} />
             )}

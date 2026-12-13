@@ -5,7 +5,7 @@ import { ACTION_ICON, messageActionClass } from "@/components/MessageActions";
 import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { useCanWriteIn, useReactor } from "@/lib/cloud-guest";
 import { cn } from "@/lib/cn";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { api, type Bot, type Message } from "@/state/store";
 import { useStoreRef } from "@/state/store-ref";
@@ -20,6 +20,21 @@ const LABEL: Record<Reaction, LocaleKey> = {
 };
 
 const labelOf = (emoji: string) => (Object.hasOwn(LABEL, emoji) ? t(LABEL[emoji as Reaction]) : emoji);
+
+const NAMED = 4;
+
+export function whoReacted(people: readonly string[], reaction: string): string {
+  if (people.length > NAMED + 1) return t("chat.reaction.whoMore", { people: people.slice(0, NAMED).join(", "), count: people.length - NAMED, reaction });
+  const listed = new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(people);
+  return t(people.length === 1 ? "chat.reaction.whoOne" : "chat.reaction.whoMany", { people: listed, reaction });
+}
+
+/** A count that ticks up from below when it changes after the chip first drew, not when a transcript loads. */
+function Count({ n }: { n: number }) {
+  const [first] = useState(n);
+  if (n < 2) return null;
+  return <span key={n} aria-hidden="true" className={cn("text-[12px] tabular-nums text-ink-secondary", n !== first && "reaction-count-tick")}>{n}</span>;
+}
 
 type Entry = NonNullable<Message["reactions"]>[number];
 const sameEntry = (a: Entry | null | undefined, b: Entry | null | undefined) => a?.emoji === b?.emoji && a?.at === b?.at;
@@ -183,28 +198,29 @@ function Chips({ threadId, message, bots = [], align = "start", canReact = true 
       return { emoji, people: chose.map(nameOf), fresh: chose.some((reaction) => (reaction.at ?? 0) > justNow) };
     });
   return (
-    <div role="group" aria-label={t("chat.reactions")} className={cn("mt-1 flex flex-wrap gap-1", align === "end" ? "justify-end" : "justify-start")}>
+    <div role="group" aria-label={t("chat.reactions")} data-reaction-align={align} className={cn("mt-1 flex flex-wrap gap-1", align === "end" ? "justify-end" : "justify-start")}>
       {shown.map(({ emoji, people, fresh }) => {
         const label = t("chat.reaction.chip", { reaction: labelOf(emoji), people: people.join(", ") });
         const chip = cn(
           "flex items-center gap-1 rounded-full border px-2 py-0.5 text-[13px] leading-5",
-          fresh && "animate-menu-in",
+          fresh && "reaction-pop",
           mine === emoji ? "border-accent/50 bg-accent/15" : "border-hairline/40 bg-panel",
         );
         const face = (
           <>
             <span aria-hidden="true">{emoji}</span>
-            {people.length > 1 && <span aria-hidden="true" className="text-[12px] tabular-nums text-ink-secondary">{people.length}</span>}
+            <Count n={people.length} />
           </>
         );
+        const who = whoReacted(people, emoji);
         return canReact && Object.hasOwn(LABEL, emoji) ? (
-          <button key={emoji} type="button" aria-pressed={mine === emoji} aria-label={label} title={people.join(", ")}
+          <button key={emoji} type="button" aria-pressed={mine === emoji} aria-label={label} data-reaction-chip="" data-reaction-who={who}
             onClick={() => react(emoji as Reaction)}
             className={cn(chip, "hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus")}>
             {face}
           </button>
         ) : (
-          <span key={emoji} role="img" aria-label={label} title={people.join(", ")} className={chip}>{face}</span>
+          <span key={emoji} role="img" aria-label={label} data-reaction-chip="" data-reaction-who={who} className={chip}>{face}</span>
         );
       })}
     </div>

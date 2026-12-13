@@ -20,7 +20,7 @@ export function useUndoToast(): [toast: Toast | null, show: (toast: Toast | null
 export function UndoToast({ toast, onDone }: { toast: Toast | null; onDone: () => void }) {
   if (!toast) return null;
   return createPortal(
-    <div role="status" className="fixed bottom-4 start-[calc(var(--rail-beside,0px)_+_1rem)] z-[60] flex max-w-[340px] items-center gap-3 rounded-xl border border-hairline/50 bg-card px-3.5 py-2.5 text-[13px] text-ink shadow-xl animate-fade-in motion-reduce:animate-none">
+    <div role="status" className="fixed bottom-4 start-[calc(var(--rail-beside,0px)_+_1rem)] z-[60] flex max-w-[340px] items-center gap-3 rounded-xl border border-hairline/50 bg-card px-3.5 py-2.5 text-[13px] text-ink shadow-xl toast-in-bottom">
       <span className="min-w-0 line-clamp-2">{toast.text}</span>
       <button type="button" onClick={() => { toast.undo(); onDone(); }} className="shrink-0 rounded-md px-1.5 py-0.5 font-medium text-accent-text hover:bg-ink/[0.06]">{t("common.undo")}</button>
     </div>,

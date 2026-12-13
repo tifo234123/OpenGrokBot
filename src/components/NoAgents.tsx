@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -32,7 +33,9 @@ export function NoAgents() {
     <div data-no-agents className="flex flex-col items-center gap-3 px-6 text-center">
       <div aria-hidden="true" className="flex items-end gap-2 pb-1">
         {FACES.map(([body, color], index) => (
-          <MausAvatar key={body} bodyId={body} color={color} bodyColor={MAUS_COLORS[color]} size={index === 1 ? 56 : 44} animated={false} trackPointer={false} />
+          <span key={body} data-mascot-idle="" className="mascot-pop flex" style={{ "--mascot-delay": `${index * 90}ms` } as CSSProperties}>
+            <MausAvatar bodyId={body} color={color} bodyColor={MAUS_COLORS[color]} size={index === 1 ? 56 : 44} animated={false} trackPointer={false} />
+          </span>
         ))}
       </div>
       <h1 className="text-[17px] font-semibold text-ink">{t("addAgent.empty.title")}</h1>

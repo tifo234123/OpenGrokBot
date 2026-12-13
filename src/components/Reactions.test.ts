@@ -196,9 +196,9 @@ describe("reaction chips under a message", () => {
   it("shows each reaction once, in the offered order, with how many and who chose it", async () => {
     await render(createElement(ReactionChips, { threadId: "t1", message: reacted }));
     expect(host.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Reactions");
-    expect(chips().map((chip) => [chip.tagName, chip.textContent, chip.getAttribute("aria-label"), chip.getAttribute("aria-pressed"), chip.getAttribute("title")])).toEqual([
-      ["BUTTON", "👍2", "Thumbs up: yes, go ahead: You, alice@example.test", "true", "You, alice@example.test"],
-      ["BUTTON", "❤️", "Heart: Bob", "false", "Bob"],
+    expect(chips().map((chip) => [chip.tagName, chip.textContent, chip.getAttribute("aria-label"), chip.getAttribute("aria-pressed"), chip.getAttribute("data-reaction-who")])).toEqual([
+      ["BUTTON", "👍2", "Thumbs up: yes, go ahead: You, alice@example.test", "true", "You and alice@example.test reacted with 👍"],
+      ["BUTTON", "❤️", "Heart: Bob", "false", "Bob reacted with ❤️"],
     ]);
   });
 
@@ -226,7 +226,23 @@ describe("reaction chips under a message", () => {
   it("pops in only a reaction made just now, not every reaction a transcript loads", async () => {
     const message: Message = { ...ASKED, reactions: [{ emoji: "👍", by: "p_bob", at: Date.now() }, { emoji: "❤️", by: "p_ada", at: 1 }, { emoji: "🎉", by: "p_cy" }] };
     await render(createElement(ReactionChips, { threadId: "t1", message }));
-    expect(chips().map((chip) => chip.classList.contains("animate-menu-in"))).toEqual([true, false, false]);
+    expect(chips().map((chip) => chip.classList.contains("reaction-pop"))).toEqual([true, false, false]);
+  });
+
+  it("names the first four who reacted and counts the rest", async () => {
+    const names = ["Ada", "Bob", "Cy", "Dee", "Eve", "Fay"];
+    const message: Message = { ...ASKED, reactions: names.map((name) => ({ emoji: "❤️", by: `p_${name}`, name })) };
+    await render(createElement(ReactionChips, { threadId: "t1", message }));
+    expect(chips()[0]!.getAttribute("data-reaction-who")).toBe("Ada, Bob, Cy, Dee and 2 others reacted with ❤️");
+  });
+
+  it("ticks the count when a reaction joins, not when the chip first draws", async () => {
+    const one: Message = { ...ASKED, reactions: [{ emoji: "👍", by: "p_bob", name: "Bob" }, { emoji: "👍", by: "p_ada", name: "Ada" }] };
+    await render(createElement(ReactionChips, { threadId: "t1", message: one }));
+    const count = () => chips()[0]!.querySelector("span:last-child")!;
+    expect([count().textContent, count().classList.contains("reaction-count-tick")]).toEqual(["2", false]);
+    await render(createElement(ReactionChips, { threadId: "t1", message: { ...one, reactions: [...one.reactions!, { emoji: "👍", by: "p_cy", name: "Cy" }] } }));
+    expect([count().textContent, count().classList.contains("reaction-count-tick")]).toEqual(["3", true]);
   });
 
   it("counts 👍 and 👎 side by side, and takes the viewer's own 👎 back with a tap", async () => {
