@@ -1,28 +1,72 @@
-/* A call's card over the composer and a meeting's stage in the chat, both drawn in the bot's own colour: the caller
+/* A call's bar under the chat's header and a meeting's stage in the chat, both drawn in the bot's own colour: the caller
    sets --call-tint to the bot's identity token. Without one (a room's call) they take the accent. */
-.call-card,
+.call-bar,
+.call-screen,
 .meeting-stage {
   --call-tint-fill: var(--call-tint, var(--color-accent));
 }
 
-.call-card {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--call-tint-fill) 30%, transparent);
+.call-bar {
+  animation: call-bar-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.call-bar[data-call-leaving] {
+  animation: call-bar-out 300ms ease-in both;
+  pointer-events: none;
+}
+@keyframes call-bar-in {
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes call-bar-out {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-16px) scale(0.96); }
+}
+
+.call-capsule {
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  background-color: color-mix(in srgb, var(--color-composer) 82%, transparent);
+  cursor: grab;
+}
+
+.call-grabber {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 0;
+  width: 3.5rem;
+  height: 0.875rem;
+  translate: -50% 0;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+.call-grabber::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0.75rem;
+  top: 0.3rem;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  transition: background-color 120ms ease-out;
+}
+.call-grabber:hover::before,
+.call-grabber:focus-visible::before {
+  background-color: color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+:dir(rtl) .call-grabber {
+  translate: 50% 0;
 }
 
 .call-wave {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   height: 20px;
-  color: var(--call-tint-fill);
-}
-.call-wave > span {
-  flex: none;
-  width: 3px;
-  height: 3px;
-  border-radius: 9999px;
-  background-color: currentColor;
-  transition: height 100ms ease-out;
+  color: var(--bot-accent, var(--call-tint-fill));
+  background-image: radial-gradient(circle, currentColor 1.25px, transparent 1.75px);
+  background-size: 8px 4px;
+  background-repeat: repeat-x;
+  background-position: 0 50%;
 }
 .call-wave[data-wave="quiet"] {
   opacity: 0.7;
@@ -30,17 +74,30 @@
 .call-wave[data-muted] {
   color: var(--color-ink-tertiary);
 }
-.call-wave[data-wave="level"] > span {
-  height: max(3px, calc(var(--call-wave-level) * var(--call-wave-weight) * 20px));
+.call-wave-stroke {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 0;
+  height: 3px;
+  translate: 0 -50%;
+  border-radius: 9999px;
+  background-color: currentColor;
+  transition: width 100ms ease-out;
 }
-.call-wave[data-wave="speaking"] > span {
-  height: max(3px, calc(var(--call-wave-weight) * 18px));
+.call-wave:not([data-wave="quiet"]) {
+  background-image: none;
+}
+.call-wave[data-wave="level"] > .call-wave-stroke {
+  width: max(12%, calc(var(--call-wave-level) * 100%));
+}
+.call-wave[data-wave="speaking"] > .call-wave-stroke {
+  width: 60%;
   animation: call-wave 760ms ease-in-out infinite alternate;
-  animation-delay: calc(var(--call-wave-index) * -110ms);
 }
 @keyframes call-wave {
-  from { transform: scaleY(0.3); }
-  to { transform: scaleY(1); }
+  from { width: 25%; }
+  to { width: 80%; }
 }
 
 .call-round {
@@ -48,21 +105,29 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 9999px;
-  color: var(--color-ink-secondary);
-  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+  background-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
+.call-round[data-size="lg"] {
+  width: 3.25rem;
+  height: 3.25rem;
+}
 .call-round:enabled:hover {
-  color: var(--color-ink);
-  background-color: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  background-color: color-mix(in srgb, var(--color-ink) 13%, transparent);
 }
 .call-round[aria-pressed="true"],
-.call-round[aria-expanded="true"] {
-  color: var(--color-ink);
-  background-color: color-mix(in srgb, var(--call-tint-fill) 22%, transparent);
+.call-round[data-call-gear][aria-expanded="true"] {
+  color: var(--color-app);
+  background-color: var(--color-ink);
+  transition-duration: 80ms;
+}
+.call-round[aria-pressed="true"]:enabled:hover,
+.call-round[data-call-gear][aria-expanded="true"]:enabled:hover {
+  background-color: color-mix(in srgb, var(--color-ink) 88%, var(--color-app));
 }
 .call-round[data-end] {
   color: var(--color-danger-ink);
@@ -75,19 +140,21 @@
 .call-round:disabled {
   opacity: 0.6;
 }
-@media (pointer: coarse) {
-  .call-round {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-}
 
-.call-line {
-  animation: call-line-in 180ms ease-out both;
+.call-screen[data-call-screen="open"] {
+  animation: call-shade-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes call-line-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+.call-screen[data-call-screen="closing"] {
+  animation: call-shade-out 450ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+@keyframes call-shade-in {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes call-shade-out {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 0 100% 0); }
 }
 
 .meeting-tile-bot {
@@ -98,22 +165,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .call-wave > span,
-  .call-line,
-  .call-round {
+  .call-wave-stroke,
+  .call-round,
+  .call-bar,
+  .call-screen,
+  .call-grabber::before {
     animation: none !important;
     transition: none !important;
   }
-  .call-wave:not([data-wave="quiet"]) > span {
-    height: max(3px, calc(var(--call-wave-weight) * 12px)) !important;
-    transform: none !important;
-  }
 }
-:root[data-reduced-motion="true"] :is(.call-wave > span, .call-line, .call-round) {
+:root[data-reduced-motion="true"] :is(.call-wave-stroke, .call-round, .call-bar, .call-screen),
+:root[data-reduced-motion="true"] .call-grabber::before {
   animation: none !important;
   transition: none !important;
-}
-:root[data-reduced-motion="true"] .call-wave:not([data-wave="quiet"]) > span {
-  height: max(3px, calc(var(--call-wave-weight) * 12px)) !important;
-  transform: none !important;
 }

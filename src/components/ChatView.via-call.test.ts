@@ -66,7 +66,7 @@ describe("via call label", () => {
       ]),
     }));
     expect(markup).toContain('data-testid="call-record"');
-    expect(markup).toContain("Call with Pepper");
+    expect(markup).toContain("Voice chat");
     expect(markup).toContain("spoken words");
     expect(markup.match(/>via call</g)).toHaveLength(1);
     expect(markup).not.toContain("Call with Pepper · 0:42");

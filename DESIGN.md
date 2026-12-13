@@ -357,7 +357,9 @@ Motion explains a change. It never decorates.
   240ms), so the chat rewraps once instead of on every frame and nothing in
   the panel rewraps. Words leaving a control fade, drift a few pixels and soften
   rather than being cut off; they never wrap mid-way.
-- **300ms ceiling.** Only first-run onboarding may run longer. A streaming
+- **300ms ceiling.** Only first-run onboarding may run longer, and two call
+  motions: the call bar grows out under the chat header over 460ms, and the
+  full call screen retracts into it over 450ms. A streaming
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.

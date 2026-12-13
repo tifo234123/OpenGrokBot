@@ -38,6 +38,8 @@ import { VoiceSetupDialog } from "./lazy-screens";
 import { openBotSettings } from "./bot-panel/panel-link";
 import { MENU_SHEET } from "./menu-recipe";
 import { TurnsCallBar } from "./TurnsCallBar";
+import { TurnsCallSettings } from "./call/TurnsCallSettings";
+import { recordTurnsCall, type TurnsCallSpokenLine } from "@/lib/turns-call-log";
 import type { KeyId } from "./keys/key-catalog";
 
 type Phase = "listening" | "sending" | "working" | "speaking";
@@ -557,6 +559,8 @@ function Call({ bot }: { bot: Bot }) {
       !message.card.dismissed,
   );
 
+  const [startedAt] = useState(() => Date.now());
+  const spokenLog = useRef<TurnsCallSpokenLine[]>([]);
   const spokenIds = useRef<Set<string>>(new Set());
   const earlier = useRef<ReadonlySet<string>>(new Set());
   const started = useRef(false);
@@ -613,6 +617,7 @@ function Call({ bot }: { bot: Bot }) {
       // mic.
       move("speaking");
       hush();
+      spokenLog.current.push({ at: Date.now(), text });
       await speaker.speak(text, { botId: bot.id, voiceId: bot.voice, playbackRate: playbackRate.current });
       return alive.current && currentCall() === bot.id && sayGeneration.current === mine;
     },
@@ -627,6 +632,7 @@ function Call({ bot }: { bot: Bot }) {
     [listen, say],
   );
 
+  const threadId = bot.threadId;
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -634,8 +640,12 @@ function Call({ bot }: { bot: Bot }) {
       sayGeneration.current += 1;
       // StrictMode remounts effects once in development; a microtask tells that probe from real navigation.
       deferCallCleanup(bot.id, () => alive.current);
+      queueMicrotask(() => {
+        if (alive.current || !threadId || isNewChatThread(threadId)) return;
+        recordTurnsCall({ botId: bot.id, threadId, startedAt, endedAt: Date.now(), spoken: spokenLog.current });
+      });
     };
-  }, [bot.id]);
+  }, [bot.id, threadId, startedAt]);
 
   useEffect(() => {
     if (!bridge) return;
@@ -872,7 +882,10 @@ function Call({ bot }: { bot: Bot }) {
       callId={bot.id}
       label={t("call.turns.with", { name: bot.name })}
       keysHint={t("call.turns.keysHint", { keys: pushToTalkKeys() })}
-      avatar={<BotAvatar bot={bot} state={mascotState} size={28} />}
+      avatar={<BotAvatar bot={bot} state={mascotState} size={36} />}
+      screenAvatar={(idle) => idle ? <BotAvatar bot={bot} size={64} motion={idle.motion} motionKey={idle.motionKey} /> : <BotAvatar bot={bot} state={mascotState} size={64} />}
+      startedAt={startedAt}
+      settings={(_close, hide) => <TurnsCallSettings onLeave={hide} />}
       name={bot.name}
       tint={bot.color}
       phase={phase}

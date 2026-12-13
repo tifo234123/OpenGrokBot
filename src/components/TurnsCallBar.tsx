@@ -5,25 +5,28 @@ import { t } from "@/lib/i18n";
 import type { CallLine } from "@/lib/call-transcript";
 import type { MausColor } from "@/lib/mascot";
 import { CallCard } from "./call/CallCard";
+import type { CallIdleBeat } from "./call/CallScreen";
 import { CallNote } from "./CallNote";
 import type { KeyId } from "./keys/key-catalog";
 
 export type TurnsPhase = "listening" | "sending" | "working" | "speaking";
 
-/** A Take turns call as a card over the composer: who, how loud, what's happening, the last lines said, and its
- * controls. The chat above it keeps the whole conversation. */
+/** A Take turns call as a bar under the chat's header: who, how loud, and its controls; its full screen shows the last
+ * line said. The chat keeps the whole conversation. */
 export function TurnsCallBar({
-  callId, label, keysHint, avatar, name, tint, phase, status, lines = [], live, hint, level, muted, reading, note, noteFix, error,
-  onMute, onEnd, onStopReading, onRetry,
+  callId, label, keysHint, avatar, screenAvatar, name, tint, phase, status, startedAt, lines = [], live, hint, level, muted, reading, note,
+  noteFix, error, settings, onMute, onEnd, onStopReading, onRetry,
 }: {
   callId: string;
   label: string;
   keysHint: string;
   avatar: ReactNode;
+  screenAvatar?: (idle: CallIdleBeat | null) => ReactNode;
   name: string;
   tint?: MausColor;
   phase: TurnsPhase;
   status: string;
+  startedAt?: number;
   lines?: readonly CallLine[];
   /** The person's words while they talk. */
   live: string;
@@ -35,6 +38,7 @@ export function TurnsCallBar({
   note: string | null;
   noteFix: KeyId | null;
   error: string | undefined;
+  settings?: (closeSettings: () => void, hideScreen: () => void) => ReactNode;
   onMute: () => void;
   onEnd: () => void;
   onStopReading: () => void;
@@ -48,6 +52,9 @@ export function TurnsCallBar({
       tint={tint}
       botName={name}
       avatar={avatar}
+      screenAvatar={screenAvatar}
+      startedAt={startedAt}
+      settings={settings}
       dataset={{ "data-turns-call-bar": phase }}
       status={(
         <span className="flex items-center gap-1">

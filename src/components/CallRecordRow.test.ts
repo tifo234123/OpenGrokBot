@@ -39,7 +39,7 @@ describe("CallRecordRow", () => {
   it("names the call, its length and what the bot did on it", () => {
     const markup = draw(row());
     expect(markup).toContain('data-testid="call-record"');
-    expect(markup).toContain("Call with Pepper");
+    expect(markup).toContain("Voice chat");
     expect(markup).toContain("1:42");
     expect(markup).toContain("Searching the web");
     expect(markup).toContain("Allowed: run a command · by voice");
@@ -51,12 +51,12 @@ describe("CallRecordRow", () => {
   it("shows the call's title when the bot's engine named it", () => {
     const markup = draw(row({ title: "Pune weather check" }));
     expect(markup).toContain("Pune weather check");
-    expect(markup).not.toContain("Call with Pepper");
+    expect(markup).not.toContain("Voice chat");
   });
 
   it("is only a title and a length for a call where nothing was asked", () => {
     const markup = draw(row(), []);
-    expect(markup).toContain("Call with Pepper");
+    expect(markup).toContain("Voice chat");
     expect(markup).toContain("1:42");
     expect(markup).not.toContain("<li");
   });
@@ -97,7 +97,7 @@ describe("CallRecordRow", () => {
   it("is a labelled group rather than a landmark, with its lines kept inside the pill", () => {
     const markup = draw(row());
     expect(markup).toContain('role="group"');
-    expect(markup).toContain('aria-label="Live call: Call with Pepper, 1:42"');
+    expect(markup).toContain('aria-label="Voice chat, 1:42"');
     expect(markup).not.toContain("<section");
     expect(markup).toMatch(/<ul class="[^"]*\bmax-w-full\b/);
   });

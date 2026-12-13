@@ -21,6 +21,7 @@ const { CallOverlay } = await import("./CallView");
 const { BotEditorStore, initialState, reducer } = await import("@/state/store");
 const { currentCall, endCall, startCall } = await import("@/lib/call");
 const { speaker } = await import("@/lib/tts");
+const { clearTurnsCallRowsForTest, localTurnsCall, useTurnsCallRows } = await import("@/lib/turns-call-log");
 
 const said = (id: string, text: string, role: "bot" | "user" = "bot"): Message => ({ id, role, kind: "text", text, at: 1 });
 const ada = (messages: Message[]): Bot => ({
@@ -105,5 +106,24 @@ describe("a Take turns call as a bar over the composer", () => {
     flushSync(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
     expect(currentCall()).toBeNull();
     menu.remove();
+  });
+
+  it("leaves a row on this device when it ends, with what the bot said aloud", async () => {
+    await Promise.resolve();
+    clearTurnsCallRowsForTest();
+    show(ada([said("m1", "Hi")]));
+    show(ada([said("m1", "Hi"), said("m2", "Here's today.")]));
+    flushSync(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    flushSync(() => root.render(null));
+    await Promise.resolve();
+    let ids: readonly string[] = [];
+    function Rows() {
+      ids = useTurnsCallRows("thread-ada").map((row) => row.id);
+      return null;
+    }
+    flushSync(() => root.render(createElement(Rows)));
+    expect(ids).toHaveLength(1);
+    expect(localTurnsCall(ids[0]!)?.spoken.map((line) => line.text)).toEqual(["Here's today."]);
+    clearTurnsCallRowsForTest();
   });
 });
