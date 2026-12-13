@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { isPersonalityCreator } from "../shared/personality-creator.ts";
 import { cloudPairingSignature, cloudRequestSignature } from "./cloud-home.ts";
 import { PAUSED_RUN_ROUTINE_TURNS_ONLY } from "./host/starter-routine-wake.ts";
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
@@ -94,7 +95,8 @@ await import(${JSON.stringify(pathToFileURL(join(SERVER_DIR, "testing", "fake-cl
       "x-omb-cloud-timestamp": timestamp, "x-omb-cloud-nonce": nonce, "x-omb-cloud-signature": `v1=${cloudRequestSignature(this.secret, timestamp, nonce, "POST", "/api/cloud/plan", body)}` } });
     expect(response.status).toBe(200);
   }
-  async bots() { return (await this.api("GET", "/api/bots?messages=0")).body.bots as any[]; }
+  /** The person's bots and the place's MausBot; the built-in Personality Creator is never one of them. */
+  async bots() { return ((await this.api("GET", "/api/bots?messages=0")).body.bots as any[]).filter((bot) => !isPersonalityCreator(bot)); }
   async config() { return (await this.api("GET", "/api/config")).body; }
   create(name: string) { return this.api("POST", "/api/bots", { name, modelSelection: CLAUDE, useDefaults: false }); }
   async fill(count: number, prefix = "Bot") {
