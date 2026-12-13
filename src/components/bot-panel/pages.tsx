@@ -23,6 +23,7 @@ import { ThreadsPage } from "./Conversations";
 import { RoutinesPage } from "./Routines";
 import { SettingsPage } from "./SettingsPage";
 import { MemoryText } from "./MemoryText";
+import { AddSkillMenu, AvatarPage, EditBotPage, NewSkillPage, SkillsEmpty, SlackPage } from "./profile-pages";
 import { LendingReviewNotice } from "../bot-settings/MemorySection";
 import { useTeamMemoryEntries } from "../conversation-share/conversation-share";
 import type { SettingPopupId, SimplePageId } from "./page-registry";
@@ -193,7 +194,7 @@ function MemoryReviewNotice({ bot }: { bot: Pick<Bot, "id" | "busy"> }) {
   return <LendingReviewNotice changed={review.value.changed} stale={review.stale} busy={busy} onReviewed={() => void reviewed()} />;
 }
 
-export function SkillsPage({ bot }: PageContext) {
+export function SkillsPage({ bot, onOpen }: PageContext & { onOpen?: (page: SimplePageId) => void }) {
   const { request: api } = useBotEditor();
   const dispatch = useStoreDispatch();
   const skills = useManagedSkills(bot);
@@ -220,15 +221,29 @@ export function SkillsPage({ bot }: PageContext) {
     dispatch({ type: "toggleSettings", open: false });
     dispatch({ type: "showSkills", botId: bot.id });
   };
+  const addFromYours = async (name: string) => {
+    skills.setWorking(name);
+    skills.setError("");
+    try {
+      await skills.putAssignments(name);
+    } catch (cause) {
+      skills.setError(errorText(cause, t("skills.error.assign")));
+    } finally {
+      skills.setWorking("");
+    }
+  };
+  const addMenu = (pill: boolean) => (
+    <AddSkillMenu pill={pill} pool={skills.libraryPool} working={Boolean(skills.working)} onWrite={() => onOpen?.("newSkill")} onAdd={(name) => void addFromYours(name)} />
+  );
+  const empty = !skills.loading && own.length === 0;
 
   return (
     <>
+      {empty && <SkillsEmpty bot={bot} menu={addMenu(true)} />}
       {skillBurger && <SavedWorkflowsCard botId={bot.id} threadId={bot.threadId} />}
-      <Card>
+      {(!empty || skills.note || (skills.error && !skills.reviewing)) && <Card label={empty ? undefined : t("botSettings.simple.skills")} action={empty ? undefined : addMenu(false)}>
         {skills.loading ? (
           <NoteRow>{t("skills.loading")}</NoteRow>
-        ) : own.length === 0 ? (
-          <NoteRow>{t("botSettings.simple.noSkills")}</NoteRow>
         ) : own.map((skill) => (
           <SwitchRow
             key={skill.name}
@@ -254,7 +269,7 @@ export function SkillsPage({ bot }: PageContext) {
         ))}
         {skills.note && <NoteRow>{skills.note}</NoteRow>}
         {skills.error && !skills.reviewing && <NoteRow tone="warn">{skills.error}</NoteRow>}
-      </Card>
+      </Card>}
       {project.length > 0 && (
         <Card label={t("botPanel.skills.project")} anchor="project-skills">
           {project.map((skill) => (
@@ -373,8 +388,10 @@ export function FolderPage({ bot }: PageContext) {
   );
 }
 
-export function PageBody({ page, popup = null, onPopup, addingRoutine, onAddingRoutine, ...context }: PageContext & {
+export function PageBody({ page, popup = null, onPopup, addingRoutine, onAddingRoutine, onOpen = () => {}, onBack = () => {}, ...context }: PageContext & {
   page: SimplePageId;
+  onOpen?: (page: SimplePageId) => void;
+  onBack?: () => void;
   popup?: SettingPopupId | null;
   onPopup?: (popup: SettingPopupId | null) => void;
   addingRoutine?: boolean;
@@ -382,7 +399,7 @@ export function PageBody({ page, popup = null, onPopup, addingRoutine, onAddingR
 }): ReactNode {
   switch (page) {
     case "settings":
-      return <SettingsPage {...context} renderPage={(shown) => <PageBody page={shown} {...context} />} popup={popup} onPopup={onPopup} />;
+      return <SettingsPage {...context} renderPage={(shown) => <PageBody page={shown} {...context} onOpen={onOpen} onBack={onBack} />} popup={popup} onPopup={onPopup} />;
     case "apps":
       return <AppsPage {...context} />;
     case "routines":
@@ -392,9 +409,16 @@ export function PageBody({ page, popup = null, onPopup, addingRoutine, onAddingR
     case "memory":
       return <MemoryPage {...context} />;
     case "skills":
-      return <SkillsPage {...context} />;
+      return <SkillsPage {...context} onOpen={onOpen} />;
     case "folder":
       return <FolderPage {...context} />;
-
+    case "edit":
+      return <EditBotPage {...context} onOpen={onOpen} />;
+    case "avatar":
+      return <AvatarPage {...context} />;
+    case "slack":
+      return <SlackPage {...context} />;
+    case "newSkill":
+      return <NewSkillPage {...context} onBack={onBack} />;
   }
 }

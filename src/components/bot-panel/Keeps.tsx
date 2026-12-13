@@ -11,12 +11,18 @@ import { panelMemoryNotes } from "./memory-notes";
 import { NavRow } from "./rows";
 import { useMemoryDoc } from "./use-memory-doc";
 
+/** How many skills are on for the bot, or null while they load. */
+export function useSkillsOn(bot: Bot): number | null {
+  const skills = useManagedSkills(bot), skillBurger = useFeature("skillBurger");
+  if (skills.loading) return null;
+  return skills.skills.filter((skill) => skillSwitchOn(skill) && (skillBurger || !isBurgerSource(skill.source))).length;
+}
+
 /** What the bot keeps: its memory, its skills and its working folder, each a row that opens its own controls. */
 export function BotKeeps({ bot, onOpen }: { bot: Bot; onOpen: (page: "memory" | "skills" | "folder") => void }) {
   const { capabilities } = useDesktopCapabilities();
-  const skills = useManagedSkills(bot), skillBurger = useFeature("skillBurger");
+  const skillsOn = useSkillsOn(bot);
   const memory = useMemoryDoc(bot);
-  const skillsOn = skills.skills.filter((skill) => skillSwitchOn(skill) && (skillBurger || !isBurgerSource(skill.source))).length;
   const remembers = memory.docs ? panelMemoryNotes(memory.docs).length > 0 || Boolean(memory.thread?.text.trim()) : null;
   const memoryValue = bot.memoryEnabled === false ? t("botPanel.memory.off")
     : remembers === false || (remembers === null && memory.error) ? t("botPanel.memory.nothingYet") : undefined;
@@ -27,7 +33,7 @@ export function BotKeeps({ bot, onOpen }: { bot: Bot; onOpen: (page: "memory" | 
         data-panel-page="skills"
         icon={Zap}
         title={t("botSettings.simple.skills")}
-        value={skills.loading ? undefined : skillsOn > 0 ? skillsOn : t("botPanel.none")}
+        value={skillsOn === null ? undefined : skillsOn > 0 ? skillsOn : t("botPanel.none")}
         onClick={() => onOpen("skills")}
       />
       <NavRow

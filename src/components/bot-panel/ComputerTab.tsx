@@ -1,21 +1,17 @@
 import { useState } from "react";
 
-import { cn } from "@/lib/cn";
 import { askComputerPanelView } from "@/lib/computer-panel-focus";
 import type { ComputerPanelView } from "@/lib/computer-panel-view";
 import { t } from "@/lib/i18n";
-import { useAdvancedMode } from "@/lib/interface-mode";
 import type { Place } from "@/lib/place";
 import { placeHasIssue, worksOnSimpleLabel } from "@/lib/place-view";
 import type { Bot } from "@/state/store";
-import { BotAvatar } from "../Avatar";
 import { useDesktopCapabilities } from "../DesktopCapabilities";
 import { LocalComputerAutoWarning } from "../LocalComputerAutoWarning";
 import { usePlaceViews } from "../PlaceChip";
-import { screenFramePreview } from "../ScreenFrame";
 import { CloudPreference } from "../bot-settings/AccessSection";
 import type { BotPatch, useBotSettingsDerived } from "../bot-settings/useBotSettingsDerived";
-import { Card, ListHeading, panelCardSurfaceCls, RadioRow, rowCls, RowText } from "./rows";
+import { Card, RadioRow } from "./rows";
 import { holdSidePanelForHandoff } from "./side-panel";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
@@ -113,40 +109,5 @@ export function WherePage({ bot, derived }: { bot: Bot; derived: Derived }) {
         }}
       />
     </>
-  );
-}
-
-function useLatestScreen(bot: Bot): string | null {
-  const screen = [...bot.messages].reverse().find((message) => message.kind === "screen" && (message.hasImage || message.png));
-  return screen ? screenFramePreview({ threadId: bot.threadId, messageId: screen.id }, screen.mime).src : null;
-}
-
-export function ComputerCard({ bot }: { bot: Bot }) {
-  const openComputer = useOpenComputer(bot);
-  const screenSrc = useLatestScreen(bot);
-  const screenOf = t("computer.screenOf", { name: bot.name });
-  const state = t(bot.busy ? "mapComputer.state.working" : "mapComputer.state.asleep");
-  const advanced = useAdvancedMode();
-  const title = t("botPanel.tab.computer");
-  return (
-    <section data-panel-card="computer" aria-label={title}>
-      <ListHeading>{title}</ListHeading>
-      <div data-panel-card-surface="" className={panelCardSurfaceCls(advanced)}>
-      <button
-        type="button"
-        data-panel-action="open-computer"
-        aria-label={`${t("place.action.watch")}: ${screenOf}`}
-        onClick={() => openComputer()}
-        className={cn(rowCls, "w-full text-start hover:bg-ink/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-border")}
-      >
-        <RowText title={t("remoteDesktop.title", { name: bot.name })} hint={state} />
-        <span className="relative flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-inset ring-1 ring-inset ring-ink/[0.06]">
-          {screenSrc
-            ? <img src={screenSrc} alt="" className="absolute inset-0 size-full object-cover" />
-            : <span className="opacity-60"><BotAvatar bot={bot} size={24} state={bot.busy ? undefined : "sleeping"} animated={false} /></span>}
-        </span>
-      </button>
-      </div>
-    </section>
   );
 }

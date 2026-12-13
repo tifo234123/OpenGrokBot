@@ -10,7 +10,7 @@ import { type Bot } from "@/state/store";
 import { mayRename, useTeamPeople } from "@/state/team-people";
 import { EVERYDAY_BODY_IDS, FESTIVAL_IDS, FESTIVALS, isCarvedBody, type BotBodyId } from "../../../shared/bot-body";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
-import { MausAvatar } from "../Avatar";
+import { BotAvatar, MausAvatar } from "../Avatar";
 import { AvatarImageGenerator } from "../AvatarImageGenerator";
 import { AvatarFraming, OrganizationAvatarIcons, RESET_MASCOT_PATCH, useAvatarImage, type AvatarPatch } from "../avatar-editing";
 import { Segmented } from "./rows";
@@ -35,11 +35,13 @@ const CROP_KEY: Record<(typeof IMAGE_CROPS)[number], LocaleKey> = {
   square: "botPanel.avatar.square",
 };
 
-export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
+export function AvatarEditorCard({ bot, activeState, onPatch, onClose, inline = false }: {
   bot: Bot;
   activeState: MausState;
   onPatch: (patch: AvatarPatch) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** Drawn as the Avatar page of Edit bot rather than as a popover over the hero. */
+  inline?: boolean;
 }) {
   const image = useAvatarImage(bot, onPatch);
   const { fileRef, crop, uploading, generating, busy, error, upload, removeImage, generate } = image;
@@ -48,8 +50,8 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
   const tabsRef = useRef<HTMLDivElement>(null);
   // The card is a dialog: focus moves into it, onto the tab it opened on, so Escape and Tab work from the start.
   useEffect(() => {
-    tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-  }, []);
+    if (!inline) tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+  }, [inline]);
   const pickMascot = (patch: AvatarPatch) => onPatch(crop === "mascot" ? patch : { ...patch, avatarCrop: "mascot" });
   const body = bot.mascotBody ?? "cursor";
   const state = useStoreSelector((s) => ({ config: s.config }), sameFields), bots = useBotsApartFromTurns(), dispatch = useStoreDispatch();
@@ -78,8 +80,20 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
     </button>
   );
 
+  const resetButton = (
+    <button
+      type="button"
+      data-avatar-reset
+      disabled={busy}
+      onClick={() => onPatch(RESET_MASCOT_PATCH)}
+      className={cn("rounded-lg px-[11px] py-[5px] text-[13px] disabled:opacity-50", inline ? "text-accent-text hover:bg-ink/[0.04]" : "ml-auto text-ink-secondary hover:text-ink")}
+    >
+      {t("botPanel.avatar.reset")}
+    </button>
+  );
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || !onClose) return;
     event.preventDefault();
     event.stopPropagation();
     onClose();
@@ -87,13 +101,16 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
 
   return (
     <div
-      role="dialog"
-      aria-label={t("botPanel.avatar.edit")}
-      data-panel-avatar-editor data-look="popover"
+      role={inline ? undefined : "dialog"}
+      aria-label={inline ? undefined : t("botPanel.avatar.edit")}
+      data-panel-avatar-editor={inline ? "page" : ""} data-look={inline ? undefined : "popover"}
       onKeyDown={onKeyDown}
-      className="popover-surface absolute inset-x-[-5px] top-[80px] z-30 overflow-hidden rounded-2xl border border-ink/[0.08] bg-menu text-left shadow-2xl shadow-black/50"
+      className={inline
+        ? "flex flex-col gap-3 text-left"
+        : "popover-surface absolute inset-x-[-5px] top-[112px] z-30 overflow-hidden rounded-2xl border border-ink/[0.08] bg-menu text-left shadow-2xl shadow-black/50"}
     >
-      <div ref={tabsRef} className="flex items-center gap-0.5 border-b border-ink/[0.06] p-2">
+      {inline && <div className="flex justify-center pt-2"><BotAvatar bot={bot} size={88} state={activeState} /></div>}
+      <div ref={tabsRef} role="tablist" aria-label={t("botProfile.avatar.title")} className={inline ? "flex items-center gap-0.5 rounded-full bg-ink/[0.05] p-[3px]" : "flex items-center gap-0.5 border-b border-ink/[0.06] p-2"}>
         {TABS.map(([id, label]) => (
           <button
             key={id}
@@ -103,25 +120,17 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
             data-avatar-tab={id}
             onClick={() => setTab(id)}
             className={cn(
-              "rounded-lg px-[11px] py-[5px] text-[13px]",
-              tab === id ? "bg-ink/[0.08] font-medium text-ink" : "text-ink-secondary hover:text-ink",
+              inline ? "min-w-0 flex-1 truncate rounded-full px-3 py-1.5 text-[13px]" : "rounded-lg px-[11px] py-[5px] text-[13px]",
+              tab === id ? (inline ? "bg-ink/[0.14] font-medium text-ink" : "bg-ink/[0.08] font-medium text-ink") : "text-ink-secondary hover:text-ink",
             )}
           >
             {t(label)}
           </button>
         ))}
-        <button
-          type="button"
-          data-avatar-reset
-          disabled={busy}
-          onClick={() => onPatch(RESET_MASCOT_PATCH)}
-          className="ml-auto rounded-lg px-[11px] py-[5px] text-[13px] text-ink-secondary hover:text-ink disabled:opacity-50"
-        >
-          {t("botPanel.avatar.reset")}
-        </button>
+        {!inline && resetButton}
       </div>
 
-      <div className="p-3">
+      <div className={inline ? "rounded-xl bg-composer p-3 ring-1 ring-inset ring-ink/[0.06]" : "p-3"}>
         {tab === "bot" && (
           <>
             <div className="grid grid-cols-5 gap-1.5">
@@ -283,6 +292,7 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
 
         {error && <div role="alert" className="mt-3 text-[12px] text-danger">{error}</div>}
       </div>
+      {inline && tab === "bot" && <div className="flex justify-center">{resetButton}</div>}
     </div>
   );
 }

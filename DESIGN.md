@@ -77,6 +77,10 @@ where they belong instead of adding new places.
   ID or a list of people's contacts waits on the "Send on your behalf?" card at
   any access level, with what was found and where, and so does a send with a
   file the check could not read. A message that has gone out has no **Undo**.
+  A second, by the owner's call: leaving a page in the bot panel with typing
+  that isn't saved yet (a new skill) asks "Discard changes?" first, with Keep
+  editing focused. An exit the panel can't hold (the chat's pill, another bot)
+  keeps the draft for the next open instead.
 - **Bots set themselves up.** A new bot asks its questions in chat
   (`/setup`). Don't add form fields for things the bot can learn by asking.
 - **Simple mode comes first.** It is the default for new installs. Design the
@@ -357,7 +361,10 @@ Motion explains a change. It never decorates.
   240ms), so the chat rewraps once instead of on every frame and nothing in
   the panel rewraps. Words leaving a control fade, drift a few pixels and soften
   rather than being cut off; they never wrap mid-way.
-- **300ms ceiling.** Only first-run onboarding may run longer. A streaming
+- **300ms ceiling.** Only first-run onboarding may run longer, and, by the
+  owner's call, the bot panel's hero: the chat header's mascot grows into the
+  panel's avatar while the name moves into its title, over 520ms, and back on
+  close. A streaming
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.
