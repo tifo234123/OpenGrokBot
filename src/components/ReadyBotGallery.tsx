@@ -14,11 +14,14 @@ import { useStoreRef } from "@/state/store-ref";
 const APP_LABELS: Record<string, string> = {
   gmail: "Gmail", github: "GitHub", discord: "Discord", slack: "Slack", googlecalendar: "Google Calendar",
   notion: "Notion", linear: "Linear", figma: "Figma", gong: "Gong", hubspot: "HubSpot", postiz: "Postiz",
+  apollo: "Apollo", linkedin: "LinkedIn", lever: "Lever", googlesheets: "Google Sheets", zendesk: "Zendesk",
+  intercom: "Intercom", xero: "Xero", stripe: "Stripe",
 };
 
 const CATEGORY_KEYS: Record<ReadyBotCategory, LocaleKey> = {
   everyday: "readyBots.category.everyday", work: "readyBots.category.work", writing: "readyBots.category.writing",
-  design: "readyBots.category.design", sales: "readyBots.category.sales", personal: "readyBots.category.personal",
+  design: "readyBots.category.design", sales: "readyBots.category.sales", business: "readyBots.category.business",
+  personal: "readyBots.category.personal",
 };
 
 export function ReadyBotGallery({ search, onDialog, onAdded }: {

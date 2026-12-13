@@ -64,6 +64,13 @@ describe("ready-made bots gallery", () => {
     expect(cards()).toHaveLength(READY_BOTS.length);
   });
 
+  it("lists the business agents under Business, with the apps they work with", () => {
+    render();
+    flushSync(() => button("Business").click());
+    expect(cards()).toEqual(["talent-scout", "growth-marketer", "customer-support", "expense-manager", "invoice-collector"]);
+    expect(host.querySelector('[data-ready-bot="invoice-collector"]')!.textContent).toContain("Works with Stripe, Xero, Gmail · Includes a paused routine");
+  });
+
   it("follows the Templates search and hides itself when nothing matches", () => {
     render("plant");
     expect(cards()).toEqual(["plant-care"]);
