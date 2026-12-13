@@ -112,7 +112,7 @@ function LoadFailed({ docked, body, onClose }: { docked: boolean; body: HTMLElem
     ) : null;
   }
   return createPortal(
-    <div role="alertdialog" aria-label={t("media.loadFailed")} className="fixed left-1/2 top-4 z-[70] flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2 rounded-xl bg-panel px-3 py-2 shadow-2xl">
+    <div role="alertdialog" aria-label={t("media.loadFailed")} className="fixed left-1/2 top-4 z-[70] flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2 rounded-xl bg-panel px-3 py-2 shadow-2xl toast-in-top">
       <span className="text-[13px] text-ink-secondary">{t("media.loadFailed")}</span>
       {close}
     </div>,

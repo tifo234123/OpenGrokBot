@@ -1,0 +1,120 @@
+/* Arrival motion: a room's sender row before its bubble, reaction chips, a mascot that grows from a dot into its body,
+   and toasts. Springs use --ease-liquid. Everything here is gated on no-preference and the in-app reduced-motion
+   switch, so with either set nothing moves. */
+
+[data-reaction-chip] {
+  position: relative;
+}
+
+/* Who reacted, on hover or keyboard focus. A pseudo-element keeps the words out of the chip's accessible name, which
+   already lists the same people. It opens from the chip's own edge so a chip at the chat's edge keeps it in view. */
+[data-reaction-who]:is(:hover, :focus-visible)::after {
+  content: attr(data-reaction-who);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: 16rem;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-hairline) 50%, transparent);
+  border-radius: 10px;
+  background: var(--color-menu);
+  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.35);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: start;
+  white-space: normal;
+  pointer-events: none;
+}
+[data-reaction-align="end"] [data-reaction-who]:is(:hover, :focus-visible)::after {
+  inset-inline: auto 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) {
+    [data-sender-arriving] {
+      animation: sender-in 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .reaction-pop {
+      transform-origin: 50% 80%;
+      animation: mascot-grow 420ms var(--ease-liquid) backwards, fade-in 90ms ease-out backwards;
+    }
+    .reaction-count-tick {
+      display: inline-block;
+      animation: count-tick 320ms var(--ease-liquid) backwards;
+    }
+    button[data-reaction-chip] {
+      transition: scale 380ms var(--ease-liquid), background-color 120ms ease-out;
+    }
+    button[data-reaction-chip]:active {
+      scale: 1.06 0.86;
+      transition-duration: 60ms;
+    }
+    [data-reaction-who]:is(:hover, :focus-visible)::after {
+      animation: tip-in 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* A mascot that just arrived: a dot that springs into its body, stretching up and then landing. */
+    .mascot-pop,
+    [data-mascot-arrive]:not(:has(.maus-motion--arrive)) {
+      transform-origin: 50% 85%;
+      animation:
+        mascot-grow 560ms var(--ease-liquid) var(--mascot-delay, 0ms) backwards,
+        mascot-squash 560ms ease-out var(--mascot-delay, 0ms) backwards,
+        fade-in 100ms ease-out var(--mascot-delay, 0ms) backwards;
+    }
+    /* At its idle spot (the empty state, the Add agent preview) the mascot keeps a slow bob and blink. */
+    .mascot-pop[data-mascot-idle] {
+      animation:
+        mascot-grow 560ms var(--ease-liquid) var(--mascot-delay, 0ms) backwards,
+        mascot-squash 560ms ease-out var(--mascot-delay, 0ms) backwards,
+        fade-in 100ms ease-out var(--mascot-delay, 0ms) backwards,
+        mascot-bob 3.6s ease-in-out calc(var(--mascot-delay, 0ms) + 560ms) infinite;
+    }
+    .mascot-pop[data-mascot-idle] .gloss-eyes:not([data-live]) {
+      animation: gloss-blink 5.2s calc(var(--mascot-delay, 0ms) + 1.4s) infinite;
+    }
+
+    .toast-in-bottom {
+      animation: toast-from-bottom 480ms var(--ease-liquid) backwards, fade-in 140ms ease-out backwards;
+    }
+    .toast-in-top {
+      animation: toast-from-top 480ms var(--ease-liquid) backwards, fade-in 140ms ease-out backwards;
+    }
+  }
+}
+
+@keyframes sender-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
+@keyframes mascot-grow {
+  from { scale: 0.14; }
+  to { scale: 1; }
+}
+@keyframes mascot-squash {
+  0%, 18% { transform: none; }
+  38% { transform: scale(0.88, 1.14); }
+  60% { transform: scale(1.1, 0.9); }
+  80% { transform: scale(0.97, 1.03); }
+  100% { transform: none; }
+}
+@keyframes mascot-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -2px; }
+}
+@keyframes count-tick {
+  from { opacity: 0; transform: translateY(60%); }
+}
+@keyframes tip-in {
+  from { opacity: 0; transform: translateY(3px) scale(0.96); }
+}
+@keyframes toast-from-bottom {
+  from { transform: translateY(18px) scale(0.98); }
+}
+@keyframes toast-from-top {
+  from { transform: translateY(-18px) scale(0.98); }
+}
