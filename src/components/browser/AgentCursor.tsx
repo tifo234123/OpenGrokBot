@@ -3,7 +3,7 @@
 // modified: OpenMausBot's colours, the acting bot's mascot rides beside the pointer.
 import { useEffect, useState } from "react";
 
-import { MASCOT_BODY_INK, mascotBodyColorSchema } from "../../../shared/bot-avatar";
+import { bodyColorCss } from "@/lib/bot-look";
 import { GLOSS_BODIES, isGlossBody } from "../../../shared/gloss-bodies";
 import { BotAvatar, type BotAvatarProps } from "../Avatar";
 
@@ -43,8 +43,8 @@ export function mascotOffset(heading: number): { x: number; y: number } {
 /** The pointer wears the mascot's own colour: its custom body colour, a glossy body's fixed tone, else the bot's colour. */
 export function agentCursorFill(bot: AgentCursorBot | undefined): string {
   if (!bot) return "var(--color-accent)";
-  const custom = mascotBodyColorSchema.safeParse(bot.mascotBodyColor).data;
-  if (custom) return custom === MASCOT_BODY_INK ? "var(--color-ink)" : custom;
+  const custom = bodyColorCss(bot.mascotBodyColor);
+  if (custom) return custom;
   if (isGlossBody(bot.mascotBody) && bot.mascotBody !== "cursor") return GLOSS_BODIES[bot.mascotBody].deep;
   return `var(--identity-${bot.color})`;
 }

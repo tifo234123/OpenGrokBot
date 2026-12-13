@@ -1,7 +1,7 @@
 import type { LocaleKey } from "@/locales";
 import { GLOSS_BODY_IDS, type GlossBodyId } from "../../shared/gloss-bodies";
 import { MAUS_COLORS, type MausColor } from "./mascot";
-import { MASCOT_BODY_INK } from "../../shared/bot-avatar";
+import { MASCOT_BODY_INK, mascotBodyColorSchema } from "../../shared/bot-avatar";
 
 /** The shapes a new bot picks from, in the picker's order. */
 export const LOOK_BODIES: readonly GlossBodyId[] = ["cursor", ...GLOSS_BODY_IDS];
@@ -44,6 +44,13 @@ function skinInk(): string {
 
 export function paletteSwatch(id: PaletteId): PaletteSwatch {
   return id === "mono" ? { id, tint: MASCOT_BODY_INK, color: "silver" } : { id, ...FIXED[id] };
+}
+
+/** A saved `mascotBodyColor` as a CSS colour: its hex, or the skin's ink for `MASCOT_BODY_INK`; undefined when the bot
+ * has none, and its bot colour applies. */
+export function bodyColorCss(value: unknown): string | undefined {
+  const saved = mascotBodyColorSchema.safeParse(value).data;
+  return saved === MASCOT_BODY_INK ? "var(--color-ink)" : saved;
 }
 
 /** The swatch a saved body colour came from, if it came from one. */

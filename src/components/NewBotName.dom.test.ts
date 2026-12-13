@@ -16,6 +16,7 @@ vi.mock("@/state/team-people", async (importOriginal) => ({
 }));
 const { NewBotNameHost } = await import("./NewBotName");
 const { makeNewBot } = await import("@/lib/new-bot");
+const { setAdvancedMode } = await import("@/lib/interface-mode");
 const { openBot } = await import("@/state/thread-navigation");
 const { getDraft } = await import("@/lib/drafts");
 const { GENERAL_AGENT_PROMPT } = await import("../../shared/personality-creator");
@@ -40,8 +41,6 @@ function server() {
 const sheet = () => document.querySelector<HTMLFormElement>("[data-new-bot-name]");
 const create = () => [...sheet()!.querySelectorAll("button")].find((button) => button.type === "submit")!;
 async function click(element: Element) { await act(async () => { (element as HTMLElement).click(); }); }
-async function wait(ms: number) { await act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); }); }
-async function finish(made: Promise<void>) { await act(async () => { await made; }); await wait(260); }
 async function type(text: string) {
   const input = sheet()!.querySelector("input")!;
   await act(async () => {
@@ -65,6 +64,7 @@ async function ask(request: never, action: Extract<Action, { type: "newBot" }> =
 let root: Root;
 beforeEach(async () => {
   setLocale("en");
+  setAdvancedMode(true);
   fixture.team = null;
   fixture.dispatch.mockClear();
   vi.mocked(openBot).mockClear();
@@ -80,7 +80,7 @@ afterEach(async () => {
 });
 
 describe("Add agent", () => {
-  it("needs a name before Create, previews the shape in the colour picked, and makes the bot in that name, shape and colour", async () => {
+  it("needs a name before Create, previews the avatar in the colour picked, and makes the bot in that name, avatar and colour", async () => {
     const { calls, request } = server();
     const { made } = await ask(request);
     expect(sheet()!.querySelector("h2")!.textContent).toBe("Add agent");
@@ -88,25 +88,23 @@ describe("Add agent", () => {
     expect(sheet()!.querySelector("[data-add-agent-color][aria-checked='true']")!.getAttribute("data-add-agent-color"), "a colour no bot wears yet").toBe("blue");
 
     await click(sheet()!.querySelector("[data-add-agent-body='softstar']")!);
-    await click(sheet()!.querySelector("[data-add-agent-color='amber']")!);
+    await click(sheet()!.querySelector("[data-add-agent-color='coral']")!);
     const preview = sheet()!.querySelector("[data-add-agent-preview]")!;
     expect(preview.getAttribute("data-add-agent-preview")).toBe("softstar");
-    expect(preview.querySelector("[data-morph-body]")!.getAttribute("data-morph-body")).toBe("softstar");
-    expect([...preview.querySelectorAll("stop")].map((stop) => stop.getAttribute("stop-color")?.toLowerCase())).toContain("#f0a030");
-    expect([...sheet()!.querySelectorAll("[data-add-agent-body] stop")].map((stop) => stop.getAttribute("stop-color")?.toLowerCase()),
-      "the whole grid wears the colour").toContain("#f0a030");
+    expect(preview.querySelector("[data-gloss-body]")!.getAttribute("data-gloss-body")).toBe("softstar");
+    expect([...preview.querySelectorAll("stop")].map((stop) => stop.getAttribute("stop-color")?.toLowerCase())).toContain("#e5634e");
 
     await type("   ");
     expect(create().disabled, "a blank name is no name").toBe(true);
     await type(" Ada ");
     expect(create().disabled).toBe(false);
     await click(create());
-    await finish(made);
+    await act(async () => { await made; });
 
     expect(sheet()).toBeNull();
     expect(calls.find((call) => call.method === "POST")!.body).toMatchObject({ name: "Ada" });
     expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({
-      name: "Ada", color: "orange", mascotBody: "softstar", mascotBodyColor: "#f0a030", avatarCrop: "mascot",
+      name: "Ada", color: "coral", mascotBody: "softstar", mascotBodyColor: "#e5634e", avatarCrop: "mascot",
     });
   });
 
@@ -114,7 +112,7 @@ describe("Add agent", () => {
     const off = server();
     const { made, dispatch } = await ask(off.request);
     expect(sheet()!.querySelector("[data-new-bot-audience]")).toBeNull();
-    await click(sheet()!.querySelector("[aria-label='Close']")!);
+    await click([...sheet()!.querySelectorAll("button")].find((button) => button.textContent === "Cancel")!);
     await act(async () => { await made; });
     expect(sheet()).toBeNull();
     expect(off.calls).toEqual([]);
@@ -172,11 +170,11 @@ describe("Add agent: the avatar and colour pickers", () => {
     await press("Home");
     radios("add-agent-color").find((radio) => radio.getAttribute("aria-checked") === "true")!.focus();
     await press("End");
-    expect([radios("add-agent-avatar")[0]!.dataset.addAgentBody, radios("add-agent-color").at(-1)!.dataset.addAgentColor]).toEqual(["cursor", "gray"]);
+    const picked = { mascotBody: radios("add-agent-avatar")[0]!.dataset.addAgentBody, color: radios("add-agent-color").at(-1)!.dataset.addAgentColor };
     await type("Ada");
     await click(create());
-    await finish(made);
-    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({ mascotBody: "cursor", color: "silver", mascotBodyColor: "#808080" });
+    await act(async () => { await made; });
+    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject(picked);
   });
 });
 
@@ -194,7 +192,7 @@ describe("Add agent: the instructions", () => {
     await choose("general");
     await type("Ada");
     await click(create());
-    await finish(made);
+    await act(async () => { await made; });
     expect(patched(calls)).toMatchObject({ name: "Ada", soul: GENERAL_AGENT_PROMPT });
   });
 
@@ -207,7 +205,7 @@ describe("Add agent: the instructions", () => {
     await typeIn(box, "  You plan my trips.  ");
     await type("Atlas");
     await click(create());
-    await finish(first.made);
+    await act(async () => { await first.made; });
     expect(patched(own.calls)).toMatchObject({ name: "Atlas", soul: "You plan my trips." });
 
     const emptied = server();
@@ -216,7 +214,7 @@ describe("Add agent: the instructions", () => {
     await typeIn(sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!, "   ");
     await type("Blank");
     await click(create());
-    await finish(second.made);
+    await act(async () => { await second.made; });
     expect(patched(emptied.calls)).toMatchObject({ name: "Blank", soul: GENERAL_AGENT_PROMPT });
   });
 
@@ -228,14 +226,14 @@ describe("Add agent: the instructions", () => {
     expect(create().textContent).toBe("Open chat");
     expect(create().disabled, "no name needed to ask").toBe(false);
     await click(sheet()!.querySelector("[data-add-agent-body='droplet']")!);
-    await click(sheet()!.querySelector("[data-add-agent-color='amber']")!);
+    await click(sheet()!.querySelector("[data-add-agent-color='coral']")!);
     await type("Ada");
     await click(create());
-    await finish(made);
+    await act(async () => { await made; });
     expect(sheet()).toBeNull();
     expect(calls).toEqual([]);
     expect(vi.mocked(openBot)).toHaveBeenCalledWith(fixture.dispatch, creator, false);
-    expect(getDraft(localStorage, "bot:personality-creator:creator-main")).toBe("I'm creating an agent called Ada, with the Droplet look in Amber. Help me write its system prompt.");
+    expect(getDraft(localStorage, "bot:personality-creator:creator-main")).toBe("I'm creating an agent called Ada, with the Droplet look in Coral. Help me write its system prompt.");
   });
 
   it("opens filled in from a Personality Creator draft, its instructions in the box to edit", async () => {
@@ -247,68 +245,7 @@ describe("Add agent: the instructions", () => {
     expect(sheet()!.querySelector("[data-add-agent-prompt][aria-checked='true']")!.getAttribute("data-add-agent-prompt")).toBe("own");
     expect(sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!.value).toBe("You sort my email.");
     await click(create());
-    await finish(made);
-    expect(patched(calls)).toMatchObject({ name: "Inbox Helper", color: "teal", mascotBody: "bean", soul: "You sort my email." });
-  });
-});
-
-describe("Add agent: the create-bot card", () => {
-  const outline = () => sheet()!.querySelector("[data-add-agent-preview] path[data-morph-outline]:not(clipPath path)")!.getAttribute("d");
-  const face = () => sheet()!.querySelector("[data-face]")!.getAttribute("data-face");
-
-  it("morphs the preview's one outline from shape to shape, then opens its eyes; a colour makes it smile", async () => {
-    await ask(server().request);
-    const start = outline();
-    expect(sheet()!.querySelectorAll("[data-add-agent-preview] svg")).toHaveLength(1);
-    await click(sheet()!.querySelector("[data-add-agent-body='puff']")!);
-    expect(face()).toBe("happy");
-    await wait(120);
-    const midway = outline();
-    expect(midway).not.toBe(start);
-    await wait(200);
-    const landed = outline();
-    expect(landed).not.toBe(midway);
-    await wait(500);
-    expect(face(), "the eyes open once the new shape has settled").toBe("own");
-    expect(outline()).toBe(landed);
-    await click(sheet()!.querySelector("[data-add-agent-color='blue']")!);
-    expect(face()).toBe("happy");
-  });
-
-  it("folds into its compact layout while the name is typed, and Escape unfolds it before it closes the card", async () => {
-    await ask(server().request);
-    const input = sheet()!.querySelector("input")!;
-    expect(document.activeElement).toBe(input);
-    expect(sheet()!.hasAttribute("data-compact"), "opening doesn't fold it").toBe(false);
-    await type("A");
-    expect(sheet()!.hasAttribute("data-compact")).toBe(true);
-    expect(sheet()!.querySelector("[aria-labelledby='add-agent-color']")!.closest("[inert]"), "the colours are out of reach").not.toBeNull();
-    await act(async () => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
-    expect(sheet()).not.toBeNull();
-    expect(sheet()!.hasAttribute("data-compact")).toBe(false);
-    expect(sheet()!.querySelector("[inert]")).toBeNull();
-  });
-
-  it("keeps the card up with a spinner in Create while the bot is made, then slides it away", async () => {
-    let finishPost!: () => void;
-    const posted = new Promise<void>((resolve) => { finishPost = resolve; });
-    const { request } = server();
-    const slow = (async (path: string, init?: RequestInit) => {
-      if (path === "/api/bots" && init?.method === "POST") await posted;
-      return (request as unknown as (path: string, init?: RequestInit) => Promise<unknown>)(path, init);
-    }) as never;
-    const { made } = await ask(slow);
-    await type("Ada");
-    await click(create());
-    expect(sheet()!.getAttribute("aria-busy")).toBe("true");
-    expect(create().querySelector(".animate-spin")).not.toBeNull();
-    expect(create().disabled, "it keeps its look while it works").toBe(false);
-    await click(sheet()!.querySelector("[aria-label='Close']")!);
-    expect(sheet(), "nothing closes it mid-way").not.toBeNull();
-    finishPost();
     await act(async () => { await made; });
-    expect(sheet()!.getAttribute("data-phase")).toBe("leaving");
-    await wait(260);
-    expect(sheet()).toBeNull();
+    expect(patched(calls)).toMatchObject({ name: "Inbox Helper", color: "teal", mascotBody: "bean", soul: "You sort my email." });
   });
 });

@@ -59,4 +59,38 @@ describe("mascot morph", () => {
     const d = ringPath([[0, 0], [10, 0], [10, 10], [0, 10]]);
     expect(d).toBe("M5 0Q10 0 10 5Q10 10 5 10Q0 10 0 5Q0 0 5 0Z");
   });
+  it("puts each point of a square halfway to its point on a diamond at the middle of the morph", () => {
+    const from = sampleRing("M100 20 H180 V180 H20 V20 Z", 8);
+    const to = alignRing(from, sampleRing("M100 0 L200 100 L100 200 L0 100 Z", 8));
+    const rounded = (ring: readonly (readonly [number, number])[]) => ring.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]);
+    expect(rounded(from)).toEqual([[100, 20], [180, 20], [180, 100], [180, 180], [100, 180], [20, 180], [20, 100], [20, 20]]);
+    expect(rounded(to)).toEqual([[100, 0], [150, 50], [200, 100], [150, 150], [100, 200], [50, 150], [0, 100], [50, 50]]);
+    expect(rounded(lerpRing(from, to, 0.5))).toEqual([[100, 10], [165, 35], [190, 100], [165, 165], [100, 190], [35, 165], [10, 100], [35, 35]]);
+    expect(rounded(lerpRing(from, to, 0.25))).toEqual([[100, 15], [172.5, 27.5], [185, 100], [172.5, 172.5], [100, 185], [27.5, 172.5], [15, 100], [27.5, 27.5]]);
+  });
+
+  it("never crosses its own outline between any two bodies, the overshoot included", () => {
+    const turn = (a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]) =>
+      Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    const crossings = (ring: readonly (readonly [number, number])[]) => {
+      let count = 0;
+      for (let i = 0; i < ring.length; i++) {
+        for (let j = i + 2; j < ring.length; j++) {
+          if (i === 0 && j === ring.length - 1) continue;
+          const a = ring[i]!, b = ring[(i + 1) % ring.length]!, c = ring[j]!, d = ring[(j + 1) % ring.length]!;
+          if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) count++;
+        }
+      }
+      return count;
+    };
+    expect(crossings([[0, 0], [10, 10], [10, 0], [0, 10]])).toBe(1);
+    for (const fromId of LOOK_BODIES) {
+      for (const toId of LOOK_BODIES) {
+        if (fromId === toId) continue;
+        const from = sampleRing(GLOSS_BODIES[fromId].d);
+        const to = alignRing(from, sampleRing(GLOSS_BODIES[toId].d));
+        for (const t of [0.25, 0.5, 0.75, 1.09]) expect(crossings(lerpRing(from, to, t)), `${fromId} to ${toId} at ${t}`).toBe(0);
+      }
+    }
+  });
 });

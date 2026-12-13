@@ -131,7 +131,7 @@ describe("an agent draft in chat", () => {
     await act(async () => [...sheet.querySelectorAll("button")].find((button) => button.type === "submit")!.click());
     await act(async () => { await made; });
 
-    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({ name: "Inbox Helper", color: "orange", mascotBodyColor: "#f07030", mascotBody: "droplet", soul: "You are a careful email helper." });
+    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({ name: "Inbox Helper", color: "coral", mascotBodyColor: "#e5634e", mascotBody: "droplet", soul: "You are a careful email helper." });
     expect(sent).toContainEqual(expect.objectContaining({ type: "botAdded", bot: expect.objectContaining({ id: "made" }) }));
     expect(sent).toContainEqual({ type: "notice", notice: { kind: "note", botName: null, text: "Inbox Helper will need Google Calendar. Connect them in Plugins." } });
   });
