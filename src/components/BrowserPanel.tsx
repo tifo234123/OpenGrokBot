@@ -440,6 +440,7 @@ export function LiveBrowser({ bot, signIn, page }: { bot: Bot; signIn?: BrowserS
           connect={connect}
           input={interact}
           label={t("browser.panel.pageLabel", { name: bot.name })}
+          bot={bot}
           onClient={onClient}
           onControl={onControl}
           onMessage={onMessage}

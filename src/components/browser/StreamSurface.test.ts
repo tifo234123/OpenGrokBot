@@ -290,6 +290,43 @@ describe("what the page asks of the person", () => {
   });
 });
 
+describe("the bot's pointer", () => {
+  const bot = { name: "Ada", color: "teal" as const };
+
+  it("carries the acting bot's mascot in its colour, with the tip on the point", async () => {
+    const { show, events } = await mount({ bot });
+    await show(control("agent"));
+    await act(async () => events().onPointer?.({ phase: "move", x: 400, y: 300, sequence: 1 }));
+    const cursor = host.querySelector<HTMLElement>("[data-agent-cursor]")!;
+    expect(cursor.style.transform).toBe("translate3d(400px, 300px, 0)");
+    expect(cursor.style.color).toBe("var(--identity-teal)");
+    expect(cursor.querySelector('[data-avatar-kind="bot"]')).not.toBeNull();
+    expect(cursor.querySelector(".agent-cursor-arrow path")!.getAttribute("d")).toMatch(/^M0 0 /);
+  });
+
+  it("squashes on a press and says it is typing at a field", async () => {
+    const { show, events } = await mount({ bot });
+    await show(control("agent"));
+    await act(async () => events().onPointer?.({ phase: "click", x: 400, y: 300, sequence: 1 }));
+    const cursor = () => host.querySelector<HTMLElement>("[data-agent-cursor]")!;
+    expect(cursor().dataset.phase).toBe("click");
+    expect(cursor().querySelector(".agent-cursor-squash")).not.toBeNull();
+    expect(cursor().querySelector(".agent-cursor-ring")).not.toBeNull();
+    await act(async () => events().onPointer?.({ phase: "type", x: 420, y: 340, sequence: 2 }));
+    expect(cursor().dataset.phase).toBe("type");
+    expect(cursor().querySelector(".agent-cursor-squash")).toBeNull();
+  });
+
+  it("draws the plain pointer when no bot is named", async () => {
+    const { show, events } = await mount();
+    await show(control("agent"));
+    await act(async () => events().onPointer?.({ phase: "move", x: 10, y: 10, sequence: 1 }));
+    const cursor = host.querySelector<HTMLElement>("[data-agent-cursor]")!;
+    expect(cursor.style.color).toBe("var(--color-accent)");
+    expect(cursor.querySelector("[data-avatar-kind]")).toBeNull();
+  });
+});
+
 describe("who has the browser", () => {
   it("names each state from this viewer's side", () => {
     expect(controlPill(false, null, "")).toBe("connecting");

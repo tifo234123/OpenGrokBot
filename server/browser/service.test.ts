@@ -164,6 +164,20 @@ describe("the bots' browser tools", () => {
     await viewer.close();
   });
 
+  it("shows people watching the field the bot types into before the text goes in", async () => {
+    const { service, call, target } = setup();
+    await call("agent_browser_open", { url: "https://example.com/form" });
+    const pointers: string[] = [];
+    const viewer = await service.attachViewer(target, { owner: "local-owner", canOperate: true, maxWidth: 1280, maxHeight: 1280 }, (output) => {
+      if (output.type === "frame") output.ack();
+      if (output.type === "pointer") pointers.push(output.phase);
+    });
+    expect((await call("agent_browser_fill", { ref: "e1", text: "Ada" })).isError).toBeUndefined();
+    expect((await call("agent_browser_type", { ref: "e1", text: "!" })).isError).toBeUndefined();
+    expect(pointers).toEqual(["move", "type", "move", "type"]);
+    await viewer.close();
+  });
+
   it("does not hold the bot's actions for a view that draws no pointer, as the phones' view draws none", async () => {
     const { service, call, target } = setup();
     await call("agent_browser_open", { url: "https://example.com/form" });

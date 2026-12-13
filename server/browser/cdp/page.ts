@@ -376,9 +376,9 @@ export class CdpPage implements ActionContext, WaitContext {
     return actions.hover(this, target, options);
   }
 
-  async fill(target: Exclude<Target, Point>, text: string): Promise<void> {
+  async fill(target: Exclude<Target, Point>, text: string, options: { pointer?: actions.PointerReporter } = {}): Promise<void> {
     this.#ready();
-    return actions.fill(this, target, text);
+    return actions.fill(this, target, text, options);
   }
 
   /** A saved secret: typed with Input.insertText only, and screenshots and evaluation stay refused while it is on the page. */
@@ -388,9 +388,9 @@ export class CdpPage implements ActionContext, WaitContext {
     await actions.fill(this, target, secret);
   }
 
-  async type(target: Exclude<Target, Point> | null, text: string): Promise<void> {
+  async type(target: Exclude<Target, Point> | null, text: string, options: { pointer?: actions.PointerReporter } = {}): Promise<void> {
     this.#ready();
-    return actions.type(this, target, text);
+    return actions.type(this, target, text, options);
   }
 
   async press(chord: string): Promise<{ dialog: boolean }> {

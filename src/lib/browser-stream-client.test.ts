@@ -173,12 +173,13 @@ describe("preview stream downloads, uploads and messages", () => {
     expect(onFileChooser).toHaveBeenLastCalledWith(null);
   });
 
-  it("reports where the agent moves and clicks, ignoring malformed points", () => {
+  it("reports where the agent moves, clicks and types, ignoring malformed points", () => {
     const onPointer = vi.fn();
     createPreviewStreamClient(target, events({ onPointer }));
     FakeSocket.current.message(JSON.stringify({ type: "pointer", phase: "drag", x: 1, y: 2, sequence: 1 }));
     FakeSocket.current.message(JSON.stringify({ type: "pointer", phase: "click", x: 140, y: 50, sequence: 2 }));
-    expect(onPointer).toHaveBeenCalledExactlyOnceWith({ phase: "click", x: 140, y: 50, sequence: 2 });
+    FakeSocket.current.message(JSON.stringify({ type: "pointer", phase: "type", x: 30, y: 60, sequence: 3 }));
+    expect(onPointer.mock.calls).toEqual([[{ phase: "click", x: 140, y: 50, sequence: 2 }], [{ phase: "type", x: 30, y: 60, sequence: 3 }]]);
   });
 
   it("passes the browser's own messages on: tabs, addresses, lists, cursors and the viewport's zoom", () => {
