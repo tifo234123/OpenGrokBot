@@ -6,6 +6,7 @@ import { networkInterfaces } from "node:os";
 import { describe, expect, it } from "vitest";
 
 import { launchVerificationServer } from "../scripts/control-omb.ts";
+import { isPersonalityCreator } from "../shared/personality-creator.ts";
 
 const NAME = "fixture.tail1234.ts.net";
 
@@ -69,7 +70,7 @@ describe.skipIf(!standIn)("a server shared on the tailnet", () => {
       expect(String(paired.headers["set-cookie"])).not.toContain("Secure");
       const bots = await dial(standIn!, port, "/api/bots", { ...page, cookie });
       expect(bots.status).toBe(200);
-      expect(JSON.parse(bots.body).bots).toHaveLength(1);
+      expect((JSON.parse(bots.body).bots as Array<{ id: string }>).filter((bot) => !isPersonalityCreator(bot))).toHaveLength(1);
       // The cookie works from its own page only.
       expect((await dial(standIn!, port, "/api/bots", { ...page, origin: "http://evil.example.com", "sec-fetch-site": "cross-site", cookie })).status).toBe(403);
       // An owner-only route stays closed to a session that only chats.
