@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Mic, MicOff, PhoneOff, RotateCcw, Settings, X } from "lucide-react";
+import { ExternalLink, PhoneOff, RotateCcw, X } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { holdLiveCallWakeLock } from "@/lib/live-call-wake-lock";
 import {
-  dismissLiveNotice, hangUpLiveCall, isLiveCallRunning, liveCallChord, setLiveMuted, takeLiveCallAction, useLiveMedia,
+  dismissLiveNotice, hangUpLiveCall, isLiveCallRunning, liveAudioSources, liveCallChord, setLiveMuted, takeLiveCallAction, useLiveMedia,
   type LiveCallAction, type LiveMediaState,
 } from "@/lib/live-call-media";
+import { useAudioLevel } from "@/lib/call-audio-level";
+import { EMPTY_LIVE_TRANSCRIPT, foldLiveTranscript, type LiveTranscript } from "@/lib/call-transcript";
 import { api, liveCallFromFrame, nextLiveCallLookup, type Action, type Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { cn } from "@/lib/cn";
 import type { LiveCallState, LiveClient } from "../../shared/wire";
+import { BotAvatar } from "./Avatar";
+import { CallCard } from "./call/CallCard";
 import { LiveCallSettings } from "./LiveCallSettings";
 import { OpenSystemSettings } from "./OpenSystemSettings";
 
@@ -85,6 +89,41 @@ export async function hangUpRemoteCall(
   }
 }
 
+const VOICE_FROM = 0.06;
+const ANSWERING_MS = 1_200;
+const liveSources = () => {
+  const sources = liveAudioSources();
+  return [sources.microphone, sources.remote];
+};
+
+/** The call's lines so far, folded from what it hears and says; a new call starts a new transcript. */
+function useLiveTranscript(media: Pick<LiveMediaState, "callId" | "heard" | "caption"> | null): LiveTranscript {
+  const [state, setState] = useState({ callId: null as string | null, transcript: EMPTY_LIVE_TRANSCRIPT });
+  const callId = media?.callId ?? null;
+  const heard = media?.heard ?? "";
+  const caption = media?.caption ?? "";
+  useEffect(() => {
+    setState((current) => {
+      const base = current.callId === callId ? current.transcript : EMPTY_LIVE_TRANSCRIPT;
+      const transcript = foldLiveTranscript(base, { heard, caption });
+      return transcript === current.transcript && current.callId === callId ? current : { callId, transcript };
+    });
+  }, [callId, heard, caption]);
+  return state.callId === callId ? state.transcript : EMPTY_LIVE_TRANSCRIPT;
+}
+
+/** Whether `value` changed within the last `ms`: the voice is speaking while its caption grows. */
+function useRecentChange(value: string, ms: number): boolean {
+  const [recent, setRecent] = useState(false);
+  useEffect(() => {
+    if (!value) return setRecent(false);
+    setRecent(true);
+    const settle = setTimeout(() => setRecent(false), ms);
+    return () => clearTimeout(settle);
+  }, [value, ms]);
+  return recent;
+}
+
 export function LiveCallBar({ bot }: { bot: Bot }) {
   const liveCall = useStoreSelector((state) => state.liveCall);
   const liveCallVersion = useStoreSelector((state) => state.liveCallVersion);
@@ -96,6 +135,9 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
   const gearRef = useRef<HTMLButtonElement>(null);
   const view = liveCallBarView({ bot, media, server: liveCall, now });
   const kind = view?.kind;
+  const transcript = useLiveTranscript(kind === "local" ? media : null);
+  const level = useAudioLevel(liveSources, kind === "local");
+  const answering = useRecentChange(kind === "local" ? media.caption : "", ANSWERING_MS);
 
   useEffect(() => {
     if (kind !== "local") return;
@@ -166,67 +208,27 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
     );
   }
 
-  const spoken = view.heard || view.caption;
   const isMac = isMacPlatform();
   const muteLabel = view.muted ? t("call.live.unmute") : t("call.live.mute");
-  const muteChord = liveCallChord("mute", isMac);
-  const hangUpChord = liveCallChord("hangUp", isMac);
+  const quietVoice = level < VOICE_FROM && answering;
   return (
-    <div
+    <CallCard
       ref={rootRef}
-      role="region"
-      aria-label={t("call.live.with", { name: bot.name })}
-      className={cn(frame, "relative flex-wrap gap-x-2 gap-y-1 border-success/40")}
+      label={t("call.live.with", { name: bot.name })}
+      tint={bot.color}
+      botName={bot.name}
+      avatar={<BotAvatar bot={bot} state={bot.busy ? "working" : answering ? "sending" : "listening"} size={28} />}
+      status={view.title}
+      level={quietVoice ? null : level}
+      speaking={answering}
+      muted={view.muted}
+      ending={view.ending}
+      lines={transcript.lines}
+      mute={{ label: muteLabel, chord: liveCallChord("mute", isMac), onClick: () => setLiveMuted(!view.muted) }}
+      hangUp={{ label: t("call.live.hangUp"), chord: liveCallChord("hangUp", isMac), onClick: () => void hangUpLiveCall() }}
+      settings={{ open: settingsOpen, ref: gearRef, onClick: () => setSettingsOpen((open) => !open) }}
     >
-      <span className="size-2 shrink-0 animate-pulse rounded-full bg-success" aria-hidden />
-      <span className="shrink-0 font-medium tabular-nums">{view.title}</span>
-      {/* direction: rtl clips the oldest words (and puts the ellipsis) on the left; the text itself stays left-to-right. */}
-      <span
-        className={cn(
-          "order-last w-full min-w-0 truncate text-left [direction:rtl] sm:order-none sm:w-auto sm:flex-1",
-          view.heard ? "text-ink-tertiary" : "text-ink-secondary",
-        )}
-        title={spoken || undefined}
-      >
-        <bdi dir="ltr">{spoken}</bdi>
-      </span>
-      {view.hint && <span role="status" className="order-last w-full min-w-0 truncate text-[12px] text-warning" title={view.hint}>{view.hint}</span>}
-      <span className="ml-auto flex shrink-0 items-center gap-1">
-        <button
-          ref={gearRef}
-          type="button"
-          aria-label={t("call.live.settings")}
-          aria-expanded={settingsOpen}
-          aria-haspopup="dialog"
-          className={cn(button, settingsOpen ? "text-ink" : "text-ink-secondary hover:text-ink")}
-          onClick={() => setSettingsOpen((open) => !open)}
-        >
-          <Settings className="size-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-pressed={view.muted}
-          aria-label={muteLabel}
-          aria-keyshortcuts={muteChord.aria}
-          title={`${muteLabel} (${muteChord.text})`}
-          className={cn(button, view.muted ? "bg-raised text-ink" : "text-ink-secondary hover:text-ink")}
-          onClick={() => setLiveMuted(!view.muted)}
-        >
-          {view.muted ? <MicOff className="size-3.5" /> : <Mic className="size-3.5" />}
-          <span className="hidden sm:inline">{muteLabel}</span>
-        </button>
-        <button
-          type="button"
-          disabled={view.ending}
-          aria-label={t("call.live.hangUp")}
-          aria-keyshortcuts={hangUpChord.aria}
-          title={`${t("call.live.hangUp")} (${hangUpChord.text})`}
-          className={cn(button, "bg-danger text-white hover:brightness-110 disabled:opacity-60")}
-          onClick={() => void hangUpLiveCall()}
-        >
-          <PhoneOff className="size-3.5" /> <span className="hidden sm:inline">{t("call.live.hangUp")}</span>
-        </button>
-      </span>
+      {view.hint && <p role="status" className="mt-2 truncate text-[12px] text-warning" title={view.hint}>{view.hint}</p>}
       {settingsOpen && (
         <div className="absolute bottom-full right-0 z-40 mb-2">
           <LiveCallSettings
@@ -238,6 +240,6 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
           />
         </div>
       )}
-    </div>
+    </CallCard>
   );
 }

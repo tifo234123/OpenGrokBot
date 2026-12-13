@@ -129,6 +129,21 @@ describe("drawing a widget", () => {
     expect(button("Fix #719 first")!.className).toContain("ring-composer-ring");
   });
 
+  it("draws a meeting's stage above the server's meeting card, and never above a card a bot wrote", () => {
+    const meeting = { meetingId: "m-1", platform: "meet" as const, phase: "lobby" as const, shownAs: "Scout (notes)", people: [], others: 0 };
+    const withBots = { ...store, state: { bots: [{ id: "scout", name: "Scout", color: "orange" }] } } as unknown as ReturnType<typeof useStore>;
+    const show = (message: Message) => act(() => root.render(createElement(BotEditorStore, { value: withBots, children: createElement(WidgetMessage, { botId: "scout", threadId: "t1", message }) })));
+    show({ ...row(sample("pullRequests")), serverCard: true, meeting } as Message);
+    const stage = find("[data-meeting-stage]")!;
+    expect(stage.getAttribute("data-meeting-phase")).toBe("lobby");
+    expect(stage.getAttribute("style")).toContain("--call-tint: var(--identity-orange)");
+    expect(stage.textContent).toContain("Admit Scout (notes) from the lobby in Google Meet.");
+    expect(find('[data-widget="w1"]')).not.toBeNull();
+    show({ ...row(sample("pullRequests")), meeting } as Message);
+    expect(find("[data-meeting-stage]")).toBeNull();
+    expect(find('[data-widget="w1"]')).not.toBeNull();
+  });
+
   it("sizes the card by its root: sm 360, md 440, otherwise 600", () => {
     const sized = (size?: string) => {
       mount(row({ type: "Card", id: "n1", ...(size ? { size } : {}), children: [] }));

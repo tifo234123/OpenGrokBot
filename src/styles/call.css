@@ -1,0 +1,119 @@
+/* A call's card over the composer and a meeting's stage in the chat, both drawn in the bot's own colour: the caller
+   sets --call-tint to the bot's identity token. Without one (a room's call) they take the accent. */
+.call-card,
+.meeting-stage {
+  --call-tint-fill: var(--call-tint, var(--color-accent));
+}
+
+.call-card {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--call-tint-fill) 30%, transparent);
+}
+
+.call-wave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  color: var(--call-tint-fill);
+}
+.call-wave > span {
+  flex: none;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  transition: height 100ms ease-out;
+}
+.call-wave[data-wave="quiet"] {
+  opacity: 0.7;
+}
+.call-wave[data-muted] {
+  color: var(--color-ink-tertiary);
+}
+.call-wave[data-wave="level"] > span {
+  height: max(3px, calc(var(--call-wave-level) * var(--call-wave-weight) * 20px));
+}
+.call-wave[data-wave="speaking"] > span {
+  height: max(3px, calc(var(--call-wave-weight) * 18px));
+  animation: call-wave 760ms ease-in-out infinite alternate;
+  animation-delay: calc(var(--call-wave-index) * -110ms);
+}
+@keyframes call-wave {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}
+
+.call-round {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  color: var(--color-ink-secondary);
+  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.call-round:enabled:hover {
+  color: var(--color-ink);
+  background-color: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+.call-round[aria-pressed="true"],
+.call-round[aria-expanded="true"] {
+  color: var(--color-ink);
+  background-color: color-mix(in srgb, var(--call-tint-fill) 22%, transparent);
+}
+.call-round[data-end] {
+  color: var(--color-danger-ink);
+  background-color: var(--color-danger);
+}
+.call-round[data-end]:enabled:hover {
+  color: var(--color-danger-ink);
+  background-color: color-mix(in srgb, var(--color-danger) 86%, var(--color-ink));
+}
+.call-round:disabled {
+  opacity: 0.6;
+}
+@media (pointer: coarse) {
+  .call-round {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+.call-line {
+  animation: call-line-in 180ms ease-out both;
+}
+@keyframes call-line-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.meeting-tile-bot {
+  background-color: color-mix(in srgb, var(--call-tint-fill) 14%, var(--color-composer));
+}
+.meeting-lobby-ring {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--call-tint-fill) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-wave > span,
+  .call-line,
+  .call-round {
+    animation: none !important;
+    transition: none !important;
+  }
+  .call-wave:not([data-wave="quiet"]) > span {
+    height: max(3px, calc(var(--call-wave-weight) * 12px)) !important;
+    transform: none !important;
+  }
+}
+:root[data-reduced-motion="true"] :is(.call-wave > span, .call-line, .call-round) {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-reduced-motion="true"] .call-wave:not([data-wave="quiet"]) > span {
+  height: max(3px, calc(var(--call-wave-weight) * 12px)) !important;
+  transform: none !important;
+}
