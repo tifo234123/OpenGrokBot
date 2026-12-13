@@ -461,7 +461,7 @@ export function TaskPicker({ bot }: { bot: Bot }) {
   return (
     <ConversationTaskPicker
       threadId={bot.threadId}
-      tasks={orderedThreadList((bot.tasks ?? []).filter((task) => !task.routineRunId))}
+      tasks={orderedThreadList((bot.tasks ?? []).filter((task) => !task.routineRunId && !task.temporary))}
       busy={false}
       bot={bot}
       attention={crossBotAttentionThreads(bots, pendingQueued, bot.id, groups)}

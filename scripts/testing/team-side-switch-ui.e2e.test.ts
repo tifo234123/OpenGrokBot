@@ -71,7 +71,7 @@ async function openAs(who: keyof typeof tokens, size: readonly [string, string])
     async openScout(on: "me" | "team") {
       await evaluate(DISMISS);
       await expect.poll(() => evaluate<boolean>(`(() => { const row = document.querySelector('[data-sidebar-bot-row="${scout}"]'); row?.click(); return Boolean(row); })()`), { timeout: 60_000, interval: 500 }).toBe(true);
-      await expect.poll(async () => `${await evaluate<string>("document.querySelector('textarea')?.getAttribute('placeholder') ?? ''")} ${(await audience())?.split(":")[0]}`, { timeout: 30_000 }).toBe(`Message Scout ${on}`);
+      await expect.poll(async () => `${await evaluate<string>("document.querySelector('textarea')?.getAttribute('aria-label') ?? ''")} ${(await audience())?.split(":")[0]}`, { timeout: 30_000 }).toBe(`Message Scout ${on}`);
     },
     async openList() {
       await evaluate(DISMISS);
@@ -85,7 +85,7 @@ async function openAs(who: keyof typeof tokens, size: readonly [string, string])
       await expect.poll(async () => (await audience())?.split(":")[0] ?? null, { timeout: 30_000 }).toBe(next);
     },
     async say(text: string) {
-      await evaluate(`(() => { const field = document.querySelector('textarea[placeholder^="Message"]'); field.focus();
+      await evaluate(`(() => { const field = document.querySelector('textarea[aria-label^="Message"]'); field.focus();
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, ${JSON.stringify(text)});
         field.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
       await browser("press", "Enter");
@@ -93,12 +93,12 @@ async function openAs(who: keyof typeof tokens, size: readonly [string, string])
     },
     /** Types without sending. */
     async draft(text: string) {
-      await evaluate(`(() => { const field = document.querySelector('textarea[placeholder^="Message"]'); field.focus();
+      await evaluate(`(() => { const field = document.querySelector('textarea[aria-label^="Message"]'); field.focus();
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, ${JSON.stringify(text)});
         field.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
       await new Promise((resolve) => setTimeout(resolve, 600));
     },
-    typed: () => evaluate<string>(`document.querySelector('textarea[placeholder^="Message"]')?.value ?? ""`),
+    typed: () => evaluate<string>(`document.querySelector('textarea[aria-label^="Message"]')?.value ?? ""`),
     saved: () => evaluate<string | null>(`localStorage.getItem("omb.team-side.team-acme-switch." + ${JSON.stringify(`${who}@acme.test`)})`),
     async reload() {
       await evaluate("location.reload(); true");

@@ -177,9 +177,19 @@ describe("the Simple composer in a bot chat", () => {
   it("keeps the plain placeholder while the bot works and says what Send does in the bot's terms", () => {
     restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: "and this", attachments: [] });
     render({ bot: { ...bot, busy: true } });
-    expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("Message Atlas");
+    expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("History is on");
     const send = container.querySelector<HTMLButtonElement>('button[aria-label="Sends when Atlas is done"]')!;
     expect(send.getAttribute("title")).toBe("Sends when Atlas is done");
+  });
+
+  it("says whether History is on, with the History and reply style controls beside the field, and none in a room", () => {
+    render({ bot: { ...bot, tasks: [{ threadId: bot.threadId, title: "New thread", createdAt: 1, temporary: true }] } });
+    expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("History is off");
+    expect(container.querySelector("textarea")!.getAttribute("aria-label")).toBe("Message Atlas");
+    expect(container.querySelector("[data-composer-history]")?.getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelector('[aria-label="Reply style: Default"]')).not.toBeNull();
+    render({ group: room, members: [bot, peer] });
+    expect(container.querySelector("[data-composer-chat-options]")).toBeNull();
   });
 
   it("rounds its corners in from 22 to 18 once the message takes a second line", () => {
@@ -275,7 +285,7 @@ describe("the composer after Set me up", () => {
     expect(container.querySelector("[data-setup-request]")?.textContent).toContain("Atlas is ready to be set up");
     expect(container.querySelector(`[aria-label="Stop setting up Atlas"]`)).not.toBeNull();
     render({ bot: { ...bot, tasks: [{ threadId: bot.threadId, title: "New thread", createdAt: 1 }] } });
-    expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("Message Atlas");
+    expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("History is on");
     expect(container.querySelector("[data-setup-request]")).toBeNull();
   });
 });

@@ -106,6 +106,7 @@ import { serverFetch } from "@/lib/relay-server";
 import { replaceUrl } from "@/lib/replace-url";
 import { firstAgent } from "@/lib/personality-creator";
 import { api } from "@/state/api";
+import { TemporaryChatLeave } from "@/components/TemporaryChatLeave";
 
 function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const store = useStoreRef();
@@ -651,6 +652,7 @@ function Application() {
     <DesktopCapabilitiesProvider>
       <StoreProvider>
         <AppLoadSignal />
+        <TemporaryChatLeave />
         <ServerPrivacy />
         <ThreadRefsProvider>
           <Shell viewer={viewer} />

@@ -27,6 +27,7 @@ import type { PreparedThreads } from "../prepared-threads.ts";
 import { sideActor, type SideConversations } from "../side-conversations.ts";
 import type { ServerErrorBody } from "../../shared/server-text.ts";
 import { readThreadNotifications, type NotificationListed } from "./notifications.ts";
+import { chatOptionsPatch, type TemporaryChats } from "../temporary-chats.ts";
 
 type HostedModels = NonNullable<ReturnType<typeof hostedModelPolicy>>;
 
@@ -87,6 +88,7 @@ export interface TaskRouteDeps {
   newThreadStart(bot: BotRecord): { modelSelection?: ModelSelection; approvalMode?: NewThreadLevel };
   /** A conversation's model changed (host/no-terminal.ts); `routinesFollow`: the bot's own model changed with it. */
   modelSwitched?(botId: string, threadId: string, before: ModelSelection, after: ModelSelection, routinesFollow: boolean): void;
+  temporaryChats?: Pick<TemporaryChats, "left">;
 }
 
 /** `deleteTasks`: the same deletion for the server's own use (a person leaving a Team Cloud, host/team-member-left.ts). */
@@ -301,12 +303,13 @@ export function createTaskRoutes(deps: TaskRouteDeps): RouteHandler & { deleteTa
       const requestedMessages = url.searchParams.get("messages");
       const switchLimit = pageSize(requestedMessages);
       if (switchLimit === null) return json(res, 400, { error: "messages must be a non-negative whole number" });
-      const switched = store.switchTask(bot.id, m[2]);
+      const before = bot.threadId, switched = store.switchTask(bot.id, m[2]);
       if (!switched) return json(res, 404, { error: "no such task" });
+      if (before !== m[2]) deps.temporaryChats?.left(bot.id, before);
       sawThread(m[2]);
       // "seen=0": the page showed it by itself at launch; what waits there for the person stays unseen until they open it.
       if (url.searchParams.get("seen") !== "0") { deps.threadRead?.(auth, m[2]); readThreadNotifications(m[2], broadcast, notificationListed(auth)); }
-      const wiredSwitch = wireBot(switched);
+      const wiredSwitch = wireBot(store.bot(bot.id) ?? switched);
       const switchedSettings = { ...wiredSwitch, tasks: wiredSwitch.tasks ?? [] };
       // "0": settings only; a positive page: that tail; omitted: the whole thread (search hits can be older than a page).
       const responseBot = requestedMessages === "0"
@@ -319,7 +322,7 @@ export function createTaskRoutes(deps: TaskRouteDeps): RouteHandler & { deleteTa
       if (!body || typeof body !== "object" || Array.isArray(body)) return json(res, 400, { error: "body must be a JSON object" });
       const current = store.projectBotForTask(m[1], m[2]);
       if (!current) return json(res, 404, { error: "no such task" });
-      const allowed = new Set(["title", "projectId", "modelSelection", "updateBotDefault", "resetApprovalToAsk", "approvalMode", "autoApprove", "requireAvailableModel", "pinnedMessageId", "acknowledgeLocalAuto", "archivedAt", "pinned", "snoozedUntil", "surface", "refreshPermissions", "link"]);
+      const allowed = new Set(["title", "projectId", "modelSelection", "updateBotDefault", "resetApprovalToAsk", "approvalMode", "autoApprove", "requireAvailableModel", "pinnedMessageId", "acknowledgeLocalAuto", "archivedAt", "pinned", "snoozedUntil", "surface", "refreshPermissions", "link", "temporary", "replyStyle"]);
       if (Object.keys(body).some((key) => !allowed.has(key))) return json(res, 400, { error: "unsupported thread setting" });
       const notYours = cloudThreadRefusal(auth, m[2]);
       if (notYours) return json(res, 403, { error: notYours });
@@ -378,7 +381,9 @@ export function createTaskRoutes(deps: TaskRouteDeps): RouteHandler & { deleteTa
         if (!task) return json(res, 404, { error: "no such task" });
         return json(res, 200, { task: wireTask(task, store.bot(profile.id)!.modelSelection), bot: publicBot(store.bot(profile.id)!) } satisfies TaskResponse);
       }
-      const patch: Parameters<typeof store.patchTask>[2] = {};
+      const options = chatOptionsPatch(body, store.messagesFor(m[2]), store.taskByThread(m[1], m[2]) ?? {});
+      if (!options.ok) { const { ok: _ok, status, ...refusal } = options; return json(res, status, refusal); }
+      const patch: Parameters<typeof store.patchTask>[2] = { ...options.patch };
       if (body.projectId !== undefined) {
         if (body.projectId === null) patch.projectId = undefined;
         else if (typeof body.projectId === "string" && store.project(current.id, body.projectId)) patch.projectId = body.projectId;
@@ -467,6 +472,12 @@ export function createTaskRoutes(deps: TaskRouteDeps): RouteHandler & { deleteTa
     if (m && method === "DELETE") {
       const bot = store.bot(m[1]);
       if (!bot) return json(res, 404, { error: "no such task" });
+      if (url.searchParams.get("left") === "1") {
+        const notYours = cloudThreadRefusal(auth, m[2]);
+        if (notYours) return json(res, 403, { error: notYours });
+        const left = deps.temporaryChats?.left(bot.id, m[2]) ?? "kept";
+        return json(res, 200, { left, bot: publicBot(store.bot(bot.id) ?? bot) });
+      }
       const refusal = deleteRefusal(auth, bot.id, m[2]);
       if (refusal) return json(res, refusal.status, { error: refusal.error });
       const updated = deleteTasks(bot.id, [m[2]]);

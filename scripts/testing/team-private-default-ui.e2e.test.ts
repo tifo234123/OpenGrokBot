@@ -99,7 +99,7 @@ async function openAs(who: Who, size: readonly [string, string], query = "") {
     async openBot(id: string) {
       await evaluate(DISMISS);
       await click(`[data-sidebar-bot-row="${id}"]`);
-      await until(`document.querySelector('textarea[placeholder^="Message"]')`);
+      await until(`document.querySelector('textarea[aria-label^="Message"]')`);
     },
     async openList() {
       await evaluate(DISMISS);
@@ -107,7 +107,7 @@ async function openAs(who: Who, size: readonly [string, string], query = "") {
       await until(`document.querySelector('button[aria-label="Open bot list"][aria-expanded="true"]')`, 30_000);
     },
     async say(text: string) {
-      await evaluate(`(() => { const field = document.querySelector('textarea[placeholder^="Message"]'); field.focus();
+      await evaluate(`(() => { const field = document.querySelector('textarea[aria-label^="Message"]'); field.focus();
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, ${JSON.stringify(text)});
         field.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
       await browser("press", "Enter");
@@ -184,7 +184,7 @@ async function openAs(who: Who, size: readonly [string, string], query = "") {
     expect([(quotes as Bot & { createdBy?: string }).createdBy, quotes.yourAccess], "he looks after it").toEqual([address("rui"), "edit"]);
     for (const admin of ["olive", "ada"] as const) expect((await botsOf(admin)).find((bot) => bot.id === quotes.id)?.yourAccess, admin).toBe("edit");
 
-    await rui.until(`document.querySelector('[data-sidebar-bot-row="${quotes.id}"]') && document.querySelector('textarea[placeholder^="Message"]')`);
+    await rui.until(`document.querySelector('[data-sidebar-bot-row="${quotes.id}"]') && document.querySelector('textarea[aria-label^="Message"]')`);
     await expect.poll(rui.audience, { timeout: 30_000 }).toBe("me:Private · only you");
     await expect.poll(rui.sharedWith, { timeout: 30_000 }).toBe("private");
     expect(await rui.faces(), "no face and no mark beside Share").toEqual([]);
@@ -313,7 +313,7 @@ async function openAs(who: Who, size: readonly [string, string], query = "") {
     await rui.ready();
     await rui.openList();
     await rui.click(`[data-sidebar-bot-row="${quotes.id}"]`);
-    await rui.until("document.querySelector('textarea[placeholder^=\"Message\"]') && document.querySelector('[data-header-share]')");
+    await rui.until("document.querySelector('textarea[aria-label^=\"Message\"]') && document.querySelector('[data-header-share]')");
     await expect.poll(rui.sharedWith, { timeout: 30_000 }).toBe("people");
     expect(await rui.faces(), "one count for the two people").toEqual(["more:Marta, Ben"]);
     expect(await rui.fits("[data-header-share]"), "who it is shared with and Share are on screen").toBe(true);

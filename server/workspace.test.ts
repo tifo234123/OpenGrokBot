@@ -556,6 +556,15 @@ describe("workspace", () => {
     expect(memorySystemPrompt(BOT, { managedWrites: true, fileTools: false, writesRefused: true })).toContain("look it up with session_search");
   });
 
+  it("tells a temporary chat's turn to keep nothing, and still shows it the memory", () => {
+    writeMemoryFile(BOT, "- The owner likes figs.");
+    const prompt = memorySystemPrompt(BOT, { managedWrites: true, fileTools: true, writesRefused: "temporary" });
+    expect(prompt).toContain("This is a temporary chat: the person turned its history off");
+    expect(prompt).toContain("do not call memory_update or memory_log");
+    expect(prompt).toContain("- The owner likes figs.");
+    expect(prompt).not.toContain("on this Cloud only a conversation that only its owner writes in");
+  });
+
   it("tells a turn whose notes would be refused where facts go, and still shows it the memory", () => {
     const empty = memorySystemPrompt(BOT, { managedWrites: true, fileTools: true, writesRefused: true });
     expect(empty).toContain("Notes cannot be saved from this conversation");

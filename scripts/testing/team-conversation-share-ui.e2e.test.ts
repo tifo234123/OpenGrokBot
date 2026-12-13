@@ -75,7 +75,7 @@ async function openAs(who: Who, size: readonly [string, string]) {
       await expect.poll(async () => (await audience())?.split(":")[0], { timeout: 30_000 }).toBe(on);
     },
     async say(text: string) {
-      await evaluate(`(() => { const field = document.querySelector('textarea[placeholder^="Message"]'); field.focus();
+      await evaluate(`(() => { const field = document.querySelector('textarea[aria-label^="Message"]'); field.focus();
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, ${JSON.stringify(text)});
         field.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
       await browser("press", "Enter");

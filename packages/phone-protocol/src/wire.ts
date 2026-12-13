@@ -190,6 +190,11 @@ export interface WireTask extends InboxTask, HandoffStatusField, TaskCreation {
    * setup request. Server-owned; a client only shows it. `by`: who pressed, where several people share the place (their
    * reactor key); only their next line takes it, and only they see its chip. */
   setupRequest?: { at: number; by?: string };
+  /** History is off: a temporary chat, kept out of conversation lists, memory and search, and deleted once the person
+   * leaves it. Only true is stored. */
+  temporary?: true;
+  /** This conversation's own reply style; absent follows the bot's. */
+  replyStyle?: ReplyStyle;
 }
 
 /** One thread's keep-warm window as a client shows it. Times are epoch ms. */

@@ -8,7 +8,7 @@ import { archiveIndex, matchNotes, noteSnippet, noteTerms, replaces, sameWord } 
 import { hasCjk } from "./cjk-search.ts";
 import { join } from "node:path";
 
-type RecallOwner = { id: string; threadId: string; tasks?: readonly { threadId: string }[] };
+type RecallOwner = { id: string; threadId: string; tasks?: readonly { threadId: string; temporary?: true }[] };
 type RecallRoom = { threadId: string; memberIds: readonly string[]; tasks?: readonly { threadId: string }[] };
 
 /** A room that feeds fewer people than the bot stays out, or its lines would reach them. */
@@ -22,8 +22,10 @@ export function recallRooms<Room extends RecallRoom, Bot extends RecallOwner>(ro
   return byThread;
 }
 
+/** A temporary chat (History off) is never recalled, from itself or any other conversation. */
 export function recallThreadIds(bot: RecallOwner, rooms: ReadonlyMap<string, unknown>): string[] {
-  return [...new Set([bot.threadId, ...(bot.tasks ?? []).map((task) => task.threadId), ...rooms.keys()])];
+  const temporary = new Set((bot.tasks ?? []).filter((task) => task.temporary).map((task) => task.threadId));
+  return [...new Set([bot.threadId, ...(bot.tasks ?? []).map((task) => task.threadId), ...rooms.keys()])].filter((id) => !temporary.has(id));
 }
 
 export const RECALL_MIN_CHARS = 8;

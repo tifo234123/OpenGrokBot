@@ -144,7 +144,7 @@ async function openApp(server: { url: string; port: number; dataDir: string; log
   const openChat = async (bot: string, thread?: string) => {
     const id = options.bots[bot];
     await expect.poll(() => evaluate(`(() => { const row = document.querySelector('[data-sidebar-bot-row="${id}"]'); row?.click(); return Boolean(row); })()`), { timeout: 15_000 }).toBe(true);
-    await expect.poll(() => evaluate("document.querySelector('textarea')?.getAttribute('placeholder') ?? ''"), { timeout: 15_000 }).toBe(`Message ${bot}`);
+    await expect.poll(() => evaluate("document.querySelector('textarea')?.getAttribute('aria-label') ?? ''"), { timeout: 15_000 }).toBe(`Message ${bot}`);
     if (!thread || (await text()).includes(thread)) return;
     await evaluate(`document.querySelector('button[aria-label="Expand ${bot} threads"]')?.click(); true`);
     await expect.poll(() => evaluate(`(() => { const botRow = document.querySelector('[data-sidebar-bot-row="${id}"]'); const row = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(thread)} && (botRow.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)); row?.click(); return Boolean(row); })()`)).toBe(true);

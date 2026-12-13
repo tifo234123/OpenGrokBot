@@ -218,7 +218,7 @@ export interface ModelSelection {
   variant?: string;
 }
 
-export interface Task extends Pick<WireTask, "heldUnread" | "private" | "shared" | "sharedWith" | "setupRequest" | "inbox" | "openAsks" | "askedBy" | "handoff" | "sideOf" | "contextMode" | "machine"> {
+export interface Task extends Pick<WireTask, "temporary" | "replyStyle" | "heldUnread" | "private" | "shared" | "sharedWith" | "setupRequest" | "inbox" | "openAsks" | "askedBy" | "handoff" | "sideOf" | "contextMode" | "machine"> {
   waitingForTeammates?: boolean; sharedChat?: true;
   threadId: string;
   origin?: import("../../shared/wire").ForkOrigin;
@@ -387,18 +387,18 @@ export type TaskUpdatePatch = Partial<Pick<Task, "modelSelection" | "approvalMod
   archivedAt?: number | null;
   snoozedUntil?: number | null;
   surface?: Task["surface"] | null;
-  pinned?: boolean;
+  pinned?: boolean; temporary?: boolean; replyStyle?: Task["replyStyle"] | null;
   link?: string | null;
 };
 
 function taskPatchFields(patch: TaskUpdatePatch): Partial<Task> {
-  const { acknowledgeLocalAuto: _localAck, updateBotDefault: _modelDefault, resetApprovalToAsk, projectId, archivedAt, snoozedUntil, surface, pinned, link, ...fields } = patch;
+  const { acknowledgeLocalAuto: _localAck, updateBotDefault: _modelDefault, resetApprovalToAsk, projectId, archivedAt, snoozedUntil, surface, pinned, link, temporary, replyStyle, ...fields } = patch;
   return { ...fields, ...(resetApprovalToAsk ? { approvalMode: "ask", autoApprove: false, alwaysAllow: [] } : {}),
     ...(projectId === undefined ? {} : { projectId: projectId ?? undefined }),
     ...(archivedAt === undefined ? {} : { archivedAt: archivedAt ?? undefined }),
     ...(snoozedUntil === undefined ? {} : { snoozedUntil: snoozedUntil ?? undefined }),
     ...(surface === undefined ? {} : { surface: surface ?? undefined, surfaceAuto: undefined }),
-    ...(pinned === undefined ? {} : { pinned: pinned ? true : undefined }),
+    ...(pinned === undefined ? {} : { pinned: pinned ? true : undefined }), ...(temporary === undefined ? {} : { temporary: temporary ? true : undefined }), ...(replyStyle === undefined ? {} : { replyStyle: replyStyle ?? undefined }),
     ...(link === undefined ? {} : { link: link ?? undefined }) };
 }
 

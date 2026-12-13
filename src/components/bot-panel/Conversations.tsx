@@ -226,7 +226,7 @@ function useBotThreads(bot: Bot) {
   const side = useConversationSide(bot);
   const tasks = bot.tasks ?? [{ threadId: bot.threadId, title: t("task.newShort"), createdAt: 0 }];
   const threads = (side ? tasksOfSide({ ...bot, tasks }, side) : tasks)
-    .filter((task) => !task.routineRunId)
+    .filter((task) => !task.routineRunId && !task.temporary)
     .map((task) => {
       const thread = currentTaskBot(bot, task.threadId);
       return {
