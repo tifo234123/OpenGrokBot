@@ -28,7 +28,7 @@ export function glossTones(body: GlossBody, bodyColor?: string | null, faceColor
   const custom = bodyColor && /^#[0-9a-f]{6}$/i.test(bodyColor) ? bodyColor : null;
   const light = custom ? mix(custom, "#ffffff", isDark(custom) ? 0.22 : 0.45) : body.light;
   const deep = custom ?? body.deep;
-  const ink = face ?? (custom ? (isDark(custom) ? "#f5f5f5" : "#111113") : body.ink);
+  const ink = face ?? (custom ? (isDark(custom) && mascotFaceInk("white")) || "#111113" : body.ink);
   return { light, deep, ink, key: `${light.slice(1)}${deep.slice(1)}` };
 }
 

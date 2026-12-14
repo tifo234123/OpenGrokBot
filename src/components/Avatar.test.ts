@@ -50,6 +50,11 @@ describe("MausAvatar body", () => {
     expect(stops(render({ bodyColor: "not a colour" }))).not.toContain("not a colour");
   });
 
+  it("wears the bot colour on an engine-drawn body whose body colour is the skin's ink", () => {
+    expect(render({ bodyId: "star", bodyColor: "ink" })).toBe(render({ bodyId: "star" }));
+    expect(render({ bodyId: "star", bodyColor: "#123456" })).not.toBe(render({ bodyId: "star" }));
+  });
+
   it("falls back to the cursor for an unknown body", () => {
     // SAFETY: "hexagram" is deliberately not a MascotBodyId, to exercise the runtime fallback for persisted or streamed
     // data.
