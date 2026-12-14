@@ -35,11 +35,11 @@ export function isLightHex(hex: string): boolean {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 140;
 }
 
-function skinInk(): string {
-  if (typeof document === "undefined") return "#f5f5f5";
+function skinInk(): string | undefined {
+  if (typeof document === "undefined") return undefined;
   const ink = getComputedStyle(document.documentElement).getPropertyValue("--color-ink").trim().toLowerCase();
   if (/^#[0-9a-f]{6}$/.test(ink)) return ink;
-  return /^#[0-9a-f]{3}$/.test(ink) ? `#${ink.slice(1).replace(/./g, "$&$&")}` : "#f5f5f5";
+  return /^#[0-9a-f]{3}$/.test(ink) ? `#${ink.slice(1).replace(/./g, "$&$&")}` : undefined;
 }
 
 export function paletteSwatch(id: PaletteId): PaletteSwatch {
@@ -59,14 +59,22 @@ export function swatchForTint(tint: string | null | undefined): PaletteId | unde
   return PALETTE_IDS.find((id) => paletteSwatch(id).tint === value);
 }
 
-export function paletteLabel(id: PaletteId, ink: string = skinInk()): LocaleKey {
-  if (id === "mono") return isLightHex(ink) ? "mascotColor.white" : "mascotColor.black";
+/** `ink`: the skin's ink as `#rrggbb`; a skin whose ink can't be read counts as a dark one. */
+export function paletteLabel(id: PaletteId, ink: string | undefined = skinInk()): LocaleKey {
+  if (id === "mono") return ink === undefined || isLightHex(ink) ? "mascotColor.white" : "mascotColor.black";
   return `mascotColor.${id}`;
+}
+
+/** The swatch a drafted look is ringed on: the one its body colour came from, else the one that wears its bot colour.
+ * Undefined when the palette has neither: then no swatch is ringed and the look keeps its own colour. */
+export function swatchForLook(look: { color: MausColor; bodyColor?: string }): PaletteId | undefined {
+  if (look.bodyColor) return swatchForTint(look.bodyColor);
+  return PALETTE_IDS.find((id) => id === look.color) ?? (look.color === "silver" ? "gray" : undefined);
 }
 
 const distance = (a: string, b: string) => channels(a).reduce((sum, value, index) => sum + (value - channels(b)[index]!) ** 2, 0);
 
-/** The swatch a bot colour opens on: the one of the same name, else the nearest tint. */
+/** The swatch a new bot's first colour opens on: the one of the same name, else the nearest tint. */
 export function swatchForColor(color: MausColor): PaletteId {
   const named = PALETTE_IDS.find((id) => id === color);
   if (named) return named;

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { paletteLabel, paletteSwatch, swatchForColor, swatchForTint, type PaletteId } from "@/lib/bot-look";
-import { MAUS_COLORS, type MausColor } from "@/lib/mascot";
+import { useModalDialog } from "@/hooks/use-modal-dialog";
+import { paletteLabel, paletteSwatch, swatchForColor, swatchForLook, type PaletteId } from "@/lib/bot-look";
+import { MAUS_COLOR_LABEL, MAUS_COLORS, type MausColor } from "@/lib/mascot";
 import { bodyName } from "@/lib/mascot-names";
 import { setNewBotNameAsker, unwornColor, type NewBotAnswer, type NewBotAudience, type NewBotPrefill } from "@/lib/new-bot";
 import { askPersonalityCreator, isPersonalityCreator } from "@/lib/personality-creator";
@@ -15,6 +15,7 @@ import { BOT_PROFILE_LIMITS } from "../../../shared/bot-profile";
 import type { GlossBodyId } from "../../../shared/gloss-bodies";
 import { GENERAL_AGENT_PROMPT } from "../../../shared/personality-creator";
 import { AgentPromptStep, type PromptChoice } from "../AgentPromptStep";
+import { Layer } from "../Layer";
 import { MorphingMascot } from "./MorphingMascot";
 import { PalettePicker, ShapePicker } from "./LookPickers";
 import { reducedMotion } from "../MenuMotion";
@@ -26,15 +27,36 @@ type Phase = "open" | "creating" | "leaving";
 const FIRST_BODY: GlossBodyId = "pebble";
 const LEAVE_MS = 200;
 
+function CardFrame({ card, phase, compact, busy, onEscape, onClose, onSubmit, children }: {
+  card: RefObject<HTMLFormElement | null>; phase: Phase; compact: boolean; busy: boolean;
+  onEscape: () => void; onClose: () => void; onSubmit: () => void; children: ReactNode;
+}) {
+  useModalDialog(card, onEscape);
+  return (
+    <div className="ui-scrim create-bot-scrim fixed inset-0 z-50 flex items-center justify-center" data-phase={phase}
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <form ref={card} tabIndex={-1} data-new-bot-name data-compact={compact || undefined} data-phase={phase} role="dialog" aria-modal="true"
+        aria-labelledby="new-bot-name-title" aria-busy={busy || undefined}
+        className="ui-modal create-bot-card text-ink outline-none"
+        onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
+        onKeyDownCapture={(event) => { if (imeComposing(event.nativeEvent)) event.stopPropagation(); }}>
+        {children}
+      </form>
+    </div>
+  );
+}
+
 /** Add agent: the bot's name, its shape and colour over a live preview, its instructions, and on a team who can use it,
  * asked before it is made. The card stays up with the button spinning while the bot is made, then slides away onto its
- * chat. Inside a department it is that department's by default. A Personality Creator draft opens it filled in. */
+ * chat; closed before that, the bot is still made. A refusal is shown on the card, which keeps what was entered.
+ * Inside a department it is that department's by default. A Personality Creator draft opens it filled in. */
 export function CreateBotCard() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [phase, setPhase] = useState<Phase>("open");
+  const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [body, setBody] = useState<GlossBodyId>(FIRST_BODY);
-  const [swatch, setSwatch] = useState<PaletteId>("green");
+  const [swatch, setSwatch] = useState<PaletteId | undefined>("green");
   const [tint, setTint] = useState(() => paletteSwatch("green").tint);
   const [color, setColor] = useState<MausColor>("green");
   const [cheer, setCheer] = useState(0);
@@ -53,42 +75,57 @@ export function CreateBotCard() {
   const input = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLFormElement>(null);
   const leaving = useRef(0);
+  const sent = useRef<NewBotAnswer | null>(null);
+  const asking = useRef<Question | null>(null);
+  asking.current = question;
   useEffect(() => {
-    const leave = (bot: unknown) => {
-      if (!bot || reducedMotion()) { setQuestion(null); return; }
-      setPhase("leaving");
-      leaving.current = window.setTimeout(() => setQuestion(null), LEAVE_MS);
-    };
     setNewBotNameAsker((department, team, prefill?: NewBotPrefill) => new Promise((resolve) => {
       window.clearTimeout(leaving.current);
       const drafted = prefill?.look;
-      const opening = swatchForTint(drafted?.bodyColor) ?? swatchForColor(drafted?.color ?? firstColorRef.current);
+      const ringed = drafted ? swatchForLook(drafted) : swatchForColor(firstColorRef.current);
+      const worn = ringed && paletteSwatch(ringed);
+      const opening = drafted?.color ?? worn?.color ?? firstColorRef.current;
       setName(prefill?.name ?? "");
       setBody(prefill?.look.mascotBody ?? FIRST_BODY);
-      setSwatch(opening);
-      setTint(drafted ? drafted.bodyColor ?? MAUS_COLORS[drafted.color].toLowerCase() : paletteSwatch(opening).tint);
-      setColor(drafted?.color ?? paletteSwatch(opening).color);
+      setSwatch(ringed);
+      setTint(drafted?.bodyColor?.toLowerCase() ?? worn?.tint ?? MAUS_COLORS[opening].toLowerCase());
+      setColor(opening);
       setPromptChoice(prefill ? "own" : "general");
       setPromptText(prefill?.soul ?? GENERAL_AGENT_PROMPT);
       setAudience(department ? "department" : "me");
       setPhase("open");
+      setError(null);
       setEngaged(false);
+      sent.current = null;
       setQuestion({ department, team, answer: resolve });
-    }), leave);
-    return () => { setNewBotNameAsker(null); window.clearTimeout(leaving.current); };
+    }), {
+      made: (answer) => {
+        if (sent.current !== answer) return;
+        sent.current = null;
+        if (reducedMotion()) { setQuestion(null); return; }
+        setPhase("leaving");
+        leaving.current = window.setTimeout(() => setQuestion(null), LEAVE_MS);
+      },
+      refused: (answer, message) => {
+        if (sent.current !== answer) return null;
+        sent.current = null;
+        return new Promise((resolve) => {
+          setQuestion((asked) => asked && { ...asked, answer: resolve });
+          setError(message);
+          setPhase("open");
+        });
+      },
+    });
+    return () => { setNewBotNameAsker(null); window.clearTimeout(leaving.current); asking.current?.answer(null); };
   }, []);
   const open = question !== null;
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    input.current?.focus();
-    return () => { if (opener?.isConnected) opener.focus(); };
-  }, [open]);
+  useEffect(() => { if (open) input.current?.focus(); }, [open]);
+  useEffect(() => { if (error) input.current?.focus(); }, [error]);
   if (!question) return null;
   const { department, team } = question;
   const busy = phase !== "open";
   const compact = focused && engaged && !busy;
-  const done = (value: NewBotAnswer | null) => { setQuestion(null); question.answer(value); };
+  const close = () => { sent.current = null; setQuestion(null); question.answer(null); };
   const askCreator = promptChoice === "creator";
   const chooseSwatch = (id: PaletteId) => {
     if (busy) return;
@@ -103,42 +140,28 @@ export function CreateBotCard() {
     if (busy) return;
     if (askCreator) {
       const text = name.trim()
-        ? t("addAgent.prompt.askMessage", { name: name.trim(), body: bodyName(body), color: t(paletteLabel(swatch)) })
+        ? t("addAgent.prompt.askMessage", { name: name.trim(), body: bodyName(body), color: t(swatch ? paletteLabel(swatch) : MAUS_COLOR_LABEL[color]) })
         : t("addAgent.prompt.askMessageUnnamed");
-      done(null);
+      close();
       askPersonalityCreator(dispatch, bots, text, showThreads);
       return;
     }
     if (!name.trim()) return;
     const soul = promptChoice === "own" ? promptText.trim() || GENERAL_AGENT_PROMPT : GENERAL_AGENT_PROMPT;
+    const answer: NewBotAnswer = { name: name.trim(), audience, look: look(), soul };
+    sent.current = answer;
+    setError(null);
     setPhase("creating");
     input.current?.blur();
     card.current?.focus();
-    question.answer({ name: name.trim(), audience, look: look(), soul });
+    question.answer(answer);
   };
-  return createPortal(
-    <div className="ui-scrim create-bot-scrim fixed inset-0 z-50 flex items-center justify-center" data-phase={phase}
-      onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) done(null); }}>
-      <form ref={card} tabIndex={-1} data-new-bot-name data-compact={compact || undefined} data-phase={phase} role="dialog" aria-modal="true"
-        aria-labelledby="new-bot-name-title" aria-busy={busy || undefined}
-        className="create-bot-card bg-menu text-ink outline-none"
-        onSubmit={(event) => { event.preventDefault(); create(); }}
-        onKeyDown={(event) => {
-          if (imeComposing(event.nativeEvent)) { event.stopPropagation(); return; }
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            if (compact) { setEngaged(false); return; }
-            if (!busy) done(null);
-          }
-          if (event.key !== "Tab") return;
-          const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("input, select, textarea, button:enabled")]
-            .filter((control) => !control.closest("[inert]"));
-          const first = controls[0], last = controls.at(-1);
-          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-        }}>
+  return (
+    <Layer modal>
+      <CardFrame card={card} phase={phase} compact={compact} busy={busy} onClose={close} onSubmit={create}
+        onEscape={() => { if (compact) setEngaged(false); else close(); }}>
         <div className="create-bot-head">
-          <button type="button" onClick={() => { if (!busy) done(null); }} aria-label={t("common.close")} title={t("common.close")}
+          <button type="button" onClick={close} aria-label={t("common.close")} title={t("common.close")}
             className="create-bot-close"><X size={18} aria-hidden="true" /></button>
           <h2 id="new-bot-name-title" className="truncate text-center text-[17px] font-semibold">
             {department ? t("newBot.inDepartment", { department }) : t("addAgent.title")}
@@ -175,6 +198,7 @@ export function CreateBotCard() {
           </div>
         </div>
         <div className="create-bot-dock">
+          {error && <p role="alert" data-add-agent-error className="mt-4 text-center text-[13px] leading-[18px] text-danger">{error}</p>}
           <button type="submit" disabled={!busy && !askCreator && !name.trim()} aria-disabled={busy || undefined}
             onMouseDown={(event) => { if (compact) event.preventDefault(); }}
             className={cn("create-bot-submit ui-button ui-button-pill ui-button-primary", busy && "pointer-events-none")}>
@@ -183,7 +207,7 @@ export function CreateBotCard() {
           </button>
           <span role="status" className="sr-only">{busy ? t("addAgent.creating") : ""}</span>
         </div>
-      </form>
-    </div>, document.body,
+      </CardFrame>
+    </Layer>
   );
 }

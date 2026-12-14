@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAUS_COLOR_NAMES } from "./mascot";
-import { LOOK_BODIES, PALETTE_IDS, paletteLabel, paletteSwatch, swatchForColor, swatchForTint } from "./bot-look";
+import { LOOK_BODIES, PALETTE_IDS, paletteLabel, paletteSwatch, swatchForColor, swatchForLook, swatchForTint } from "./bot-look";
 
 describe("bot look", () => {
   it("offers thirteen shapes and twelve colours", () => {
@@ -25,6 +24,15 @@ describe("bot look", () => {
     expect(swatchForTint("#F0A030")).toBe("amber");
     expect(swatchForTint("ink")).toBe("mono");
     expect(swatchForTint("#123456")).toBeUndefined();
-    for (const color of MAUS_COLOR_NAMES) expect(PALETTE_IDS).toContain(swatchForColor(color));
+  });
+
+  it("rings a drafted look on the swatch that wears its colour, and on none when the palette has no such colour", () => {
+    expect(swatchForLook({ color: "teal" })).toBe("teal");
+    expect(swatchForLook({ color: "silver" })).toBe("gray");
+    expect(swatchForLook({ color: "orange", bodyColor: "#F0A030" })).toBe("amber");
+    expect(swatchForLook({ color: "coral" })).toBeUndefined();
+    expect(swatchForLook({ color: "cyan" })).toBeUndefined();
+    expect(swatchForLook({ color: "chrome" })).toBeUndefined();
+    expect(swatchForLook({ color: "green", bodyColor: "#123456" })).toBeUndefined();
   });
 });

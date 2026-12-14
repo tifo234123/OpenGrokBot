@@ -8,9 +8,9 @@ import { GlossAvatar } from "../GlossAvatar";
 
 /** One tab stop per radio group: the arrows move the choice and the focus with it, wrapping, and Home and End go to
  * the ends. */
-export function radioKeys<T extends string>(options: readonly T[], value: T, choose: (next: T) => void) {
+export function radioKeys<T extends string>(options: readonly T[], value: T | undefined, choose: (next: T) => void) {
   return (event: KeyboardEvent<HTMLElement>) => {
-    const index = options.indexOf(value), last = options.length - 1;
+    const index = value === undefined ? -1 : options.indexOf(value), last = options.length - 1;
     const next = event.key === "Home" ? 0 : event.key === "End" ? last
       : event.key === "ArrowRight" || event.key === "ArrowDown" ? (index >= last ? 0 : index + 1)
       : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (index <= 0 ? last : index - 1) : null;
@@ -21,7 +21,7 @@ export function radioKeys<T extends string>(options: readonly T[], value: T, cho
   };
 }
 
-const tabStop = <T extends string>(options: readonly T[], value: T, option: T) => option === (options.includes(value) ? value : options[0]) ? 0 : -1;
+const tabStop = <T extends string>(options: readonly T[], value: T | undefined, option: T) => option === (value !== undefined && options.includes(value) ? value : options[0]) ? 0 : -1;
 
 /** `keepFocus`: a press doesn't take focus from the field being typed in. */
 const holdFocus = (keepFocus: boolean | undefined) => (event: MouseEvent) => { if (keepFocus) event.preventDefault(); };
@@ -43,8 +43,9 @@ export function ShapePicker({ value, onChange, bodyColor, labelledBy, keepFocus 
   );
 }
 
+/** `value`: undefined rings no swatch, for a colour the palette doesn't have. */
 export function PalettePicker({ value, onChange, labelledBy, keepFocus }: {
-  value: PaletteId; onChange: (swatch: PaletteId) => void; labelledBy: string; keepFocus?: boolean;
+  value: PaletteId | undefined; onChange: (swatch: PaletteId) => void; labelledBy: string; keepFocus?: boolean;
 }) {
   return (
     <div role="radiogroup" aria-labelledby={labelledBy} className="create-bot-colors" onKeyDown={radioKeys(PALETTE_IDS, value, onChange)}>
