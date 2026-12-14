@@ -126,7 +126,7 @@ describe("an agent draft in chat", () => {
     const sheet = document.querySelector<HTMLFormElement>("[data-new-bot-name]")!;
     expect(sheet.querySelector("input")!.value).toBe("Inbox Helper");
     expect(sheet.querySelector("[data-add-agent-preview]")!.getAttribute("data-add-agent-preview")).toBe("droplet");
-    expect(sheet.querySelector("[data-add-agent-color][aria-checked='true']")!.getAttribute("data-add-agent-color")).toBe("orange");
+    expect(sheet.querySelector("[data-add-agent-color][aria-checked='true']"), "coral is not one of the swatches").toBeNull();
     expect(sheet.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!.value).toBe("You are a careful email helper.");
     await act(async () => [...sheet.querySelectorAll("button")].find((button) => button.type === "submit")!.click());
     await act(async () => { await made; });
