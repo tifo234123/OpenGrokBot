@@ -123,7 +123,7 @@ describe("Simple mode's lettered option card", () => {
   );
   const region = { title: "Pick a region", subtitle: "Where should the bucket live?", options: ["us-east-1", "eu-west-1"] };
 
-  it("waits with its title, its question, one lettered choice each, a dismiss control and Or reply below", () => {
+  it("waits with its title, its question, one lettered choice each and Or reply below", () => {
     const markup = render({ ...region, requestId: "r1" });
     expect(markup).toContain('data-ask-card="pending"');
     expect(markup).toContain('data-lettered=""');
@@ -133,9 +133,9 @@ describe("Simple mode's lettered option card", () => {
     expect(markup.match(/data-ask-choice=""/g)).toHaveLength(2);
     expect(markup).not.toMatch(/<button[^>]*data-ask-choice=""[^>]*disabled=""/);
     expect(markup).not.toContain("aria-keyshortcuts");
-    expect(markup).toContain(`aria-label="${t("onboarding.card.dismiss")}"`);
     expect(markup).toContain(">Or reply below</button>");
     expect(markup).not.toContain("<textarea");
+    expect(render(region), "a quiz that is no live ask can be dismissed").toContain(`aria-label="${t("onboarding.card.dismiss")}"`);
   });
 
   it("offers a closed set of choices with no Or reply below", () => {

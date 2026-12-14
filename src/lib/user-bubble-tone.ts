@@ -186,8 +186,9 @@ function darkInkTone(palette: string): UserBubbleTone {
   };
 }
 
+/** A colour this build does not know takes green's tone, as its mascot is drawn green. */
 export function userBubbleTone(color: MausColor): UserBubbleTone {
-  return paletteTone(MAUS_COLORS[color]);
+  return paletteTone(MAUS_COLORS[color] ?? MAUS_COLORS.green);
 }
 
 /** The tone for any bot colour given as `#rrggbb`, such as a mascot's own body tint. */
