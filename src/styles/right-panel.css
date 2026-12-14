@@ -1,0 +1,103 @@
+/* Simple mode's right panel: its sub-views (a routine, Settings) and the profile panel's tabs. */
+
+#computer-panel-tabs-panel-computer:has(> [data-right-panel-view]) > :not([data-right-panel-view]) {
+  display: none;
+}
+
+.right-panel-push {
+  animation: panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-right-panel-pop] #computer-panel-tabs-panel-computer > * {
+  animation: right-panel-pop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes right-panel-pop {
+  from { transform: translateX(-28px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.right-panel-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--color-ink-tertiary);
+}
+
+.right-panel-field {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--color-right-panel-field, var(--color-inset));
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 120ms ease-out;
+}
+.right-panel-field::placeholder { color: var(--color-ink-tertiary); }
+.right-panel-field:focus { border-color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+.right-panel-field:disabled { opacity: 0.5; }
+
+.right-panel-box {
+  border: 1px solid var(--color-hairline);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.right-panel-row {
+  transition: background-color 120ms ease-out;
+}
+.right-panel-row:hover { background-color: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.right-panel-row:active { background-color: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+
+.right-panel-clock {
+  background-color: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.right-panel-pill {
+  display: inline-flex;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out, opacity 120ms ease-out, color 120ms ease-out;
+}
+.right-panel-pill:disabled { cursor: default; opacity: 0.5; }
+.right-panel-pill-dark { background: var(--color-control); color: var(--color-ink); }
+.right-panel-pill-dark:enabled:hover { background: var(--color-raised-hover); }
+.right-panel-pill-light { background: var(--color-ink); color: var(--color-app); }
+.right-panel-pill-light:enabled:hover { background: color-mix(in srgb, var(--color-ink) 88%, var(--color-app)); }
+.right-panel-pill-outline { border: 1px solid var(--color-hairline); color: var(--color-ink); }
+.right-panel-pill-outline:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+
+.right-panel-spin {
+  animation: spin 1s linear infinite;
+}
+
+.profile-tabs-pill {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--color-profile-tab, color-mix(in srgb, var(--color-ink) 9%, transparent));
+}
+
+.profile-panel {
+  background: var(--color-profile-panel, var(--color-app));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .right-panel-push,
+  [data-right-panel-pop] #computer-panel-tabs-panel-computer > *,
+  .right-panel-spin { animation: none; }
+  .right-panel-field, .right-panel-row, .right-panel-pill, .profile-tabs-pill { transition: none; }
+}
+:root[data-reduced-motion="true"] .right-panel-push,
+:root[data-reduced-motion="true"] [data-right-panel-pop] #computer-panel-tabs-panel-computer > *,
+:root[data-reduced-motion="true"] .right-panel-spin { animation: none; }
+:root[data-reduced-motion="true"] :is(.right-panel-field, .right-panel-row, .right-panel-pill, .profile-tabs-pill) { transition: none; }

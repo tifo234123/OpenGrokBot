@@ -202,18 +202,21 @@ describe("named links into the bot panel", () => {
 });
 
 describe("the panel's profile and Library", () => {
-  it("opens on the profile with no tab strip, reaches the Library from its row, and comes back with Back to Profile or Escape", async () => {
+  it("opens on Details under three text tabs, reaches the Library from its row or tab, and comes back from the Details tab or Escape", async () => {
     render(null);
     await settle();
-    expect(host.querySelector('[role="tablist"], [role="tab"]')).toBeNull();
+    expect([...host.querySelectorAll('[role="tab"]')].map((node) => [node.textContent, node.getAttribute("aria-selected")]))
+      .toEqual([["Details", "true"], ["Library", "false"], ["Computer", "false"]]);
     expect(tab()).toBe("details");
     click(host.querySelector("[data-stub-library-row]"));
     expect(tab()).toBe("library");
     expect(host.querySelector("[data-stub-library]")).not.toBeNull();
-    expect(host.querySelector("[data-panel-page-header] h3")!.textContent).toBe("Library");
-    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Back to Profile");
-    click(host.querySelector("[data-panel-back]"));
+    expect(host.querySelector('[data-panel-tab="library"]')!.getAttribute("aria-selected")).toBe("true");
+    click(host.querySelector('[data-panel-tab="details"]'));
     expect(tab()).toBe("details");
+    click(host.querySelector('[data-panel-tab="library"]'));
+    expect(tab()).toBe("library");
+    click(host.querySelector('[data-panel-tab="details"]'));
     click(host.querySelector("[data-stub-library-row]"));
     const event = press(host.querySelector("[data-stub-library]"), "Escape");
     expect(event.defaultPrevented).toBe(true);
@@ -223,20 +226,20 @@ describe("the panel's profile and Library", () => {
 });
 
 describe("the panel's top", () => {
-  it("has a round × at the row's start that closes the panel, then at its end a round Bot settings gear and one round ⋯ menu that finds, shares the bot as a template or copies or downloads the conversation", async () => {
+  it("has at the row's end a round Bot settings gear, one round ⋯ menu that finds, shares the bot as a template or copies or downloads the conversation, and a round × that closes the panel", async () => {
     render(null);
     await settle();
     const top = [...host.querySelectorAll("button")].slice(0, 3);
-    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Close settings", "Bot settings", "More"]);
-    expect(top[0]!.hasAttribute("data-panel-close")).toBe(true);
-    expect(top[0]!.getAttribute("title")).toBe("Close settings");
+    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Bot settings", "More", "Close settings"]);
+    expect(top[2]!.hasAttribute("data-panel-close")).toBe(true);
+    expect(top[2]!.getAttribute("title")).toBe("Close settings");
+    expect(top[2]!.className).toContain("rounded-full");
+    expect(top[2]!.querySelector("svg")!.getAttribute("class")).toContain("lucide-x");
+    expect(top[0]).toBe(gear());
+    expect(top[0]!.getAttribute("title")).toBe("Bot settings");
     expect(top[0]!.className).toContain("rounded-full");
-    expect(top[0]!.querySelector("svg")!.getAttribute("class")).toContain("lucide-x");
-    expect(top[1]).toBe(gear());
-    expect(top[1]!.getAttribute("title")).toBe("Bot settings");
-    expect(top[1]!.className).toContain("rounded-full");
-    expect(top[1]!.parentElement!.className, "pushed to the row's end").toContain("ms-auto");
-    expect(top[2]).toBe(moreButton());
+    expect(top[0]!.parentElement!.className, "pushed to the row's end").toContain("ms-auto");
+    expect(top[1]).toBe(moreButton());
     expect(host.querySelector(".lucide-chevron-left"), "no back chevron on the first page").toBeNull();
     for (const button of top) expect(button.querySelector("span, svg")).not.toBeNull();
     click(moreButton());
@@ -245,22 +248,23 @@ describe("the panel's top", () => {
     expect(keys).not.toContain("bot-settings");
     expect(keys.slice(-3)).toEqual(["publish", "copy", "download"]);
     press(moreButton(), "Escape");
-    click(top[0]!);
+    click(top[2]!);
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("adds the round Share button that opens who has access after the ⋯ menu on a team, with × still first", async () => {
+  it("adds the round Share button that opens who has access after the ⋯ menu on a team, with × still last", async () => {
     fixture.config = { team: { name: "Acme" } };
     render(null);
     await settle();
-    const top = [...host.querySelectorAll("button")].slice(0, 4);
-    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Close settings", "Bot settings", "More", "Share"]);
-    expect(top[0]!.hasAttribute("data-panel-close")).toBe(true);
-    expect(top[2]).toBe(moreButton());
-    expect(top[3]!.hasAttribute("data-share-bot-button")).toBe(true);
+    const top = [...host.querySelectorAll("button")].slice(0, 3);
+    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Bot settings", "More", "Share"]);
+    expect(top[1]).toBe(moreButton());
+    expect(top[2]!.hasAttribute("data-share-bot-button")).toBe(true);
+    const close = host.querySelector("[data-panel-close]")!;
+    expect(top[2]!.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("opens Bot settings from the header's gear on the Library too, hides the gear on that page, with Back to Profile", async () => {
+  it("opens Bot settings from the header's gear on the Library too, hides the gear on that page, with Back to Details", async () => {
     render(null);
     await settle();
     click(host.querySelector("[data-stub-library-row]"));
@@ -273,7 +277,7 @@ describe("the panel's top", () => {
     click(moreButton());
     expect(menuKeys()).not.toContain("bot-settings");
     press(moreButton(), "Escape");
-    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Back to Profile");
+    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Back to Details");
     click(host.querySelector("[data-panel-back]"));
     expect([tab(), page()]).toEqual(["details", null]);
     expect(gear()).not.toBeNull();

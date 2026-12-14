@@ -270,7 +270,7 @@ describe("Computer panel tabs", () => {
     expect(rendered.nodes.find((node) => node.props["data-testid"] === "where-works")).toBeDefined();
   });
 
-  it("opens on the Screen view in Simple whatever view was stored, with a Screen back from any other view and a close on every view", () => {
+  it("opens on the Screen view in Simple whatever view was stored, with Settings' back on its Settings, a Screen back from any other view and a close on every view", () => {
     fixture.view.current = "files";
     const opened = render(makeBot());
     expect(opened.nodes.find((node) => node.props["data-testid"] === "where-works")).toBeDefined();
@@ -278,7 +278,7 @@ describe("Computer panel tabs", () => {
       const found = rendered.nodes.find((node) => node.type === SimplePanelHeading)!;
       return nodes(SimplePanelHeading(found.props as Parameters<typeof SimplePanelHeading>[0]));
     };
-    expect(heading(opened).find((node) => node.props["data-computer-panel-back"])).toBeUndefined();
+    expect(heading(opened).find((node) => node.props["data-computer-panel-back"])!.props["data-computer-panel-back"]).toBe("settings");
     expect(heading(opened).some((node) => node.props["data-computer-panel-close"])).toBe(true);
     const files = renderOn("files", makeBot());
     expect(files.nodes.some((node) => node.type === ComputerFilesPane)).toBe(true);

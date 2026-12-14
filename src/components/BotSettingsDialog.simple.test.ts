@@ -134,6 +134,7 @@ vi.mock("@/state/store", async (importOriginal) => {
 const { BotSettingsDialog } = await import("./BotSettingsDialog");
 const { BotPanel } = await import("./bot-panel/PanelShell");
 const { PanelHero } = await import("./bot-panel/PanelHero");
+const { ProfileTabs } = await import("./bot-panel/ProfileTabs");
 const { AvatarEditorCard } = await import("./bot-panel/AvatarEditorCard");
 const { DetailsTab, ModelRows } = await import("./bot-panel/DetailsTab");
 const { BotConversations, NewThreadButton, ThreadsPage } = await import("./bot-panel/Conversations");
@@ -333,10 +334,10 @@ beforeEach(() => {
 });
 
 describe("the bot panel in Simple mode", () => {
-  it("has a × close at the start on top, then the Bot settings gear and the ⋯ menu, the hero, and the profile's rows with no tabs", () => {
+  it("has the Bot settings gear, the ⋯ menu and a round × at the end of the top row, the hero, the tabs, and the profile's rows", () => {
     const bot = makeBot();
     const rendered = panel(bot);
-    expect(rendered.html.match(/<button[^>]*>/)![0]).toContain("data-panel-close");
+    expect(rendered.html.indexOf("data-panel-gear")).toBeLessThan(rendered.html.indexOf("data-panel-close"));
     expect(rendered.html).toMatch(/aria-label="Close settings"[^>]*><svg[^>]*lucide-x/);
     expect(ofType(rendered, PanelMoreMenu)!.props).toMatchObject({ bot, place: "home" });
     expect(find(rendered, "data-panel-gear", true).props["aria-label"]).toBe("Bot settings");
@@ -345,35 +346,35 @@ describe("the bot panel in Simple mode", () => {
     const hero = ofType(rendered, PanelHero)!;
     expect(hero.props.bot).toBe(bot);
     expect(hero.props.patch).toBe(patch);
-    expect(has(rendered, "role", "tablist")).toBe(false);
+    expect(ofType(rendered, ProfileTabs)!.props.tab).toBe("details");
     expect(shown(rendered)).toEqual({ tab: "details", page: undefined });
     expect(ofType(rendered, DetailsTab)!.props.bot).toBe(bot);
     expect(rendered.html).toContain('id="bot-settings-title"');
   });
 
-  it("opens the Library from its row, with Back to Profile on its header and on Escape", () => {
+  it("opens the Library tab from its row, and comes back to Details from its tab and on Escape", () => {
     const bot = makeBot();
     openLibrary(panel(bot));
     const rendered = panel(bot);
     expect(shown(rendered).tab).toBe("library");
     expect(ofType(rendered, LibraryTab)!.props.bot).toBe(bot);
     expect(ofType(rendered, DetailsTab)).toBeUndefined();
-    expect(ofType(rendered, PageHeader)!.props).toMatchObject({ back: "Profile", title: "Library" });
-    (ofType(rendered, PageHeader)!.props.onBack as () => void)();
+    expect(ofType(rendered, ProfileTabs)!.props.tab).toBe("library");
+    (ofType(rendered, ProfileTabs)!.props.onTab as (tab: string) => void)("details");
     expect(shown(panel(bot))).toEqual({ tab: "details", page: undefined });
     openLibrary(panel(bot));
     expect(key(panel(bot).nodes[0]!, "Escape").stopPropagation).toHaveBeenCalled();
     expect(shown(panel(bot))).toEqual({ tab: "details", page: undefined });
   });
 
-  it("opens Bot settings from the gear on the profile or the Library, with Back to Profile, and hides the gear there", () => {
+  it("opens Bot settings from the gear on the profile or the Library, with Back to Details, and hides the gear there", () => {
     const bot = makeBot();
     openLibrary(panel(bot));
     openSettings(panel(bot));
     const settings = panel(bot);
     expect(shown(settings)).toEqual({ tab: undefined, page: "settings" });
     expect(has(settings, "data-panel-gear")).toBe(false);
-    expect(ofType(settings, PageHeader)!.props).toMatchObject({ back: "Profile", title: "Bot settings" });
+    expect(ofType(settings, PageHeader)!.props).toMatchObject({ back: "Details", title: "Bot settings" });
     expect(ofType(settings, PageIntro)).toBeUndefined();
     (ofType(settings, PageHeader)!.props.onBack as () => void)();
     expect(shown(panel(bot))).toEqual({ tab: "details", page: undefined });
@@ -385,13 +386,13 @@ describe("the bot panel in Simple mode", () => {
     const page = panel(bot);
     expect(shown(page)).toEqual({ tab: undefined, page: "routines" });
     expect(has(page, "role", "tablist")).toBe(false);
-    expect(ofType(page, PageHeader)!.props).toMatchObject({ back: "Profile", title: "Routines" });
+    expect(ofType(page, PageHeader)!.props).toMatchObject({ back: "Details", title: "Routines" });
     expect(page.html).toContain('id="bot-settings-title"');
     (ofType(page, PageHeader)!.props.onBack as () => void)();
     expect(shown(panel(bot))).toEqual({ tab: "details", page: undefined });
 
     (ofType(panel(bot), DetailsTab)!.props.onOpen as (page: string) => void)("memory");
-    expect(ofType(panel(bot), PageHeader)!.props).toMatchObject({ back: "Profile", title: "What it remembers" });
+    expect(ofType(panel(bot), PageHeader)!.props).toMatchObject({ back: "Details", title: "What it remembers" });
     expect(ofType(panel(bot), PageIntro)).toBeUndefined();
     (ofType(panel(bot), PageHeader)!.props.onBack as () => void)();
 
@@ -421,7 +422,7 @@ describe("the bot panel in Simple mode", () => {
     (ofType(panel(bot), DetailsTab)!.props.onOpen as (page: string) => void)("threads");
     const page = panel(bot);
     expect(shown(page)).toEqual({ tab: undefined, page: "threads" });
-    expect(ofType(page, PageHeader)!.props).toMatchObject({ back: "Profile", title: "Threads" });
+    expect(ofType(page, PageHeader)!.props).toMatchObject({ back: "Details", title: "Threads" });
     expect(ofType(page, NewRoutineButton)).toBeUndefined();
     expect(ofType(page, NewThreadButton)!.props.bot).toBe(bot);
   });
@@ -584,11 +585,11 @@ describe("the hero", () => {
     expect(onEdit).toHaveBeenCalledOnce();
   });
 
-  it("sets the name at 22px, and shows the title line only once one is set", () => {
-    expect(find(hero(makeBot()), "data-panel-rename").props.className).toContain("text-[22px]");
+  it("sets the name at 20px, and offers Add a label until a label is set", () => {
+    expect(find(hero(makeBot()), "data-panel-rename").props.className).toContain("text-[20px]");
     const untitled = hero(makeBot({ title: "" }));
-    expect(has(untitled, "data-panel-label")).toBe(false);
-    expect(untitled.html).not.toContain("Add a label");
+    expect(find(untitled, "data-panel-label").props["data-panel-label-empty"]).toBe("");
+    expect(untitled.html).toContain("Add a label");
   });
 
   it("edits the title inline", () => {

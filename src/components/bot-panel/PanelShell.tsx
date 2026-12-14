@@ -21,6 +21,7 @@ import { PageBody, pageSurfaceCls } from "./pages";
 import { dropSkillDraft, keptSkillDraft } from "./profile-pages";
 import { linkTarget, usePanelLink, type PanelLink } from "./panel-link";
 import { PanelHero } from "./PanelHero";
+import { ProfileComputerTab, ProfileTabs } from "./ProfileTabs";
 import { NewRoutineButton } from "./Routines";
 import { headerIconButtonCls, PageHeader, PageIntro, roundButtonCls } from "./rows";
 
@@ -62,8 +63,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
   const bodyRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const page = stack.at(-1) ?? null;
-  const libraryView = page === null && tab === "library";
-  useFocusKeptInPanel(rootRef, page ?? (libraryView ? "library" : null));
+  useFocusKeptInPanel(rootRef, page);
   const guard = useLeaveGuard(() => dropSkillDraft(bot.id));
 
   const scrollTop = () => bodyRef.current?.scrollTo({ top: 0 });
@@ -122,7 +122,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
     if (ownDialog) return;
     if (editorOpen) closeEditor();
     else if (stack.length > 0) back();
-    else if (libraryView) openTab("details");
+    else if (tab !== "details") openTab("details");
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -137,22 +137,20 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
     )}
     <PanelMoreMenu bot={bot} className={className} place={place} />
   </>;
-  const backLabel = stack.length > 1 ? t(PAGES[stack[stack.length - 2]!].title, { name: bot.name }) : t(TAB_LABEL[libraryView ? "details" : tab]);
+  const backLabel = stack.length > 1 ? t(PAGES[stack[stack.length - 2]!].title, { name: bot.name }) : t(TAB_LABEL[tab]);
 
   return (
-    <div ref={rootRef} className="flex min-h-0 flex-1 flex-col" style={botAccentStyle(bot)} onKeyDown={onKeyDown}>
+    <div ref={rootRef} className="profile-panel flex min-h-0 flex-1 flex-col" style={botAccentStyle(bot)} onKeyDown={onKeyDown}>
       <div {...dragProps} className="flex h-[50px] shrink-0 items-start justify-start gap-2.5 px-[13px] pt-[13px]">
-        {libraryView ? (
-          <PageHeader back={backLabel} title={t(TAB_LABEL.library)} onBack={() => openTab("details")} action={moreMenu(headerIconButtonCls, "page")} />
-        ) : page === null ? <>
-          <button type="button" data-panel-close onClick={close} aria-label={t("botSettings.simple.close")} title={t("botSettings.simple.close")} className={roundButtonCls}>
-            <X size={16} aria-hidden="true" className="pointer-events-none" />
-          </button>
+        {page === null ? (
           <div className="ms-auto flex items-center gap-2.5">
             {moreMenu(roundButtonCls, "home")}
             <ShareBotButton bot={bot} className={roundButtonCls} />
+            <button type="button" data-panel-close onClick={close} aria-label={t("botSettings.simple.close")} title={t("botSettings.simple.close")} className={roundButtonCls}>
+              <X size={16} aria-hidden="true" className="pointer-events-none" />
+            </button>
           </div>
-        </> : (
+        ) : (
           <PageHeader
             back={backLabel}
             title={t(PAGES[page].title, { name: bot.name })}
@@ -169,13 +167,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
       </div>
 
       <div ref={bodyRef} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 pb-7">
-        {libraryView ? (
-          <div data-panel-page-view="library" className="pt-1.5">
-            <span id="bot-settings-title" className="sr-only">{bot.name}</span>
-            <AllBotsButton />
-            <LibraryTab bot={bot} />
-          </div>
-        ) : page === null ? (
+        {page === null ? (
           <>
             <div className="relative mt-3.5" ref={editorRef}>
               <PanelHero
@@ -193,8 +185,18 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
                 </>
               )}
             </div>
+            <div className="mt-4"><ProfileTabs tab={tab} onTab={openTab} /></div>
             <div className="mt-[22px]">
-              <DetailsTab bot={bot} derived={derived} onOpen={openPage} onLibrary={() => openTab("library")} />
+              {tab === "library" ? (
+                <div data-panel-page-view="library">
+                  <AllBotsButton />
+                  <LibraryTab bot={bot} />
+                </div>
+              ) : tab === "computer" ? (
+                <ProfileComputerTab bot={bot} onRoutines={(adding) => { openPage("routines"); if (adding) setAddingRoutine(true); }} />
+              ) : (
+                <DetailsTab bot={bot} derived={derived} onOpen={openPage} onLibrary={() => openTab("library")} />
+              )}
             </div>
           </>
         ) : (

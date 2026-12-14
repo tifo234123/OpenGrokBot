@@ -41,9 +41,9 @@ import { MacLocalControl } from "./MacLocalControl"; import { WindowsLocalContro
 import { LocalComputerAutoWarning } from "./LocalComputerAutoWarning";
 import { busyBoatView, instanceSupportsLocalComputer, localComputerDisabledReason, localComputerSelectable, pageOnRemoteServer, persistedComputerSelectionMatches, isReadyBoatState, resolveBoatPanelAction, shouldPollCloudPreview } from "@/lib/local-computer"; import { LendHere } from "./LendComputerSwitch";
 import { moveBetweenTabs, PANEL_TABS, panelTabProps, scrollTabsWithWheel, TAB_PANEL_FOCUS, tabPanelProps, useAndroidTabFallback } from "./computer-panel-tabs";
-import { PanelBotSettingsButton, PanelRoutinesCard, SimplePanelHeading, SimplePanelLinks, SimplePanelRoutines } from "./ComputerPanelHeading";
+import { PanelBotSettingsButton, PanelRoutinesCard, SimplePanelHeading, SimplePanelLinks, SimplePanelRoutines, SimpleSettingsView } from "./ComputerPanelHeading";
 import { releaseComputerPanelFocus, takeComputerPanelBrowserView, useComputerPanelEntry, useComputerPanelViewRequests } from "@/lib/computer-panel-focus";
-import { PANEL_MIN_WIDTH, useComputerPanelResize } from "./computer-panel-resize";
+import { SIMPLE_PANEL_SIZE, useComputerPanelResize } from "./computer-panel-resize";
 import {
   computerPanelTabs,
   readComputerPanelView,
@@ -125,7 +125,7 @@ export function ComputerPanel({
   onOpenVmWorkspace?: (botId: string) => void;
 }) {
   const { dragProps } = useCaptionChrome();
-  const { panelWidth, maxWidth, separatorRef, separatorWidth, onSeparatorKeyDown, onResizeStart, onResizeMove, onResizeEnd } = useComputerPanelResize();
+  const { panelWidth, minWidth, maxWidth, separatorRef, separatorWidth, onSeparatorKeyDown, onResizeStart, onResizeMove, onResizeEnd } = useComputerPanelResize(useAdvancedMode() ? {} : SIMPLE_PANEL_SIZE);
   const state = useStoreSelector((s) => ({ instances: s.instances, config: s.config, dataResultFocus: s.dataResultFocus?.botId === profileBot.id ? s.dataResultFocus : undefined, signInFocus: s.signInFocus?.botId === profileBot.id ? s.signInFocus : undefined, routines: s.routines, routineRuns: s.routineRuns, computerControl: s.computerControl, bots: s.bots }), sameFields); const { dispatch, flushBotPatches } = useStoreActions();
   const liveTask = profileBot.tasks?.find((task) => task.threadId === profileBot.threadId);
   const livePlace = effectivePlace(profileBot, liveTask);
@@ -1206,7 +1206,7 @@ export function ComputerPanel({
         role="separator"
         aria-orientation="vertical"
         aria-label={t("computer.resizeAria")}
-        aria-valuemin={PANEL_MIN_WIDTH}
+        aria-valuemin={minWidth}
         aria-valuemax={maxWidth}
         aria-valuenow={separatorWidth ?? undefined}
         tabIndex={0}
@@ -1221,7 +1221,7 @@ export function ComputerPanel({
       <div {...dragProps} className="@container/paneltabs ml-1.5 py-3 pl-2.5 pr-4">
         <div className={cn("relative flex items-center justify-center", advanced ? "min-h-7" : "min-h-[34px]")}>
           {advanced && <PanelBotSettingsButton onClick={() => leavePanel({ section: "access" })} />}
-          {!advanced && <SimplePanelHeading botName={bot.name} view={panelView} onChoose={chooseTab} settingsOpen={whereOpen} onSettings={() => { setWhereOpen((open) => !open); if (panelView !== "computer") chooseTab("computer"); }} onClose={() => leavePanel()} />}
+          {!advanced && <SimplePanelHeading botId={bot.id} view={panelView} onChoose={chooseTab} settingsOpen={whereOpen} onSettings={() => { setWhereOpen((open) => !open); if (panelView !== "computer") chooseTab("computer"); }} onClose={() => leavePanel()} />}
           {advanced && <div className="mx-9 flex min-w-0 touch-pan-x gap-0.5 overflow-x-auto whitespace-nowrap rounded-full bg-inset p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-tour="computer-tabs" data-testid="computer-tabs" role="tablist" aria-label={t("computer.tabsAria")} onWheel={scrollTabsWithWheel} onKeyDown={(event) => moveBetweenTabs(event, panelTabs, chooseTab)}>
             {panelTabs.map((view) => {
               const { Icon, label, tour } = PANEL_TABS[view];
@@ -1683,7 +1683,7 @@ export function ComputerPanel({
         <PanelRoutinesCard count={botRoutines.length} run={activeRoutineRun} onOpen={() => selectPanelView("routines")} />
         </> : <>
           <p data-computer-screen-caption="" className="mt-2 text-center text-[13px] text-ink-tertiary">{t("computer.screenOf", { name: bot.name })}</p>
-          {whereOpen && <>
+          {whereOpen && <SimpleSettingsView bot={bot}>
           <div className="mt-4 rounded-xl bg-card p-4" data-testid="where-works">
             <div className="text-[15px] font-medium text-ink">{t("computer.simple.whereWorks", { name: bot.name })}</div>
             <div role="group" aria-label={t("computer.destinationAria")} className="mt-3 grid grid-cols-3 gap-2">
@@ -1737,8 +1737,8 @@ export function ComputerPanel({
             {vpsPhase && <SimpleVpsChoices bot={bot} backend={cloudBackend} onBackend={(backend) => updateComputerSelection({ cloudBackend: backend })}
               onAutoStart={() => dispatch({ type: "updateBot", botId: bot.id, patch: { autoStartVps: !bot.autoStartVps } })} />}
           </div>
-          </>}
-          <SimplePanelRoutines routines={botRoutines} onOpen={() => selectPanelView("routines")} />
+          </SimpleSettingsView>}
+          <SimplePanelRoutines bot={bot} routines={botRoutines} runs={state.routineRuns} />
           <SimplePanelLinks views={panelTabs.filter((view) => view === "browser" || view === "files" || view === "android")} onChoose={chooseTab} />
         </>}
       </div>

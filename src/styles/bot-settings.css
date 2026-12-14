@@ -1,3 +1,4 @@
+@import "./right-panel.css";
 html[data-bot-hero="header"] [data-chathead-pill-slot] [data-bot-hero-mascot],
 html[data-bot-hero="panel"] #bot-panel [data-panel-avatar] {
   view-transition-name: bot-hero-avatar;
