@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { t } from "@/lib/i18n";
-import { registerInAppBanner } from "@/lib/in-app-banner";
+import { bannerLineAfterShown, bannerLineWith, EMPTY_BANNER_LINE, registerInAppBanner, type BannerLine } from "@/lib/in-app-banner";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { reducedMotion } from "@/lib/onboarding";
 import { useShowThreads } from "@/lib/thread-preferences";
@@ -12,40 +12,42 @@ import type { Notification } from "../../../shared/notification";
 import { plainPreviewText } from "../../../shared/plain-preview";
 
 import { BotAvatar } from "../Avatar";
+import { Layer } from "../Layer";
 
 export const BANNER_SHOWN_MS = 5000;
 const DISMISS_DRAG_PX = 24;
 
-/** The in-app banner while Simple mode is on: a bot that finished or waits on the person, over whatever is on screen. */
 export function InAppBannerHost() {
   const advanced = useAdvancedMode();
   if (advanced) return null;
   return <InAppBanner />;
 }
 
-interface Shown {
-  note: Notification;
-  key: number;
-}
-
 function InAppBanner() {
   const store = useStoreRef();
   const showThreads = useShowThreads();
-  const [shown, setShown] = useState<Shown | null>(null);
-  useEffect(() => {
-    let key = 0;
-    return registerInAppBanner((note) => {
-      key += 1;
-      setShown({ note, key });
-      return true;
-    });
-  }, []);
-  if (!shown) return null;
-  const { note } = shown;
-  return <Banner key={shown.key} entry={note} onDone={() => setShown(null)} onOpen={() => {
-    openThread(store.dispatch, { botId: note.botId, threadId: note.threadId }, store.state(), showThreads);
-    setShown(null);
-  }} />;
+  const [line, setLine] = useState(EMPTY_BANNER_LINE);
+  const latest = useRef(line);
+  const change = (next: BannerLine) => {
+    latest.current = next;
+    setLine(next);
+  };
+  useEffect(() => registerInAppBanner((note) => {
+    const next = bannerLineWith(latest.current, note);
+    if (next) change(next);
+    return next !== null;
+  }), []);
+  if (!line.shown) return null;
+  const { note, key } = line.shown;
+  const done = () => change(bannerLineAfterShown(latest.current));
+  return (
+    <Layer>
+      <Banner key={key} entry={note} onDone={done} onOpen={() => {
+        openThread(store.dispatch, { botId: note.botId, threadId: note.threadId }, store.state(), showThreads);
+        done();
+      }} />
+    </Layer>
+  );
 }
 
 function Banner({ entry, onOpen, onDone }: { entry: Notification; onOpen: () => void; onDone: () => void }) {

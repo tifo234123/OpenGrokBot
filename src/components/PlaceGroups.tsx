@@ -115,10 +115,11 @@ export function PlaceListTop({ list, simple, dispatch, children }: { list: Place
 }
 
 /** After this page's own list: each other place's bots, and the way to add a place. `row` and `Item`: the sidebar's own
- * row, so a bot of another place is drawn exactly as one of this place. */
-export function PlaceGroups({ list, simple, dispatch, row, Item }: { list: PlaceList; simple: boolean; dispatch: Dispatch<Action>; row: (bot: Bot) => BotRowProps; Item: ComponentType<BotRowProps> }) {
+ * row, so a bot of another place is drawn exactly as one of this place. `tiles` draws a group's bots together instead. */
+export function PlaceGroups({ list, simple, dispatch, row, Item, tiles }: { list: PlaceList; simple: boolean; dispatch: Dispatch<Action>; row: (bot: Bot) => BotRowProps; Item: ComponentType<BotRowProps>; tiles?: (bots: readonly Bot[]) => ReactNode }) {
   // Another place's rows keep their place: nothing here is dragged, and nothing is dropped on them.
   const draw = (bot: Bot) => { const { botDrag: _drag, botDrop: _drop, botDragging: _dragging, ...props } = row(bot); return <Item key={bot.id} {...props} />; };
+  const drawAll = (bots: readonly Bot[]) => tiles ? tiles(bots) : bots.map(draw);
   const others = list.places.filter((place) => !place.own.here && (list.filter ? place.own.key === list.filter : !list.searching || place.bots.length > 0));
   return <>
     {others.map((place) => {
@@ -129,13 +130,13 @@ export function PlaceGroups({ list, simple, dispatch, row, Item }: { list: Place
           // One place alone has no header to carry its state: the line stands at the top of its list.
           : place.health.line && <p role="status" data-place-health="" className="px-2.5 pb-1 pt-0.5 text-[12px] leading-4 text-ink-tertiary">{place.health.line}</p>}
         {!folded && <div className={cn("flex flex-col gap-0.5", place.health.dim && "opacity-60")}>
-          {loose.map(draw)}
+          {drawAll(loose)}
           {departments.map((department) => {
             const departmentId = `${id}:${department.name}`, shut = !list.icons && list.collapsed(departmentId);
             return <div key={department.name} data-place-department={department.name} className="flex flex-col gap-0.5">
               {!list.icons && <SidebarSectionHeader name={department.name} department quiet={list.grouped} line={simple} reserveMenu={simple} collapsed={shut} reorderable={false} dragging={false}
                 onToggle={list.toggle ? () => list.toggle!(departmentId) : undefined} />}
-              {!shut && department.bots.map(draw)}
+              {!shut && drawAll(department.bots)}
             </div>;
           })}
           {place.bots.length === 0 && !list.icons && own.state === "ready" && <p className="px-2.5 py-1.5 text-[12px] leading-4 text-ink-tertiary">{t("places.empty")}</p>}

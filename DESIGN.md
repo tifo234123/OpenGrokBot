@@ -49,7 +49,9 @@ where they belong instead of adding new places.
   look for at the top. With Thread tabs on, the bot's threads take the pill's
   place in the header as tabs, with the plus at their end. With it off, Simple
   mode's pill opens a bot's threads in a menu under it once it has two, with
-  New thread as the menu's last row.
+  New thread as the menu's last row. A second: Simple's **Home**, which covers
+  the window at desktop widths, has a round **Close** button at the end of its
+  own top row; the chat header gains nothing.
 - **No count badges and no "needs you" summaries** above the sidebar list or
   in the header. A status mark on the row it belongs to is fine.
 - **Settings for one bot live in its bot panel.** App-wide settings live in
@@ -361,14 +363,17 @@ Motion explains a change. It never decorates.
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
   Two exceptions, by the owner's call, both Simple mode only and both measured
-  from the reference app the owner asked us to match: **Home to a chat** pushes
-  the chat in on a critically damped spring (90% of the way in about 150ms,
-  settled by 380ms, no overshoot) while Home drifts 30% the other way, and the
-  way back pops it out over 300ms, ease-out cubic (`src/styles/home.css`).
-  The spring's tail is the settle, not a wait: the chat takes input from its
-  first frame. And on a **cold start** the mascot holds alone on a solid dark
-  ground for 2.5s, once per window session, then cuts to the screen the app
-  restored; a click or a key ends it early, and automation never sees it.
+  from the reference app the owner asked us to match: on a phone, **Home to a
+  chat** pushes the chat in on a critically damped spring (90% of the way in
+  about 150ms, settled by 380ms, no overshoot) while Home drifts 30% the other
+  way, and the way back pops it out over 300ms, ease-out cubic
+  (`src/styles/home.css`). The spring's tail is the settle, not a wait: the
+  chat takes input from its first frame. The pressed bot stays dimmed for
+  120ms before either starts. At desktop widths Home and the chat cross-fade
+  in 200ms instead, so the window's frame and the sidebar never slide. And on
+  a **cold start** the mascot holds alone on a solid dark ground for 2.5s,
+  once per window session, then cuts to the screen the app restored; a click,
+  Escape, Enter or Space ends it early, and automation never sees it.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.
   One exception: a working turn's mascot sprouts from a dot (20%) under the
   person's message and squashes as it lands, within 300ms, because that beat

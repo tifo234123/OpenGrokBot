@@ -7,7 +7,7 @@ import { serverFetch } from "./relay-server";
 export const GIVE_UP_AFTER_MS = 20_000;
 /** After the chat is drawn, long tasks still finishing are waited for this long before the part is sent. */
 export const SETTLE_AFTER_CHAT_MS = 1_500;
-const SIDEBAR_ROW = "[data-sidebar-bot-row]", CHAT_ROW = "[data-mid]";
+const SIDEBAR_ROW = "[data-sidebar-bot-row]", HOME_TILE = "[data-home-tile]", CHAT_ROW = "[data-mid]";
 
 type HostKind = "accounts" | "cloud" | "updates" | "other";
 export interface PageLaunchPart {
@@ -73,7 +73,7 @@ export function startLaunchMarks(deps: LaunchMarkDeps): void {
     } catch {}
   };
   const check = () => {
-    if (marks.sidebarDrawn === undefined && deps.has(SIDEBAR_ROW)) marks.sidebarDrawn = deps.now();
+    if (marks.sidebarDrawn === undefined && (deps.has(SIDEBAR_ROW) || deps.has(HOME_TILE))) marks.sidebarDrawn = deps.now();
     if (marks.chatDrawn === undefined && deps.has(CHAT_ROW)) {
       marks.chatDrawn = deps.now();
       stop();

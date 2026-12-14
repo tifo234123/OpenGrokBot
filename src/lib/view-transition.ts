@@ -1,7 +1,6 @@
 import { flushSync } from "react-dom";
 import { reducedMotion } from "@/lib/onboarding";
 
-/** An attribute set on the document element while one transition runs, for the stylesheet to pick its animation by. */
 export interface ViewTransitionMark {
   name: string;
   value: string;
@@ -9,7 +8,6 @@ export interface ViewTransitionMark {
 
 const latestRun = new Map<string, number>();
 
-/** Runs `update` inside a view transition, or at once with reduced motion or where the browser has none. */
 export function withViewTransition(update: () => void, mark?: ViewTransitionMark): ViewTransition | null {
   if (reducedMotion() || typeof document.startViewTransition !== "function") {
     update();

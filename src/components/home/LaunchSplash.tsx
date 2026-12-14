@@ -4,11 +4,12 @@ import { readAdvancedMode } from "@/lib/interface-mode";
 import { productName } from "@/lib/brand";
 
 import { MausAvatar } from "../Avatar";
+import { Layer } from "../Layer";
 
 export const SPLASH_MS = 2500;
 export const SPLASH_SEEN_KEY = "omb-launch-splash-seen";
+const DISMISS_KEYS: ReadonlySet<string> = new Set(["Escape", "Enter", " "]);
 
-/** Once per window session in Simple mode, never under automation. */
 export function launchSplashDue(storage: Pick<Storage, "getItem"> | null, automated: boolean, advanced: boolean): boolean {
   if (automated || advanced) return false;
   try {
@@ -33,19 +34,28 @@ export function LaunchSplash() {
     try {
       sessionStore()?.setItem(SPLASH_SEEN_KEY, "1");
     } catch {
+      // setItem throws when the browser's storage is full; the splash then shows again on the next load.
     }
     const end = () => setShown(false);
     const timer = setTimeout(end, SPLASH_MS);
-    window.addEventListener("keydown", end);
+    const onKey = (event: KeyboardEvent) => {
+      if (!DISMISS_KEYS.has(event.key)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      end();
+    };
+    window.addEventListener("keydown", onKey, true);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("keydown", end);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [shown]);
   if (!shown) return null;
   return (
-    <div data-launch-splash data-skin="midnight" role="img" aria-label={productName()} onPointerDown={() => setShown(false)}>
-      <MausAvatar color="chrome" size={58} state="idle" animated={false} trackPointer={false} />
-    </div>
+    <Layer>
+      <div data-launch-splash data-skin="midnight" role="img" aria-label={productName()} onClick={() => setShown(false)}>
+        <MausAvatar color="chrome" size={58} state="idle" animated={false} trackPointer={false} />
+      </div>
+    </Layer>
   );
 }

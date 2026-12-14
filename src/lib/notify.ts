@@ -1,6 +1,7 @@
 import type { Notification } from "../../shared/notification";
 import { plainPreviewText } from "../../shared/plain-preview";
 import { offerInAppBanner } from "./in-app-banner";
+import { playNotificationChime } from "./notification-chime";
 import { finishedNotificationsEnabled, notificationSoundsEnabled, reportNotificationsEnabled } from "./notification-preferences";
 
 export type NotifyFrame = Notification;
@@ -38,7 +39,10 @@ export function showNotification(
   avatarUrl?: string | null,
   visibleThreadId?: string | null,
 ) {
-  if (frame.kind !== "spend" && typeof document !== "undefined" && offerInAppBanner(frame, document.hasFocus(), visibleThreadId)) return;
+  if (frame.kind !== "spend" && typeof document !== "undefined" && offerInAppBanner(frame, document.hasFocus(), visibleThreadId)) {
+    if (notificationSoundsEnabled()) playNotificationChime();
+    return;
+  }
   if (typeof Notification === "undefined") return;
   if (frame.kind === "done" && !(frame.routine ? reportNotificationsEnabled() : finishedNotificationsEnabled())) return;
   const spend = frame.kind === "spend";

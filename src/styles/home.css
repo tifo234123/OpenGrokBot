@@ -37,6 +37,9 @@
   font-size: 17px;
 }
 
+[data-home-tile] :is(input, textarea) {
+  user-select: text;
+}
 [data-home-avatar] {
   transition: opacity 117ms ease-out;
 }
@@ -61,15 +64,19 @@ html[data-home-nav] {
 html[data-home-nav][dir="rtl"] {
   --home-dir: -1;
 }
-html[data-home-nav] [data-sidebar] {
+html:is([data-home-nav="push"], [data-home-nav="pop"]) [data-sidebar] {
   transition: none;
 }
-html[data-home-nav]::view-transition-group(root) {
+html:is([data-home-nav="push"], [data-home-nav="pop"])::view-transition-group(root) {
   animation: none;
 }
-html[data-home-nav]::view-transition-old(root),
-html[data-home-nav]::view-transition-new(root) {
+html:is([data-home-nav="push"], [data-home-nav="pop"])::view-transition-old(root),
+html:is([data-home-nav="push"], [data-home-nav="pop"])::view-transition-new(root) {
   mix-blend-mode: normal;
+}
+html[data-home-nav="fade"]::view-transition-old(root),
+html[data-home-nav="fade"]::view-transition-new(root) {
+  animation-duration: 200ms;
 }
 html[data-home-nav="push"]::view-transition-old(root) {
   animation: home-drift 380ms var(--home-spring) both;
@@ -140,7 +147,7 @@ html[data-home-nav="pop"]::view-transition-new(root) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduced-motion="true"]) [data-home-avatar] .gloss-eyes:not([data-live], [data-blink], [style]) {
+  :root:not([data-reduced-motion="true"]) [data-home-tile]:not([data-home-offscreen]) [data-home-avatar] .gloss-eyes:not([data-live], [data-blink], [style]) {
     transform-box: fill-box;
     transform-origin: center;
     animation: gloss-blink 7.2s calc(var(--home-idle, 0) * -1.3s) infinite;
