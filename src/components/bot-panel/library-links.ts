@@ -1,8 +1,10 @@
 import { intlLocale, t } from "@/lib/i18n";
-import { webSources, type WebSource } from "@/lib/web-sources";
+import { webSource, webSources, type WebSource } from "@/lib/web-sources";
 import { visibleMessages, type Bot, type Message } from "@/state/store";
+import type { StarredLink } from "./library-favourites.local";
 
-export interface LibraryLink extends WebSource { threadId: string; messageId: string; at: number }
+/** `threadId` and `messageId` name the reply a link came from; a link known only by its star has neither. */
+export interface LibraryLink extends WebSource { at: number; threadId?: string; messageId?: string }
 
 export type LinkSortBy = "date" | "name";
 export type LinkWhen = "any" | "today" | "week" | "older" | "starred";
@@ -11,16 +13,16 @@ export const DEFAULT_LINK_VIEW: LinkView = { by: "date", descending: true, when:
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** The web pages the bot's replies link to in the messages given, newest first, each once. The client holds only the
- * open conversation's loaded messages, so that is all the Library can list. */
+/** The web pages the bot's written replies link to in the messages given, newest first, each once. The client holds
+ * only the open conversation's loaded messages, so those and the starred links are all the Library can list. */
 export function libraryLinks(bot: Pick<Bot, "threadId">, messages: readonly Message[]): LibraryLink[] {
   const links: LibraryLink[] = [];
   const seen = new Set<string>();
   for (const message of [...messages].sort((a, b) => b.at - a.at)) {
-    if (message.role !== "bot" || !message.text) continue;
+    if (message.role !== "bot" || message.kind !== "text" || !message.text) continue;
     for (const source of webSources(message.text)) {
-      if (seen.has(source.url)) continue;
-      seen.add(source.url);
+      if (seen.has(source.page)) continue;
+      seen.add(source.page);
       links.push({ ...source, threadId: bot.threadId, messageId: message.id, at: message.at });
     }
   }
@@ -28,6 +30,19 @@ export function libraryLinks(bot: Pick<Bot, "threadId">, messages: readonly Mess
 }
 
 export const botLibraryLinks = (bot: Bot): LibraryLink[] => libraryLinks(bot, visibleMessages(bot));
+
+/** `links` with the bot's starred pages that are not among them, each under the day it was starred. */
+export function withStarredLinks(links: readonly LibraryLink[], stars: readonly StarredLink[]): LibraryLink[] {
+  const listed = new Set(links.map((link) => link.page));
+  const elsewhere: LibraryLink[] = [];
+  for (const star of stars) {
+    const source = listed.has(star.page) ? null : webSource(star.page, star.title);
+    if (!source || listed.has(source.page)) continue;
+    listed.add(source.page);
+    elsewhere.push({ ...source, at: star.at });
+  }
+  return elsewhere.length ? [...links, ...elsewhere].sort((a, b) => b.at - a.at) : [...links];
+}
 
 export const startOfDay = (at: number): number => {
   const day = new Date(at);
@@ -40,7 +55,7 @@ function inWindow(link: LibraryLink, when: LinkWhen, now: number, starred: Reado
   if (when === "today") return link.at >= today;
   if (when === "week") return link.at >= today - 6 * DAY;
   if (when === "older") return link.at < today - 6 * DAY;
-  if (when === "starred") return starred.has(link.url);
+  if (when === "starred") return starred.has(link.page);
   return true;
 }
 
@@ -56,7 +71,6 @@ export function arrangeLinks(links: readonly LibraryLink[], view: LinkView, now:
 
 export interface LinkDay { key: string; label: string | null; links: LibraryLink[] }
 
-/** Sorted by date the links fall under their days; sorted by name they stay one list. */
 export function linkDays(links: readonly LibraryLink[], by: LinkSortBy, now: number): LinkDay[] {
   if (by === "name") return links.length ? [{ key: "all", label: null, links: [...links] }] : [];
   const days: LinkDay[] = [];

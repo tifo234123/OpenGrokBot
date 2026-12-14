@@ -1,12 +1,13 @@
 import { ListFilter, Search, Star, X } from "lucide-react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { ELEVATED_CONTROL, ELEVATED_HOVER } from "../elevated";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "../SidebarPopoverMenu";
 import { SourceMark } from "../SourceMark";
-import { setLinkStarred, useStarredLinks } from "./library-favourites.local";
+import { useStoreSelector } from "@/state/store-select";
+import { pruneLinkStars, setLinkStarred, useStarredLinks } from "./library-favourites.local";
 import { arrangeLinks, DEFAULT_LINK_VIEW, linkDays, type LibraryLink, type LinkSortBy, type LinkView, type LinkWhen } from "./library-links";
 import { CardLabel, ListHeading, panelCardSurfaceCls } from "./rows";
 
@@ -34,7 +35,7 @@ function LinkRow({ link, starred, onStar, onOpen }: { link: LibraryLink; starred
     <div data-panel-row="link" className="flex min-h-[68px] items-center gap-1 pe-1.5">
       <button type="button" onClick={onOpen} title={link.title === link.address ? link.url : `${link.title}\n${link.url}`}
         className="flex min-w-0 flex-1 items-center gap-3 py-2.5 ps-3.5 text-start hover:bg-ink/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
-        <SourceMark host={link.host} remote className="size-6 rounded-[5px] text-[13px]" />
+        <SourceMark host={link.host} className="size-6 rounded-[5px] text-[13px]" />
         <span className="min-w-0 flex-1">
           <span dir="ltr" className="block truncate text-start text-[15px] leading-[22px] text-ink">{link.address}</span>
           <span dir="ltr" className="block truncate text-start text-[13px] leading-[18px] text-ink-secondary">{link.host}</span>
@@ -51,25 +52,39 @@ function LinkRow({ link, starred, onStar, onOpen }: { link: LibraryLink; starred
   );
 }
 
-/** The Library's links: the web pages the bot's replies in the open conversation point to, by day, each with a star kept on this device. */
-export function LibraryLinks({ botId, links, now = Date.now(), cap, more, onOpen }: {
+function usePrunedLinkStars(botId: string): void {
+  const bots = useStoreSelector((state) => state.bots);
+  useEffect(() => {
+    if (bots.length) pruneLinkStars(new Set([botId, ...bots.map((bot) => bot.id)]));
+  }, [bots, botId]);
+}
+
+export function LibraryLinks({ botId, links, everyBot = false, cap, more, onOpen }: {
   botId: string;
   links: readonly LibraryLink[];
-  now?: number;
+  everyBot?: boolean;
   cap: (items: LibraryLink[]) => LibraryLink[];
   more: (items: readonly LibraryLink[]) => ReactNode;
   onOpen: (link: LibraryLink) => void;
 }) {
-  const starred = useStarredLinks(botId);
+  usePrunedLinkStars(botId);
+  const stars = useStarredLinks(botId);
+  const starred = useMemo(() => new Set(stars.map((star) => star.page)), [stars]);
+  const [now] = useState(() => Date.now());
   const [view, setView] = useState<LinkView>(DEFAULT_LINK_VIEW);
   const [searching, setSearching] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const set = (patch: Partial<LinkView>) => setView((current) => ({ ...current, ...patch }));
   const arranged = useMemo(() => arrangeLinks(links, view, now, starred), [links, view, now, starred]);
   const shown = cap(arranged);
   const days = linkDays(shown, view.by, now);
   const filtered = view.when !== "any" || view.query.trim() !== "";
-  const closeSearch = () => { setSearching(false); set({ query: "" }); };
+  const closeSearch = () => {
+    setSearching(false);
+    set({ query: "" });
+    searchButton.current?.focus();
+  };
 
   return (
     <section data-panel-card="links" className="flex flex-col">
@@ -82,7 +97,7 @@ export function LibraryLinks({ botId, links, now = Date.now(), cap, more, onOpen
                 <ListFilter size={16} aria-hidden="true" />
               </span>
             )} />
-          <button type="button" className={cn(CAPSULE_BUTTON, searching && "bg-ink/[0.06]")} aria-pressed={searching}
+          <button ref={searchButton} type="button" data-library-search="" className={cn(CAPSULE_BUTTON, searching && "bg-ink/[0.06]")} aria-pressed={searching}
             aria-label={t("botPanel.library.links.search")} title={t("botPanel.library.links.search")}
             onClick={() => { if (searching) closeSearch(); else { setSearching(true); requestAnimationFrame(() => field.current?.focus()); } }}>
             <Search size={16} aria-hidden="true" />
@@ -105,8 +120,8 @@ export function LibraryLinks({ botId, links, now = Date.now(), cap, more, onOpen
         </div>
       )}
       {days.length === 0 ? (
-        <p data-panel-empty="links" role="status" className="px-3 py-5 text-center text-[13px] leading-[18px] text-ink-tertiary">
-          {links.length === 0 ? t("botPanel.library.links.empty") : t("botPanel.library.links.noMatch")}
+        <p data-panel-no-match="links" role="status" className="px-3 py-5 text-center text-[13px] leading-[18px] text-ink-tertiary">
+          {t("botPanel.library.links.noMatch")}
         </p>
       ) : (
         <div className="flex flex-col">
@@ -115,8 +130,8 @@ export function LibraryLinks({ botId, links, now = Date.now(), cap, more, onOpen
               {day.label && <div className={cn(index > 0 && "pt-4")}><CardLabel>{day.label}</CardLabel></div>}
               <div data-panel-card-surface="" className={cn("divide-y divide-ink/[0.05]", panelCardSurfaceCls(false))}>
                 {day.links.map((link) => (
-                  <LinkRow key={link.url} link={link} starred={starred.has(link.url)} onOpen={() => onOpen(link)}
-                    onStar={() => setLinkStarred(botId, link.url, !starred.has(link.url))} />
+                  <LinkRow key={link.page} link={link} starred={starred.has(link.page)} onOpen={() => onOpen(link)}
+                    onStar={() => setLinkStarred(botId, link, !starred.has(link.page))} />
                 ))}
               </div>
             </div>
@@ -124,7 +139,7 @@ export function LibraryLinks({ botId, links, now = Date.now(), cap, more, onOpen
         </div>
       )}
       {more(arranged)}
-      {links.length > 0 && <p data-library-stars-hint="" className="mx-3.5 mt-2 text-[12px] leading-4 text-ink-tertiary">{t("botPanel.library.links.starsHint")}</p>}
+      <p data-library-links-hint="" className="mx-3.5 mt-2 text-[12px] leading-4 text-ink-tertiary">{t(everyBot ? "botPanel.library.links.hintEveryBot" : "botPanel.library.links.hint")}</p>
     </section>
   );
 }

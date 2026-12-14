@@ -11,7 +11,8 @@ import { Card, CardLabel, NavRow, panelTabStackCls } from "./rows";
 import { useStoreDispatch } from "@/state/store-select";
 import { LibraryThumbnail } from "./LibraryThumbnail";
 import { allLibraryItems, libraryItems, threadLabel } from "./library-items";
-import { botLibraryLinks, type LibraryLink } from "./library-links";
+import { useStarredLinks } from "./library-favourites.local";
+import { botLibraryLinks, withStarredLinks, type LibraryLink } from "./library-links";
 import { LibraryLinks } from "./LibraryLinks";
 import { useBotLibrary } from "./use-bot-library";
 import { useAdvancedMode } from "@/lib/interface-mode";
@@ -41,7 +42,8 @@ export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void 
   const local = useMemo(() => libraryItems(bot), [bot]);
   const { pages, apps, shared, unshared } = useMemo(() => allLibraryItems(bot, local, remote), [bot, local, remote]);
   const simple = !useAdvancedMode();
-  const links = useMemo(() => (simple ? botLibraryLinks(bot) : []), [bot, simple]);
+  const stars = useStarredLinks(bot.id);
+  const links = useMemo(() => (simple ? withStarredLinks(botLibraryLinks(bot), stars) : []), [bot, simple, stars]);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const shown = <T,>(group: string, items: T[]) => (open.has(group) ? items : items.slice(0, LIBRARY_SHOWN));
   const more = (group: string, items: readonly unknown[]): ReactNode => !open.has(group) && items.length > LIBRARY_SHOWN
@@ -57,7 +59,7 @@ export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void 
   };
 
   const linkSection = links.length > 0 && (
-    <LibraryLinks botId={bot.id} links={links} cap={(items) => shown<LibraryLink>("links", items)} more={(items) => more("links", items)}
+    <LibraryLinks botId={bot.id} links={links} everyBot={Boolean(onOpened)} cap={(items) => shown<LibraryLink>("links", items)} more={(items) => more("links", items)}
       onOpen={(link) => { openPage(link.url); onOpened?.(); }} />
   );
 

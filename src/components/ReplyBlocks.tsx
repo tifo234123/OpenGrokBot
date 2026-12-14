@@ -27,7 +27,7 @@ export function ReplyBlocks({ blocks, join, citation, tray, render }: {
         {blocks.map((block, index) => {
           const corners = joinedCorners("start", { above: index > 0 || Boolean(join?.above), below: index < blocks.length - 1 || Boolean(join?.below) });
           return block.kind === "table"
-            ? <div key={index} data-reply-table-bubble className={cn("w-fit min-w-0 max-w-full overflow-hidden rounded-4xl border border-hairline bg-card text-ink", corners)}>{render(block.text)}</div>
+            ? <div key={index} data-chat-bubble="table" data-reply-table-bubble className={cn("w-fit min-w-0 max-w-full overflow-hidden rounded-4xl border border-hairline bg-card text-ink", corners)}>{render(block.text)}</div>
             : <div key={index} data-chat-bubble="simple" data-reply-bubble data-reply-prose className={cn("w-fit min-w-0 max-w-[min(var(--chat-bubble-max),100%)]", SIMPLE_BOT_BUBBLE, corners)}>{render(block.text)}</div>;
         })}
       </div>
