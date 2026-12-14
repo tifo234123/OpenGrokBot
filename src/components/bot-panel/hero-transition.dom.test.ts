@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withBotHero } from "./hero-transition";
 
-const header = '<div data-chathead-pill-slot><span data-bot-hero-avatar></span><span data-bot-hero-name>Scout</span></div>';
+const header = '<div data-chathead-pill-slot><span data-bot-hero-mascot></span><span data-bot-hero-name>Scout</span></div>';
 const panel = '<div id="bot-panel"><button data-panel-avatar></button><div data-panel-name-row><h2>Scout</h2></div></div>';
 
 type Started = { callback: () => void; skip: ReturnType<typeof vi.fn>; finish: () => void };

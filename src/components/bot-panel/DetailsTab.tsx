@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { requestNotificationPermission } from "@/lib/notify";
 import { currentTaskBot, type Bot } from "@/state/store";
+import { useStoreSelector } from "@/state/store-select";
 import { EffortRow, ModelPicker } from "../ModelPicker";
 import type { useBotSettingsDerived } from "../bot-settings/useBotSettingsDerived";
 import { Switch } from "../SettingsPrimitives";
@@ -80,6 +81,7 @@ export function DetailsTab({ bot, derived, onOpen, onLibrary }: {
   const openComputer = useOpenComputer(bot);
   const skillsOn = useSkillsOn(bot);
   const activeRoutines = derived.botRoutines.filter((routine) => routine.enabled).length;
+  const routinesMissing = useStoreSelector((s) => Boolean(s.config?.routinesUnreadable) || s.routinesLoadState === "error") && derived.botRoutines.length === 0;
   const toggleNotifications = () => {
     const enabled = !bot.notifications;
     if (enabled) void requestNotificationPermission();
@@ -104,7 +106,7 @@ export function DetailsTab({ bot, derived, onOpen, onLibrary }: {
           data-panel-page="routines"
           icon={Clock}
           title={t("botSettings.simple.routines")}
-          value={t("botProfile.routinesActive", { count: activeRoutines })}
+          value={routinesMissing ? <span data-panel-routines-failed="">{t("botProfile.routinesFailed")}</span> : t("botProfile.routinesActive", { count: activeRoutines })}
           onClick={() => onOpen("routines")}
         />
         <ProfileRow

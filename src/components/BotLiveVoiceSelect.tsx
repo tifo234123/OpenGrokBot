@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { botCallVoice, GEMINI_LIVE_VOICE_OPTIONS, LIVE_VOICE_OPTIONS } from "../../shared/live-call";
+import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { Bot } from "@/state/store";
 import { Select } from "./Select";
@@ -12,7 +13,7 @@ export function BotLiveVoiceSelect({ bot, gemini, onChange, label }: {
   label?: ReactNode;
 }) {
   return (
-    <label className="flex min-w-0 flex-1 items-center justify-between gap-2">
+    <label className={cn("flex items-center justify-between gap-2", label !== undefined && "min-w-0 flex-1")}>
       {label ?? <span className="text-ink-secondary">{t("call.live.botVoice", { name: bot.name })}</span>}
       <Select size="sm" variant={label ? "ghost" : undefined} value={botCallVoice(bot.liveVoice, "", gemini)} onChange={(event) => onChange(event.target.value)}>
         <option value="">{t("call.live.botVoiceDefault")}</option>

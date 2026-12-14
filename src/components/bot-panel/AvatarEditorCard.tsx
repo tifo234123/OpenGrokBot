@@ -40,7 +40,6 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose, inline = 
   activeState: MausState;
   onPatch: (patch: AvatarPatch) => void;
   onClose?: () => void;
-  /** Drawn as the Avatar page of Edit bot rather than as a popover over the hero. */
   inline?: boolean;
 }) {
   const image = useAvatarImage(bot, onPatch);
@@ -110,7 +109,8 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose, inline = 
         : "popover-surface absolute inset-x-[-5px] top-[112px] z-30 overflow-hidden rounded-2xl border border-ink/[0.08] bg-menu text-left shadow-2xl shadow-black/50"}
     >
       {inline && <div className="flex justify-center pt-2"><BotAvatar bot={bot} size={88} state={activeState} /></div>}
-      <div ref={tabsRef} role="tablist" aria-label={t("botProfile.avatar.title")} className={inline ? "flex items-center gap-0.5 rounded-full bg-ink/[0.05] p-[3px]" : "flex items-center gap-0.5 border-b border-ink/[0.06] p-2"}>
+      <div className={inline ? undefined : "flex items-center gap-0.5 border-b border-ink/[0.06] p-2"}>
+      <div ref={tabsRef} role="tablist" aria-label={t("botProfile.avatar.title")} className={cn("flex items-center gap-0.5", inline && "rounded-full bg-ink/[0.05] p-[3px]")}>
         {TABS.map(([id, label]) => (
           <button
             key={id}
@@ -127,7 +127,8 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose, inline = 
             {t(label)}
           </button>
         ))}
-        {!inline && resetButton}
+      </div>
+      {!inline && resetButton}
       </div>
 
       <div className={inline ? "rounded-xl bg-composer p-3 ring-1 ring-inset ring-ink/[0.06]" : "p-3"}>

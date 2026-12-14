@@ -23,7 +23,7 @@ import { ThreadsPage } from "./Conversations";
 import { RoutinesPage } from "./Routines";
 import { SettingsPage } from "./SettingsPage";
 import { MemoryText } from "./MemoryText";
-import { AddSkillMenu, AvatarPage, EditBotPage, NewSkillPage, SkillsEmpty, SlackPage } from "./profile-pages";
+import { AddSkillMenu, AvatarPage, EditBotPage, NewSkillPage, SkillsEmpty, SlackPage, typedSkillName } from "./profile-pages";
 import { LendingReviewNotice } from "../bot-settings/MemorySection";
 import { useTeamMemoryEntries } from "../conversation-share/conversation-share";
 import type { SettingPopupId, SimplePageId } from "./page-registry";
@@ -244,13 +244,13 @@ export function SkillsPage({ bot, onOpen }: PageContext & { onOpen?: (page: Simp
       {(!empty || skills.note || (skills.error && !skills.reviewing)) && <Card label={empty ? undefined : t("botSettings.simple.skills")} action={empty ? undefined : addMenu(false)}>
         {skills.loading ? (
           <NoteRow>{t("skills.loading")}</NoteRow>
-        ) : own.map((skill) => (
+        ) : own.map((skill) => { const typed = typedSkillName(skill), shown = typed ?? skill.name; return (
           <SwitchRow
             key={skill.name}
             data-panel-row={`skill:${skill.name}`}
-            title={onAllBots(skill) ? <>{skill.name}<span data-panel-tag="all-bots" title={t("skills.allBots.tagHint")} className="ml-1.5 rounded bg-ink/[0.06] px-1.5 py-px align-[1px] text-[11px] font-normal text-ink-secondary">{t("skills.allBots.tag")}</span></> : skill.name}
-            hint={skill.description || skill.source}
-            label={t("botSettings.simple.skillToggle", { name: skill.name })}
+            title={onAllBots(skill) ? <>{shown}<span data-panel-tag="all-bots" title={t("skills.allBots.tagHint")} className="ml-1.5 rounded bg-ink/[0.06] px-1.5 py-px align-[1px] text-[11px] font-normal text-ink-secondary">{t("skills.allBots.tag")}</span></> : shown}
+            hint={typed ? t("botProfile.skills.runsAs", { command: `/${skill.name}` }) : skill.description || skill.source}
+            label={t("botSettings.simple.skillToggle", { name: shown })}
             color={bot.color}
             checked={skillSwitchOn(skill)}
             disabled={Boolean(skills.working)}
@@ -266,7 +266,7 @@ export function SkillsPage({ bot, onOpen }: PageContext & { onOpen?: (page: Simp
               <TrashButton data-panel-action={`remove-skill:${skill.name}`} label={t("botPanel.skills.remove", { name: skill.name })} disabled={Boolean(skills.working)} onClick={() => void remove(skill)} />
             </>}
           />
-        ))}
+        ); })}
         {skills.note && <NoteRow>{skills.note}</NoteRow>}
         {skills.error && !skills.reviewing && <NoteRow tone="warn">{skills.error}</NoteRow>}
       </Card>}

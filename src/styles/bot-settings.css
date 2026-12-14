@@ -1,9 +1,4 @@
-/* The bot panel's hero (hero-transition.ts): the header mascot grows into the
-   panel's avatar and the name moves from the pill to the title, from each
-   element's measured box. Only the side `data-bot-hero` names is shown in a
-   snapshot, so each part has one name at a time. The panel arrives in the
-   root cross-fade, a beat after the hero starts, so its own slide is held. */
-html[data-bot-hero="header"] [data-chathead-pill-slot] [data-bot-hero-avatar],
+html[data-bot-hero="header"] [data-chathead-pill-slot] [data-bot-hero-mascot],
 html[data-bot-hero="panel"] #bot-panel [data-panel-avatar] {
   view-transition-name: bot-hero-avatar;
 }

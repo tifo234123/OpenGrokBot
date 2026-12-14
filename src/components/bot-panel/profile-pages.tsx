@@ -15,12 +15,13 @@ import { connectAppFromBot } from "../AppGrantPrompt";
 import { BotAvatar } from "../Avatar";
 import { BotLiveVoiceSelect } from "../BotLiveVoiceSelect";
 import { useMenuMotion } from "../MenuMotion";
+import { nextMenuIndex } from "../SidebarPopoverMenu";
 import { MENU_GUTTER, MENU_ICON, MENU_LABEL, MENU_ROW, MENU_SEPARATOR, MENU_SHEET, SIMPLE_MENU_META, SIMPLE_MENU_ROW } from "../menu-recipe";
 import { VoiceHearingSetting } from "../VoiceHearingSetting";
 import { VoicePlaybackRateSetting } from "../VoicePlaybackRateSetting";
 import { ServiceIcon, type IconCard } from "../ServiceIcon";
 import { useBotEditor } from "../bot-settings/BotEditorContext";
-import { useManagedSkills } from "../bot-settings/SkillsSection";
+import { useManagedSkills, type ManagedSkill } from "../bot-settings/SkillsSection";
 import { useSlackManagementUrl } from "../bot-settings/useSlackManagement";
 import { AvatarEditorCard } from "./AvatarEditorCard";
 import { useUnsavedChanges } from "./leave-guard";
@@ -159,6 +160,13 @@ export function skillSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, SKILL_NAME_MAX).replace(/-+$/, "");
 }
 
+/** The name the person typed for a skill written on the New skill page, which stores it as the description; null for
+ * any other skill, whose description says what it does. */
+export function typedSkillName(skill: Pick<ManagedSkill, "name" | "description" | "source">): string | null {
+  const typed = skill.source === WRITTEN_SKILL_SOURCE ? skill.description.trim() : "";
+  return typed && typed !== skill.name && skillSlug(typed) === skill.name ? typed : null;
+}
+
 const NAME_PROBLEM = {
   name: "botProfile.skills.nameProblem",
   reserved: "skills.write.problem.reserved",
@@ -172,8 +180,8 @@ interface SkillDraft {
 
 const keptSkillDrafts = new Map<string, SkillDraft>();
 
-/** A new skill's unsaved draft, kept while the panel is gone: closing the panel from outside it (the chat's pill,
- * switching bots, the phone's back) cannot ask first, so the draft waits for the next open instead of being lost. */
+/** A new skill's unsaved draft, for a panel that went without the person leaving it (the app took it away, or a save
+ * failed after they left): it opens on the draft again. A draft the person discards is dropped. */
 export function keptSkillDraft(botId: string): SkillDraft | undefined {
   return keptSkillDrafts.get(botId);
 }
@@ -190,8 +198,9 @@ export function NewSkillPage({ bot, onBack }: PageContext & { onBack: () => void
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
-  const dirty = !saved && Boolean(name.trim() || instructions.trim());
-  useUnsavedChanges(dirty);
+  const typed = Boolean(name.trim() || instructions.trim());
+  const savingOrSaved = saving || saved;
+  useUnsavedChanges(typed && !savingOrSaved);
   useEffect(() => {
     if (saved) onBack();
   }, [saved, onBack]);
@@ -232,6 +241,11 @@ export function NewSkillPage({ bot, onBack }: PageContext & { onBack: () => void
         void save();
       }}
     >
+      <div data-new-skill-intro="" className="flex flex-col items-center px-2 pt-4 text-center">
+        <SkillTile />
+        <h4 className="mt-4 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink">{t("botProfile.skills.newTitle")}</h4>
+        <p className="mt-1.5 text-[15px] leading-[22px] text-ink-secondary">{t("botProfile.skills.intro", { name: bot.name })}</p>
+      </div>
       <FieldLabel htmlFor="new-skill-name">{t("botSettings.simple.name")}</FieldLabel>
       <input
         id="new-skill-name"
@@ -282,8 +296,13 @@ export function AddSkillMenu({ pool, working, onWrite, onAdd, pill = false }: {
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   usePopoverDismiss(open, rootRef, () => setOpen(false));
   const motion = useMenuMotion(open);
+  const items = () => [...(rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+  useEffect(() => {
+    if (open) rootRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+  }, [open]);
   const label = t("botProfile.skills.add");
   const pick = (action: () => void) => {
     setOpen(false);
@@ -294,13 +313,26 @@ export function AddSkillMenu({ pool, working, onWrite, onAdd, pill = false }: {
       ref={rootRef}
       className="relative"
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || !open) return;
+        if (!open) return;
+        if (event.key === "Tab") {
+          setOpen(false);
+          return;
+        }
+        const rows = items();
+        const next = event.key === "Escape" ? null : nextMenuIndex(event.key, rows.findIndex((row) => row === document.activeElement), rows.length);
+        if (event.key !== "Escape" && next === null) return;
         event.preventDefault();
         event.stopPropagation();
+        if (next !== null) {
+          rows[next]?.focus();
+          return;
+        }
         setOpen(false);
+        triggerRef.current?.focus();
       }}
     >
       <button
+        ref={triggerRef}
         type="button"
         data-panel-action="add-skill"
         aria-haspopup="menu"
@@ -342,12 +374,18 @@ export function AddSkillMenu({ pool, working, onWrite, onAdd, pill = false }: {
   );
 }
 
+function SkillTile() {
+  return (
+    <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-[14px] bg-composer text-ink-secondary ring-1 ring-inset ring-ink/[0.06]">
+      <Zap size={28} />
+    </span>
+  );
+}
+
 export function SkillsEmpty({ bot, menu }: { bot: Bot; menu: ReactNode }) {
   return (
     <div data-panel-skills-empty="" className="flex flex-col items-center px-2 pb-2 pt-8 text-center">
-      <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-[14px] bg-composer text-ink-secondary ring-1 ring-inset ring-ink/[0.06]">
-        <Zap size={28} />
-      </span>
+      <SkillTile />
       <h4 className="mt-4 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink">{t("botProfile.skills.emptyTitle")}</h4>
       <p className="mt-1.5 text-[15px] leading-[22px] text-ink-secondary">{t("botProfile.skills.intro", { name: bot.name })}</p>
       <div className="mt-5">{menu}</div>

@@ -14,7 +14,7 @@ import { LibraryTab } from "./LibraryTab";
 import { NewThreadButton } from "./Conversations";
 import { ShareBotButton } from "../bot-access/ShareBotButton";
 import { botAccentStyle } from "./bot-accent-style";
-import { withBotHero } from "./hero-transition";
+import { closeBotPanelWithHero } from "./hero-transition";
 import { UnsavedChangesProvider, useLeaveGuard } from "./leave-guard";
 import { PAGES, TAB_LABEL, type PanelTab, type PanelTarget, type SettingPopupId, type SimplePageId } from "./page-registry";
 import { PageBody, pageSurfaceCls } from "./pages";
@@ -51,7 +51,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
   const [tab, setTab] = useState<PanelTab>(() => initialTarget(linkedSection, link).tab);
   const [stack, setStack] = useState<SimplePageId[]>(() => {
     const page = initialTarget(linkedSection, link).page;
-    if (!page && keptSkillDraft(bot.id)) return ["skills", "newSkill"];
+    if (!page && !linkedSection && keptSkillDraft(bot.id)) return ["skills", "newSkill"];
     return page ? [page] : [];
   });
   const [anchor, setAnchor] = useState<string | null>(() => initialTarget(linkedSection, link).anchor ?? null);
@@ -99,11 +99,11 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
     setStack((current) => current.slice(0, -1));
     bodyRef.current?.scrollTo({ top: 0 });
   }, []);
-  const close = () => guard.leave(() => withBotHero(onClose));
+  const close = () => guard.leave(() => closeBotPanelWithHero(onClose));
 
   // A new link re-runs this even when it names the section already linked, so a repeated link lands there again.
   useEffect(() => {
-    if (linkedSection) goNow(linkTarget(linkedSection, link));
+    if (linkedSection) go(linkTarget(linkedSection, link));
   }, [linkedSection, link]);
 
   useEffect(() => {
