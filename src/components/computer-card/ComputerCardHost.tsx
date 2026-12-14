@@ -8,7 +8,7 @@ import type { Message } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { returnFocusToComposer } from "../AskCard";
 import { ComputerCard } from "./ComputerCard";
-import { usePcLook } from "./PcHeaderButton";
+import { usePcLook } from "./use-pc-look";
 
 /** The Computer card's state for this handoff row, or null where the card folds to its settled row. */
 export function useComputerBadge(botId: string, threadId: string, message: Message): ComputerBadge | null {

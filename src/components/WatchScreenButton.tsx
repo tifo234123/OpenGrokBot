@@ -8,16 +8,16 @@ import { COMPACT_BUBBLE } from "@/lib/compact-chip";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
-import { PcHeaderButton } from "./computer-card/PcHeaderButton";
 
 /** A "Watch" pill in the chat header while a running tool call is using the bot's screen and the Screen panel is
  * closed, so the person can see what the bot is doing without hunting for the monitor button. It opens the panel on
- * the tab that shows that tool (Browser or Screen), not the tab last viewed. */
+ * the tab that shows that tool (Browser or Screen), not the tab last viewed. Simple mode has no pill: its header
+ * monitor button opens the panel, whose live thumbnail opens the full view. */
 export function WatchScreenButton({ botId, messages, liveTools, place }: { botId: string; messages: readonly Message[]; liveTools: ReadonlySet<string>; place: EffectivePlace }) {
   const computerOpen = useStoreSelector((state) => state.computerOpen);
   const dispatch = useStoreDispatch();
   const advanced = useAdvancedMode();
-  if (!advanced) return place === "off" ? null : <PcHeaderButton botId={botId} />;
+  if (!advanced) return null;
   const screen = computerOpen ? null : liveScreenPlace(messages, liveTools, place);
   if (!screen) return null;
   return (
