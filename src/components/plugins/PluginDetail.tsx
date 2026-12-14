@@ -8,7 +8,7 @@ import type { ToolkitCard } from "../ServiceIcon";
 import { AppIcon } from "./AppRow";
 import { CollapsingHeader, useScrolledPast, ViewBody } from "./CollapsingHeader";
 import { AppActionPill } from "./PluginsBrowse";
-import { useConnectorTools } from "./connector-tools";
+import { toolLines, toolTitle, useConnectorTools } from "./connector-tools";
 import type { PluginsModel } from "./plugins-model";
 
 export function sourceUrl(card: Pick<ToolkitCard, "domain">): string | null {
@@ -142,6 +142,7 @@ export function PluginDetail({ card, model, backLabel, onBack, onTools, directio
 export function PluginTools({ card, model, onBack, direction }: { card: ToolkitCard; model: PluginsModel; onBack: () => void; direction: "forward" | "back" }) {
   const tools = useConnectorTools();
   const list = tools?.[card.slug] ?? [];
+  const lines = toolLines(list, card.slug);
   return (
     <div data-apps-view="tools" data-direction={direction} className="apps-view flex min-h-0 flex-1 flex-col">
       <CollapsingHeader back={{ label: "", onClick: onBack }} compactTitle={card.label} collapsed centredTitle onClose={model.close} />
@@ -155,12 +156,12 @@ export function PluginTools({ card, model, onBack, direction }: { card: ToolkitC
           <Loader2 size={16} className="mx-auto my-10 animate-spin text-ink-tertiary" aria-label={t("skills.modal.loading")} />
         ) : (
           <div data-apps-tool-list="" className="apps-group">
-            {list.map((tool) => (
-              <div key={tool.name} data-apps-tool={tool.name} className="flex min-w-0 items-start gap-3 px-4 py-3">
+            {list.map((tool, index) => (
+              <div key={tool.name} data-apps-tool={tool.name} title={tool.name} className="flex min-w-0 items-start gap-3 px-4 py-3">
                 <Box size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-tertiary" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-mono text-[14px] leading-5 text-ink">{tool.name}</div>
-                  {tool.description && <div title={tool.description} className="apps-muted truncate text-[14px] leading-5">{tool.description}</div>}
+                  <div dir="auto" className="truncate text-[15px] leading-5 text-ink">{toolTitle(tool.name, card.slug)}</div>
+                  {lines[index] && <div dir="auto" title={lines[index]} className="apps-muted truncate text-[14px] leading-5">{lines[index]}</div>}
                 </div>
               </div>
             ))}

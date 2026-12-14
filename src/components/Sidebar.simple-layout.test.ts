@@ -391,7 +391,6 @@ describe("Simple-mode sidebar layout", () => {
         expect(composing(), "Simple mode's + opens the To: picker").toBe(true);
         askForMore();
         render();
-        for (const effect of fixture.effects) effect();
       }
       const tree = render().tree;
       // New bot (and New bot on…, with more than one place) is its own item.

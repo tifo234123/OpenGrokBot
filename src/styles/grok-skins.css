@@ -88,6 +88,19 @@
     color: var(--look-mic-ink);
   }
 
+  /* Every switch that is on is the same green, the reference app's colour for an on state, whether or not it sits
+     under a bot's own colour. */
+  [data-switch][aria-checked="true"] {
+    background-color: var(--color-success);
+  }
+
+  .pc-screen:has(.pc-screen-empty) {
+    background: var(--look-screen-placeholder);
+  }
+  .pc-screen-empty {
+    color: var(--look-screen-icon);
+  }
+
   [data-look="chat"] .chathead-glass.size-7 {
     width: 26px;
     height: 26px;
@@ -190,6 +203,11 @@
     [data-bot-hero-name] {
       font-size: 15px;
       font-weight: 500;
+    }
+    /* The header bar keeps naming the bot while its profile is open beside the chat. */
+    [data-chathead-stacked] [data-chathead-pill-slot="covered"] {
+      opacity: 1;
+      scale: 1;
     }
   }
 }

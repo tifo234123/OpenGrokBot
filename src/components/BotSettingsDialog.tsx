@@ -195,7 +195,7 @@ export function BotSettingsDialog({ bot, overlay = false }: {
         role="dialog"
         aria-labelledby="bot-settings-title"
         tabIndex={-1}
-        className={sidePanelCls(overlay, simpleView ? "bot" : "advanced")}
+        className={sidePanelCls(overlay, simpleView ? "profile" : "advanced")}
       >
         {simpleView ? (
           <BotPanel

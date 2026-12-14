@@ -1687,7 +1687,7 @@ export function ComputerPanel({
           {whereOpen && <SimpleSettingsView bot={bot}>
           <div className="mt-4 rounded-xl bg-card p-4" data-testid="where-works">
             <div className="text-[15px] font-medium text-ink">{t("computer.simple.whereWorks", { name: bot.name })}</div>
-            <div role="group" aria-label={t("computer.destinationAria")} className="mt-3 grid grid-cols-3 gap-2">
+            <div role="group" aria-label={t("computer.destinationAria")} className="mt-3 grid auto-rows-fr grid-cols-2 gap-2">
               {placeOptions.map(({ mode, Icon, selected, disabled, unavailableTitle, simpleLabel, issue, view }) => (
                 <button
                   key={mode ?? "auto"}
@@ -1705,8 +1705,8 @@ export function ComputerPanel({
                   )}
                 >
                   <Icon size={16} className={cn("shrink-0", selected ? "text-accent" : "text-ink-secondary")} aria-hidden="true" />
-                  <span className="w-full truncate text-[12px] font-medium leading-4">{simpleLabel}</span>
-                  {issue && <span className="w-full truncate text-[11px] leading-3 text-ink-secondary">{view.short}</span>}
+                  <span className="w-full text-[12px] font-medium leading-4 [overflow-wrap:anywhere]">{simpleLabel}</span>
+                  {issue && <span title={view.short} className="line-clamp-2 w-full text-[11px] leading-[14px] text-ink-secondary">{view.short}</span>}
                 </button>
               ))}
             </div>

@@ -52,13 +52,13 @@ const button = (label: string) => [...host.querySelectorAll("button")].find((can
 const click = async (element: HTMLElement | undefined | null) => { await act(async () => { element!.click(); await Promise.resolve(); await Promise.resolve(); }); };
 
 describe("the GitHub row in Apps", () => {
-  it("not connected: one line and Connect; the download is said only when there is one; a quiet note after an expired code", async () => {
+  it("not connected: one line and Add; the download is said only when there is one; a quiet note after an expired code", async () => {
     const { timers } = await show({ "/api/github/sign-in": [SIGNED_OUT] });
     expect(card()!.dataset.githubState).toBe("signed-out");
     expect(card()!.textContent).toContain("Bots push code and open pull requests as you.");
     expect(card()!.textContent).toContain("GitHub sign-in");
     expect(card()!.textContent).not.toContain("15 MB");
-    expect(button("Connect")).toBeTruthy();
+    expect(button("Add")).toBeTruthy();
     expect(timers).toEqual([]);
     await act(async () => root!.unmount()); root = null; host.innerHTML = "";
 
@@ -67,12 +67,12 @@ describe("the GitHub row in Apps", () => {
     expect(host.querySelector("[data-github-last='expired']")!.textContent).toBe("The last code expired before it was approved.");
   });
 
-  it("Connect → preparing → the code to type, with a copy button and GitHub's own page, then signed in; polling ends there", async () => {
+  it("Add → preparing → the code to type, with a copy button and GitHub's own page, then signed in; polling ends there", async () => {
     const { calls, timers, poll } = await show({
       "/api/github/sign-in": [SIGNED_OUT, CODE, { state: "signed-in", login: "octo", source: "mausbot", scopes: ["repo"], orgs: ["acme"], checkedAt: 1 }],
       "/api/github/sign-in/start": [{ state: "installing" }],
     });
-    await click(button("Connect"));
+    await click(button("Add"));
     expect(calls.map((call) => call.path)).toContain("/api/github/sign-in/start");
     expect(card()!.dataset.githubState).toBe("installing");
     expect(card()!.textContent).toContain("Getting GitHub sign-in ready…");
@@ -169,7 +169,7 @@ describe("the GitHub row in Apps", () => {
       "/api/github/sign-in/start": [new ApiError("This computer's Windows Credential Manager already holds a GitHub CLI sign-in", 409)],
       "/api/github/sign-in/token": [new ApiError(`GitHub did not accept ${token}`, 400)],
     });
-    await click(button("Connect"));
+    await click(button("Add"));
     expect(host.querySelector("[data-github-refused]")!.textContent).toContain("A new GitHub sign-in can't start here.");
     expect(host.querySelector("[data-github-connect]"), "starting again gets the same refusal").toBeNull();
     expect(host.querySelector("a[href='https://github.com/settings/personal-access-tokens/new']")).toBeNull();

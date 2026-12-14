@@ -31,6 +31,13 @@
 }
 .pc-badge-icon { width: 11px; height: 11px; }
 .pc-badge-dot { width: 7px; height: 7px; border-radius: 9999px; background: currentColor; }
+/* Working is the running spinner, blue as everywhere a run is in progress; Action needed and You're in control keep the
+   measured orange, so a glance tells the bot's turn from the person's. */
+.pc-badge[data-badge="working"] {
+  --pc-badge-ink: var(--color-computer-working-ink, var(--color-accent-text));
+  background: color-mix(in srgb, var(--pc-badge-ink) 12%, var(--pc-card-bg));
+  color: var(--pc-badge-ink);
+}
 .pc-badge[data-badge="working"] .pc-badge-icon { animation: pc-spin 1.2s linear infinite; }
 .pc-card-text { margin-top: 6px; font-size: 15px; line-height: 20px; color: var(--color-ink); overflow-wrap: anywhere; }
 .pc-card-error { margin-top: 8px; font-size: 13px; color: var(--color-danger); }
@@ -73,6 +80,8 @@ button.pc-screen:focus-visible { outline: 2px solid var(--color-focus); outline-
 .pc-screen-card { aspect-ratio: 16 / 10; margin-top: 10px; border-radius: 8px; }
 .pc-screen-thumb { aspect-ratio: 16 / 9; border-radius: 8px; }
 .pc-screen-expanded { height: 100%; border-radius: inherit; }
+.pc-screen-profile { aspect-ratio: 16 / 10; border-radius: 14px; transition: filter 120ms ease-out; }
+button.pc-screen-profile:hover { filter: brightness(1.15); }
 .pc-screen-img { width: 100%; height: 100%; object-fit: contain; user-select: none; }
 .pc-screen-empty { color: var(--color-ink-tertiary); }
 .pc-screen:has(.pc-screen-empty) { background: var(--color-computer-placeholder, var(--color-inset)); }
@@ -140,7 +149,7 @@ button.pc-screen:focus-visible { outline: 2px solid var(--color-focus); outline-
 
 /* The full view: a scrim over the whole window and the screen at 81% of its width. */
 .pc-expanded { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; outline: none; }
-.pc-expanded-scrim { position: absolute; inset: 0; background: rgb(18 18 13 / 0.7); }
+.pc-expanded-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.7); }
 .pc-expanded-stage {
   position: relative;
   width: min(81vw, calc(88vh * 16 / 10));
@@ -165,7 +174,8 @@ button.pc-screen:focus-visible { outline: 2px solid var(--color-focus); outline-
   transition: color 120ms ease-out, background-color 120ms ease-out;
 }
 .pc-expanded-collapse:hover { color: #ffffff; background: rgb(255 255 255 / 0.08); }
-.pc-expanded-live { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; z-index: 1; width: 6px; height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--color-success) 40%, #12120d); }
+/* Beside the collapse button, clear of a window's rounded corner. */
+.pc-expanded-live { position: absolute; inset-block-start: 25px; inset-inline-end: 12px; z-index: 1; width: 6px; height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--color-success) 40%, #000000); }
 
 /* Starting: the white mascot, then three white dots that rise and brighten in turn, centre, right, left (A19, A5). */
 .pc-starting { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; animation: pc-fade 100ms ease-out both; }
@@ -200,8 +210,8 @@ button.pc-screen:focus-visible { outline: 2px solid var(--color-focus); outline-
 @media (prefers-reduced-motion: reduce) {
   .pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame { animation: none !important; }
   .pc-starting-mascot { opacity: 0; }
-  .pc-pointer, .pc-open-pill, .pc-button { transition: none; }
+  .pc-pointer, .pc-open-pill, .pc-button, .pc-screen-profile { transition: none; }
 }
 :root[data-reduced-motion="true"] :is(.pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame) { animation: none !important; }
 :root[data-reduced-motion="true"] .pc-starting-mascot { opacity: 0; }
-:root[data-reduced-motion="true"] :is(.pc-pointer, .pc-open-pill, .pc-button) { transition: none; }
+:root[data-reduced-motion="true"] :is(.pc-pointer, .pc-open-pill, .pc-button, .pc-screen-profile) { transition: none; }

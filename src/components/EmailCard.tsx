@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import type { EmailConnectAnswer, EmailConnectRequest, EmailServerFields, EmailSignInHint, EmailStatus } from "../../shared/email";
 import { EMAIL_FIELD, EMAIL_LINK, EMAIL_PILL, EmailCheckLines, EmailMailbox, EmailSignInNote, OutgoingServerInputs } from "./EmailMailbox";
 import { SidebarPopoverMenu } from "./SidebarPopoverMenu";
+import { useConnectWord } from "./plugins/connect-word";
 
 export function EmailIcon() {
   return (
@@ -92,6 +93,7 @@ export function EmailCard({ refreshKey = 0, onConnection }: {
   /** true once connected, false otherwise, null until the server has answered */
   onConnection?: (connected: boolean | null) => void;
 }) {
+  const connectWord = useConnectWord();
   const [status, setStatus] = useState<EmailStatus | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -150,7 +152,7 @@ export function EmailCard({ refreshKey = 0, onConnection }: {
             : <button type="button" disabled className={EMAIL_PILL} aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></button>
         ) : (
           <div className="flex shrink-0 items-center gap-1.5">
-            {(!connected || open) && <button type="button" onClick={() => { setOpen(!open); setError(null); }} className={EMAIL_PILL} aria-expanded={open}>{open ? t("common.cancel") : t("connectors.action.connect")}</button>}
+            {(!connected || open) && <button type="button" onClick={() => { setOpen(!open); setError(null); }} className={EMAIL_PILL} aria-expanded={open}>{open ? t("common.cancel") : connectWord}</button>}
             {connected && (
               <SidebarPopoverMenu
                 placement="below"

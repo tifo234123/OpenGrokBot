@@ -106,9 +106,9 @@ describe("a bot's cards answer in its own colour", () => {
       id: "connector-1", role: "bot", kind: "connector", at: 1,
       connector: { slug: "github", label: "GitHub", description: "", status: "required", resumeKey: "resume-1" },
     };
-    expectOwn(button(renderToStaticMarkup(createElement(ConnectorCard, { botId: "scout", color: "silver", threadId: "t", message: connector })), t("connectors.card.connectSecurely")), "silver");
-    const plain = button(renderToStaticMarkup(createElement(ConnectorCard, { botId: "scout", threadId: "t", message: connector })), t("connectors.card.connectSecurely"));
+    expectOwn(button(renderToStaticMarkup(createElement(ConnectorCard, { botId: "scout", color: "silver", threadId: "t", message: connector })), t("apps.simple.authorize")), "silver");
+    const plain = button(renderToStaticMarkup(createElement(ConnectorCard, { botId: "scout", threadId: "t", message: connector })), t("apps.simple.authorize"));
     expectPlain(plain);
-    expect(classes(plain)).toContain("ui-button-primary");
+    expect(classes(plain)).toContain("connect-card-authorize");
   });
 });

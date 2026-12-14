@@ -169,3 +169,18 @@
   .create-bot-scrim, .create-bot-scrim * { animation: none !important; transition: none !important; }
 }
 :root[data-reduced-motion="true"] :is(.create-bot-scrim, .create-bot-scrim *) { animation: none !important; transition: none !important; }
+
+/* Simple: the head stays put while the card scrolls, and the full layout is tighter so the Suggestions row fits a
+   1000px-high window. */
+.create-bot-card[data-simple] .create-bot-head {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  margin: -16px -24px 0;
+  padding: 16px 24px 8px;
+  background: var(--color-menu);
+}
+.create-bot-card[data-simple]:not([data-compact]) .create-bot-stage { height: 112px; margin: 4px 0 16px; }
+.create-bot-card[data-simple]:not([data-compact]) .create-bot-mascot { scale: 0.75; }
+.create-bot-card[data-simple]:not([data-compact]) :is(.create-bot-shapes, .create-bot-colors) { margin-top: 14px; gap: 8px 14px; }
+.create-bot-card[data-simple]:not([data-compact]) .create-bot-dock { margin-top: 8px; }

@@ -13,8 +13,15 @@ const WIDTH = 340;
 const GAP = 8;
 const EDGE = 12;
 
-/** Where the popover sits: under its button when it fits, else above it, kept inside the window. */
-export function detailsPlacement(anchor: { left: number; right: number; top: number; bottom: number }, height: number, viewport: { width: number; height: number }, rtl = false): { left: number; top: number } {
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** Where the popover sits: beside its card, level with the card's top, where the window has room at the card's end, so
+ * the messages under the card stay readable; else under its button, else above it; always inside the window. */
+export function detailsPlacement(anchor: Box, height: number, viewport: { width: number; height: number }, rtl = false, card?: Box): { left: number; top: number } {
+  const side = card && (rtl ? card.left - GAP - WIDTH : card.right + GAP);
+  if (card && side !== undefined && side >= EDGE && side + WIDTH <= viewport.width - EDGE) {
+    return { left: side, top: Math.max(EDGE, Math.min(card.top, viewport.height - EDGE - height)) };
+  }
   const start = rtl ? anchor.right - WIDTH : anchor.left;
   const left = Math.max(EDGE, Math.min(start, viewport.width - WIDTH - EDGE));
   const below = anchor.bottom + GAP;
@@ -95,7 +102,7 @@ export function TemplateDetailsPopover({ actions, anchor, botId, threadId, onClo
     const measure = () => {
       if (!anchor || !root.current) return;
       setPlace(detailsPlacement(anchor.getBoundingClientRect(), root.current.offsetHeight, { width: window.innerWidth, height: window.innerHeight },
-        getComputedStyle(anchor).direction === "rtl"));
+        getComputedStyle(anchor).direction === "rtl", anchor.closest("[data-template-card]")?.getBoundingClientRect()));
     };
     measure();
     window.addEventListener("resize", measure);

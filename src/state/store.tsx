@@ -629,7 +629,7 @@ export type Action =
       heldAtStart: readonly Message[];
     }
   | { type: "groupDeleted"; groupId: string }
-  | { type: "createGroup"; memberIds: string[]; name?: string; section?: string; setup?: { bulletin: string; defaultResponder: GroupDefaultResponder } }
+  | { type: "createGroup"; memberIds: string[]; name?: string; section?: string; setup?: { bulletin: string; defaultResponder: GroupDefaultResponder }; firstMessage?: string }
   | {
       type: "sendGroup";
       groupId: string;
@@ -2549,6 +2549,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             .then(({ group }) => {
               rawDispatch({ type: "groupPatched", group });
               rawDispatch({ type: "select", id: group.id });
+              if (action.firstMessage?.trim()) wrapped({ type: "sendGroup", groupId: group.id, text: action.firstMessage.trim(), sendId: randomUuid() });
             })
             .catch(showError);
           break;

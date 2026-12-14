@@ -129,7 +129,7 @@ Rules:
   Simple mode's view of the person's own computer
   (`src/styles/computer-card.css`) keeps the same black stage and draws the
   two pointers (a black arrow outlined in white, the "You" pill's #1f1f1f),
-  the full view's scrim (#12120d at 70%) and its starting text (#cfcfcf) in
+  the full view's scrim (black at 70%, neutral rather than the recording's olive #12120d) and its starting text (#cfcfcf) in
   fixed colours, because they sit over a picture of a desktop, not over the
   skin. The Computer card's surface and its badge's orange are tokens a skin
   may set (`--color-computer-*`), falling back to `card` and `warning`.
@@ -179,6 +179,12 @@ that ran before keeps its skin, and System still follows the computer.
   `aria-label` names it, and the status mascot moves while the bot works.
 - Your own messages keep the skin's bubble under these two until you turn
   **Use the bot's color for my messages** on.
+- One accent rule in Simple mode under these two: a switch that is on is
+  `--color-success` green wherever it sits; the accent blue marks what moves
+  or is new (the Computer card's **Working** badge, NEW, links, the running
+  spinner); orange marks what waits for you (**Action needed**, **You're in
+  control**); a bot's own colour marks only what the bot owns (its avatar,
+  bubble, `.bot-button`, the in-chat connect card's Authorize).
 
 ## 4. Type
 
@@ -710,6 +716,11 @@ Exceptions by the owner's call (2026-12-14: match the reference app in everythin
 - **A Share icon in the chat header** (against §2 "No new header buttons"): one menu item, **Share as template**, which asks the bot for its template the way the request message always did. Hidden on a team, whose header already has Share.
 - **The template card** is 290px with the skin's `rounded-4xl` corners and a 136px preview filled by a gradient of the bot's colour into the card (`src/styles/template-card.css`), and Publish / View details as two equal pills. The details popover (340px) replaces Details' inline list; Save folder stays the primary action where publishing can't happen here. GitHub and team publishing remain in Advanced.
 - **The first run's beats** (D18, D19): six beats in a 900×640 stage, 420px content, before the chat. The mini composer types at 35ms a character after 400ms; the three mascots drift on 6–7s loops and the pointer on a 3.2s loop (against §10 "No loops" and "Mascots hold still at rest"), all stopped under reduced motion. The role picked chooses the five suggestions on the create-bot card, and the apps picked are kept on this device for the plugins modal.
+- **The To: picker** also shows a hint and a composer under the dropdown, so the first message can be written before the chat opens; picking two or more bots (or Create group chat) adds a **Name:** row, and existing group chats are offered after the bots.
+- **Details beside the template card:** the popover sits at the card's inline-end side, top-aligned with it, and falls back to below or above View details only where the window is too narrow; a click outside closes it.
+- **The bot profile takes the computer panel's place** rather than standing beside it, so the chat keeps at least 420px; closing the profile brings the computer panel back. The profile is half the window (at least 370px, leaving the chat 600px); every other Simple side panel stays 370px. The chat header keeps the bot's name while the profile is open.
+- **Plugins** say **Add** for an app not added yet and **Authenticate** for one added that still needs a sign-in, on every row (hosted apps, GitHub, Email, Postiz); the in-chat connect card keeps **Authorize** (D12). An app suggested for you is not listed again under its category.
+- **The first run's apps grid** uses the skin's overlay scrollbar, and a role tile wraps a long name onto a second line. The create-bot card says **bot** (Add bot, Name your bot), keeps its head in place while it scrolls, and is tighter so its Suggestions row fits a 1000px window.
 - **Timings, unmeasured in the reference (U6):** the To: dropdown pops in over 200ms from 96%, a chip over 120ms, one beat cross-fades into the next over 200ms, the Publishing → Published badge cross-fades over 180ms, and its spinner turns once a second, linear.
 
 ## 14. Accessibility

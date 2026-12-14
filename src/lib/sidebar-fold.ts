@@ -54,3 +54,9 @@ export function sidebarFoldsForPanel(open: OpenSidePanels, fits: { wide: boolean
   if (!anySidePanel(panels) || fits.wide) return false;
   return !(fits.narrow && onlyNarrowSidePanels(panels));
 }
+
+/** Simple's bot profile takes the computer panel's place rather than standing beside it, so the chat keeps its width;
+ * closing the profile brings the computer panel back. */
+export function computerPanelShown(computerOpen: boolean, panels: Pick<OpenSidePanels, "simple" | "remoteClient" | "bot">): boolean {
+  return computerOpen && !simpleBotPanel({ ...panels, room: false, inbox: false, inboxWide: false, notifications: false, wide: false });
+}

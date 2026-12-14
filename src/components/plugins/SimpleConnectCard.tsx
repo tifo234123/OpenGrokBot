@@ -1,5 +1,7 @@
 import { Check, Loader2, RefreshCw, Settings } from "lucide-react";
+import { botButton } from "@/lib/bot-button";
 import { t } from "@/lib/i18n";
+import type { MausColor } from "@/lib/mascot";
 import type { Message } from "@/state/store";
 import type { ToolkitCard } from "../ServiceIcon";
 import { AppIcon } from "./AppRow";
@@ -15,9 +17,10 @@ export function connectCardState(connector: Pick<NonNullable<Message["connector"
 }
 
 /** Simple mode's connect card: the app, then Authorize; once the page is open, waiting with Reopen; once signed in,
- * its tools and Added. */
-export function SimpleConnectCard({ connector, busy, error, labelNeeded, label, onLabel, onAuthorize, onResume }: {
+ * its tools and Added. Authorize is the asking bot's own button when `color` is given, else an outlined pill. */
+export function SimpleConnectCard({ connector, color, busy, error, labelNeeded, label, onLabel, onAuthorize, onResume }: {
   connector: NonNullable<Message["connector"]>;
+  color?: MausColor;
   busy: boolean;
   error: string | null;
   labelNeeded: { message: string } | null;
@@ -30,6 +33,7 @@ export function SimpleConnectCard({ connector, busy, error, labelNeeded, label, 
   const state = connectCardState(connector);
   const card: ToolkitCard = { slug: connector.slug, label: connector.label, blurb: connector.description ?? "", logo: null, domain: null };
   const count = tools?.[connector.slug]?.length ?? 0;
+  const authorize = botButton(color, "inline-flex h-7 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-medium leading-5 transition-colors duration-100 disabled:opacity-50", "connect-card-authorize text-ink");
   return (
     <div role="group" aria-label={connector.label} data-tour="connector" data-connect-card={state} className="connect-card">
       <div key={state} className="connect-card-state">
@@ -47,7 +51,7 @@ export function SimpleConnectCard({ connector, busy, error, labelNeeded, label, 
             </span>
           ) : state === "authorize" ? (
             <button type="button" data-connect-authorize="" disabled={busy || (labelNeeded !== null && !label.trim())} onClick={onAuthorize}
-              className="connect-card-authorize inline-flex h-7 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-medium leading-5 text-ink transition-colors duration-100 disabled:opacity-50">
+              className={authorize.className} style={authorize.style}>
               {busy && <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
               {connector.status === "failed" ? t("connectors.card.tryAgain") : t("apps.simple.authorize")}
             </button>

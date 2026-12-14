@@ -10,8 +10,8 @@ import { CopyLinkButton, Face, TemplateNotes, useTemplateActions } from "../Temp
 import { TemplateDetailsPopover } from "./TemplateDetails";
 
 const PREVIEW_FACE = 72;
-const PRIMARY = "template-card-button ui-button ui-button-pill ui-button-primary min-w-0 whitespace-nowrap";
-const SECONDARY = "template-card-button ui-button ui-button-pill min-w-0 whitespace-nowrap";
+const PRIMARY = "template-card-button ui-button ui-button-pill ui-button-primary min-w-max flex-1 basis-0 whitespace-nowrap";
+const SECONDARY = "template-card-button ui-button ui-button-pill min-w-max flex-1 basis-0 whitespace-nowrap";
 
 export type TemplateBadge = "unpublished" | "publishing" | "published" | "failed" | "deleted";
 
@@ -55,7 +55,7 @@ export function SimpleTemplateCard({ message, botId, threadId }: { message: Mess
     <CopyLinkButton link={card.link!} className={PRIMARY} />
   ) : card.fallback ? (
     <button type="button" data-template-save onClick={() => void actions.save()} disabled={busy !== null} className={PRIMARY}>
-      {busy === "save" ? <Loader2 size={14} aria-hidden="true" className="template-card-spin" /> : <FolderDown size={14} aria-hidden="true" className="shrink-0" />}<span className="truncate">{t("template.saveFolder")}</span>
+      {busy === "save" ? <Loader2 size={14} aria-hidden="true" className="template-card-spin" /> : <FolderDown size={14} aria-hidden="true" className="shrink-0" />}{t("template.saveFolder")}
     </button>
   ) : (
     <button type="button" data-template-publish onClick={() => void actions.publish()} title={t("template.simple.publishHint")}
@@ -75,7 +75,7 @@ export function SimpleTemplateCard({ message, botId, threadId }: { message: Mess
         {lead && <Face avatar={lead} size={PREVIEW_FACE} />}
       </div>
       {card.tagline && <p dir="auto" className="mt-2.5 line-clamp-2 text-[13px] leading-[18px] text-ink-secondary" title={card.tagline}>{card.tagline}</p>}
-      {card.status !== "gone" && <div className="mt-3 grid grid-cols-2 gap-2">
+      {card.status !== "gone" && <div className="mt-3 flex gap-2">
         {primary}
         <button ref={detailsButton} type="button" data-template-details aria-haspopup="dialog" aria-expanded={details}
           onClick={() => setDetails((open) => !open)} className={SECONDARY}>{t("template.simple.viewDetails")}</button>
