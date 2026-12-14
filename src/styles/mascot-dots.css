@@ -1,0 +1,167 @@
+/* MascotDots: a mascot that folds into three dots in the bot's colour and unfolds again. Lengths are measured at a
+   37px mascot and scale with --md-scale. Keyframes sit on the 30 fps frames they were measured at and interpolate
+   linearly, so the easing lives in the values. */
+.mascot-dots {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--md-size);
+  height: var(--md-size);
+}
+.md-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.md-dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.md-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(11.5px * var(--md-scale));
+  height: calc(11.5px * var(--md-scale));
+  margin: calc(-5.75px * var(--md-scale)) 0 0 calc(-5.75px * var(--md-scale));
+  border-radius: 999px;
+  background-color: var(--md-dot);
+  translate: calc(var(--md-side) * 13px * var(--md-scale)) 0;
+  scale: 0.7391;
+  opacity: 0.55;
+}
+
+@keyframes md-wave {
+  0% { scale: 0.7391; opacity: 0.55; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  19.355% { scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  38.71%, 100% { scale: 0.7391; opacity: 0.55; }
+}
+[data-mascot-dots="dots"] .md-dot {
+  animation: md-wave 1550ms linear var(--md-delay) infinite;
+}
+
+/* Face to dots, 240 ms: the eyes leave off the top right, the body shrinks to the centre dot and squashes wide on the
+   way (1.56:1 at 133 ms), and the side dots slide out from behind it. */
+@keyframes md-glance-lead {
+  from, to { opacity: 0; }
+}
+@keyframes md-eyes-glance {
+  from { translate: 0 0; }
+  to { translate: 30px -26px; }
+}
+@keyframes md-eyes-off {
+  from { translate: var(--md-eye-from, 0 0); opacity: 1; }
+  28% { translate: 52px -46px; opacity: 1; }
+  42%, to { translate: 72px -64px; opacity: 0; }
+}
+@keyframes md-face-in-dots {
+  0% { scale: 1; opacity: 1; }
+  14% { scale: 0.946; opacity: 1; }
+  28% { scale: 0.811; opacity: 1; }
+  42% { scale: 0.77 0.6; opacity: 0.6; }
+  55%, 100% { scale: 0.743 0.476; opacity: 0; }
+}
+@keyframes md-core-in {
+  0% { scale: 1; opacity: 0; }
+  14% { scale: 0.946; opacity: 0; }
+  28% { scale: 0.811; opacity: 0.3; }
+  42% { scale: 0.77 0.6; opacity: 1; }
+  55% { scale: 0.743 0.476; opacity: 1; }
+  70% { scale: 0.459 0.378; opacity: 1; }
+  83% { scale: 0.297 0.338; opacity: 1; }
+  97%, 100% { scale: 0.311; opacity: 1; }
+}
+@keyframes md-side-out {
+  0% { translate: 0 0; scale: 0.3; opacity: 0; }
+  42% { translate: calc(var(--md-side) * 3px * var(--md-scale)) 0; scale: 0.45; opacity: 0.3; }
+  55% { translate: calc(var(--md-side) * 6px * var(--md-scale)) 0; scale: 0.6; opacity: 0.55; }
+  70% { translate: calc(var(--md-side) * 10.5px * var(--md-scale)) 0; scale: 0.7; opacity: 0.55; }
+  83%, 100% { translate: calc(var(--md-side) * 13px * var(--md-scale)) 0; scale: 0.7391; opacity: 0.55; }
+}
+[data-mascot-dots="glance"] .md-face .gloss-eyes {
+  animation: md-eyes-glance 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[data-mascot-dots="glance"] .md-lead {
+  position: absolute;
+  animation: md-glance-lead 230ms linear both;
+}
+[data-mascot-dots="to-dots"][data-md-glanced] { --md-eye-from: 30px -26px; }
+[data-mascot-dots="to-dots"] .md-face { animation: md-face-in-dots 240ms linear both; }
+[data-mascot-dots="to-dots"] .md-face .gloss-eyes { animation: md-eyes-off 240ms linear both; }
+[data-mascot-dots="to-dots"] .md-core {
+  width: var(--md-size);
+  height: var(--md-size);
+  margin: calc(var(--md-size) / -2) 0 0 calc(var(--md-size) / -2);
+  translate: none;
+  animation: md-core-in 240ms linear both;
+}
+[data-mascot-dots="to-dots"] .md-dot:not(.md-core) { animation: md-side-out 240ms linear both; }
+
+/* Dots to face, 250 ms, easing out: the side dots slide into the centre one, it grows back to the mascot, and the eyes
+   roll in from the left edge and settle. */
+@keyframes md-core-out {
+  0% { scale: 0.311; opacity: 1; }
+  20% { scale: 0.541; opacity: 1; }
+  40% { scale: 0.757; opacity: 1; }
+  60% { scale: 0.892; opacity: 0.5; }
+  80%, 100% { scale: 0.973; opacity: 0; }
+}
+@keyframes md-face-out-dots {
+  0% { scale: 0.311; opacity: 0; }
+  20% { scale: 0.541; opacity: 0; }
+  40% { scale: 0.757; opacity: 0.4; }
+  60% { scale: 0.892; opacity: 1; }
+  80% { scale: 0.973; opacity: 1; }
+  100% { scale: 1; opacity: 1; }
+}
+@keyframes md-side-in {
+  0% { translate: calc(var(--md-side) * 13px * var(--md-scale)) 0; scale: 0.7391; opacity: 0.55; }
+  20% { translate: calc(var(--md-side) * 5px * var(--md-scale)) 0; scale: 0.6; opacity: 0.55; }
+  40%, 100% { translate: 0 0; scale: 0.4; opacity: 0; }
+}
+@keyframes md-eyes-in {
+  0%, 30% { translate: -72px 0; opacity: 0; }
+  45% { translate: -40px 0; opacity: 1; }
+  70% { translate: -10px 0; opacity: 1; }
+  100% { translate: 0 0; opacity: 1; }
+}
+[data-mascot-dots="to-face"] .md-face { animation: md-face-out-dots 250ms linear both; }
+[data-mascot-dots="to-face"] .md-face .gloss-eyes { animation: md-eyes-in 250ms linear both; }
+[data-mascot-dots="to-face"] .md-core {
+  width: var(--md-size);
+  height: var(--md-size);
+  margin: calc(var(--md-size) / -2) 0 0 calc(var(--md-size) / -2);
+  translate: none;
+  animation: md-core-out 250ms linear both;
+}
+[data-mascot-dots="to-face"] .md-dot:not(.md-core) { animation: md-side-in 250ms linear both; }
+
+/* Reduced motion: the dots hold the wave's first frame, the centre one lit. */
+@media (prefers-reduced-motion: reduce) {
+  [data-mascot-dots="dots"] .md-dot { animation: none; }
+  [data-mascot-dots="dots"] .md-core { scale: 1; opacity: 1; }
+}
+:root[data-reduced-motion="true"] [data-mascot-dots="dots"] .md-dot { animation: none; }
+:root[data-reduced-motion="true"] [data-mascot-dots="dots"] .md-core { scale: 1; opacity: 1; }
+
+/* Reply arrival in Simple mode: the bubble is there at once and its words come up from 70% in 120 ms. */
+@keyframes md-reply-in {
+  from { opacity: 0.7; }
+}
+[data-simple-rows] .turn-answer { animation: none; }
+[data-simple-rows] .turn-answer > * { animation: md-reply-in 120ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  [data-simple-rows] .turn-answer > * { animation: none; }
+}
+:root[data-reduced-motion="true"] [data-simple-rows] .turn-answer > * { animation: none; }
+
+/* Synced idle glance (Simple mode): every mascot's eyes follow one shared saccade. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-mascot-glance]:not([data-reduced-motion="true"]) .gloss-eyes {
+    translate: var(--mascot-glance-x, 0) var(--mascot-glance-y, 0);
+    transition: transform 240ms ease, translate 90ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

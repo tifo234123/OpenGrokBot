@@ -18,50 +18,49 @@ const bot = { threadId: "t-side", tasks: [{ threadId: "t-side", title: "x", crea
 const commandStep = (target: string): Message => ({ id: "a", at: 1, role: "bot", kind: "activity", tool: { name: "Bash", step: { activity: "command", target } } });
 const phrase = () => host.querySelector("[data-sidebar-working-phrase]")?.textContent;
 
+const inAdvanced = (check: () => void) => {
+  setAdvancedMode(true);
+  try {
+    check();
+  } finally {
+    setAdvancedMode(false);
+    localStorage.clear();
+  }
+};
+
 describe("sidebar working line", () => {
-  it("names the kind of step, never the command itself", () => {
-    act(() => root.render(createElement(SidebarWorkingStep, { bot, last: commandStep("sleep 240") })));
-    expect(phrase()).toBe("Running a command");
+  it("reads Typing… in Simple mode, whatever the step", () => {
+    const write: Message = { id: "w", at: 1, role: "bot", kind: "activity", tool: { name: "Write", step: { activity: "write", target: "lisbon.html" } } };
+    for (const last of [commandStep("sleep 240"), write, undefined]) {
+      act(() => root.render(createElement(SidebarWorkingStep, { bot, last })));
+      expect(phrase()).toBe("Typing…");
+    }
   });
 
-  it("drops the command from the engine's live status too", () => {
+  it("names the kind of step in Advanced mode, never the command itself", () => inAdvanced(() => {
+    act(() => root.render(createElement(SidebarWorkingStep, { bot, last: commandStep("sleep 240") })));
+    expect(phrase()).toBe("Running a command");
+  }));
+
+  it("drops the command from the engine's live status too", () => inAdvanced(() => {
     noteTurnEvent({ eventId: "e1", provider: "claudeAgent", threadId: "t-side", createdAt: "2026-11-07T00:00:00.000Z", turnId: "turn-1",
       type: "turn.progress", activity: "command", itemId: "c1", target: "sleep 240" } as RuntimeEvent);
     act(() => root.render(createElement(SidebarWorkingStep, { bot })));
     expect(phrase()).toBe("Running a command");
-  });
+  }));
 
-  it("says what a page or write-up makes, still without its name", () => {
-    const write = (target: string): Message => ({ id: "w", at: 1, role: "bot", kind: "activity", tool: { name: "Write", step: { activity: "write", target } } });
-    act(() => root.render(createElement(SidebarWorkingStep, { bot, last: write("lisbon.html") })));
-    expect(phrase()).toBe("Putting the page together");
-  });
+  it("keeps Advanced mode's words for a page as they were", () => inAdvanced(() => {
+    const write: Message = { id: "w", at: 1, role: "bot", kind: "activity", tool: { name: "Write", step: { activity: "write", target: "lisbon.html" } } };
+    act(() => root.render(createElement(SidebarWorkingStep, { bot, last: write })));
+    expect(phrase()).toBe("Writing a file");
+  }));
 
-  it("reads the file's kind from the engine's live status too", () => {
-    noteTurnEvent({ eventId: "e2", provider: "claudeAgent", threadId: "t-side", createdAt: "2026-11-07T00:00:00.000Z", turnId: "turn-2",
-      type: "turn.progress", activity: "write", itemId: "w2", file: "lisbon-trip.md" } as RuntimeEvent);
-    act(() => root.render(createElement(SidebarWorkingStep, { bot: { ...bot, threadId: "t-other" } })));
-    expect(phrase()).toBe("Writing it up");
-  });
-
-  it("keeps Advanced mode's words for a page as they were", () => {
-    setAdvancedMode(true);
-    try {
-      const write: Message = { id: "w", at: 1, role: "bot", kind: "activity", tool: { name: "Write", step: { activity: "write", target: "lisbon.html" } } };
-      act(() => root.render(createElement(SidebarWorkingStep, { bot, last: write })));
-      expect(phrase()).toBe("Writing a file");
-    } finally {
-      setAdvancedMode(false);
-      localStorage.clear();
-    }
-  });
-
-  it("keeps the kind of step for code", () => {
+  it("keeps the kind of step for code", () => inAdvanced(() => {
     noteTurnEvent({ eventId: "e3", provider: "claudeAgent", threadId: "t-side", createdAt: "2026-11-07T00:00:00.000Z", turnId: "turn-3",
       type: "turn.progress", activity: "write", itemId: "w3", file: "build.py" } as RuntimeEvent);
     act(() => root.render(createElement(SidebarWorkingStep, { bot })));
     expect(phrase()).toBe("Writing a file");
-  });
+  }));
 });
 
 describe("useHeldText", () => {

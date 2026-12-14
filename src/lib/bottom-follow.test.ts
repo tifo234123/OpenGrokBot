@@ -114,6 +114,37 @@ describe("followBottomGrowth", () => {
     }
   }
 
+  it("eases an arriving row into view over 350ms, ease-out cubic, and lands on the frame it is due", () => {
+    const scroller = scrollerWith((value) => value);
+    scroller.scrollHeight += 100;
+    followBottomGrowth(scroller, true, "arrival");
+    const seen: number[] = [];
+    for (let at = 0; at < 350 - 25; at += 25) {
+      frame(25);
+      seen.push(scroller.scrollTop);
+    }
+    expect(seen[0]).toBeCloseTo(500 + 200 * (1 - (1 - 25 / 350) ** 3), 5);
+    expect(seen[6], "at 175ms, 87.5% of the way").toBeCloseTo(675, 5);
+    expect(pending.size, "not there before 350ms").toBe(1);
+    frame(25);
+    expect(scroller.scrollTop).toBe(700);
+    expect(pending.size).toBe(0);
+  });
+
+  it("takes growth during an arrival into the same 350ms, toward the end as it stands", () => {
+    const scroller = scrollerWith((value) => value);
+    scroller.scrollHeight += 100;
+    followBottomGrowth(scroller, true, "arrival");
+    frame(100);
+    scroller.scrollHeight += 50;
+    followBottomGrowth(scroller, true, "arrival");
+    expect(pending.size, "one glide").toBe(1);
+    frame(150);
+    expect(scroller.scrollTop).toBeCloseTo(500 + 250 * (1 - (1 - 250 / 350) ** 3), 5);
+    frame(100);
+    expect(scroller.scrollTop).toBe(750);
+  });
+
   it("takes growth during a glide into the same glide", () => {
     const scroller = scrollerWith(Math.round);
     scroller.scrollHeight += 40;

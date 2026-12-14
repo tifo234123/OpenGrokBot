@@ -194,7 +194,7 @@ describe("bot-first sidebar", () => {
     expect(advanced).toMatch(/<span data-testid="model-badge"[^>]*><span data-provider-mark="brand" class="[^"]*\bopacity-60\b/);
   });
 
-  it("shows a waiting Simple row as an amber dot and preview, and a working one as a ring-cut dot on the avatar, with no badge or live region", () => {
+  it("shows a waiting Simple row as an amber dot and preview, and a working one as its avatar folded into dots, with no badge or live region", () => {
     fixture.showThreads = false;
     const quiet = { ...bot, tasks: [], projects: [], unread: false };
     const waiting = renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", { ...quiet, activity: "waiting-on-you" })));
@@ -203,13 +203,14 @@ describe("bot-first sidebar", () => {
     expect(waiting).not.toContain("font-semibold text-warning");
     expect(waiting).not.toContain('role="status"');
     const working = renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", { ...quiet, busy: true })));
-    expect(working).toContain('data-testid="working-dot" title="Working" class="absolute bottom-0.5 right-0.5 size-2 rounded-full ring-2 ring-[var(--row)] bg-success"');
+    expect(working).toContain('data-mascot-dots="dots"');
+    expect(working).not.toContain('data-testid="working-dot"');
     expect(working).toContain('<span class="sr-only">Working</span>');
     expect(working).not.toContain('role="status"');
     expect(working).toContain("[--row:var(--color-panel)]");
   });
 
-  it.each([false, true])("says the step a working bot is on in place of its last message, and its last message again once done (advanced: %s)", (advanced) => {
+  it.each([false, true])("says a working bot is typing, or in Advanced mode the step it is on, in place of its last message, and its last message again once done (advanced: %s)", (advanced) => {
     fixture.advanced = advanced;
     fixture.showThreads = false;
     resetTurnLive();
@@ -219,7 +220,7 @@ describe("bot-first sidebar", () => {
     noteTurnEvent({ eventId: "e1", provider: "claudeAgent", threadId: "leads", createdAt: "2026-10-28T12:00:00.000Z", turnId: "t1",
       type: "turn.progress", activity: "command", itemId: "c1", target: "scrape.py", quiet: { kind: "busy" } } as RuntimeEvent);
     const working = renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", candidate)));
-    expect(working).toContain('<span dir="auto" data-sidebar-working-phrase="" class="truncate">Running a command</span>');
+    expect(working).toContain(`<span dir="auto" data-sidebar-working-phrase="" class="truncate">${advanced ? "Running a command" : "Typing…"}</span>`);
     expect(working, "the sidebar names the kind of step, never the command").not.toContain("scrape.py");
     expect(working, "the row's second line keeps its height: no taller dots").not.toContain("h-[1.5em]");
     expect(working).not.toContain("Monday");

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
 
-import { createMascotClock, type ClockEnvironment } from "./mascot-clock";
+import { createMascotClock, useSyncedGlance, type ClockEnvironment } from "./mascot-clock";
 import { FULL_FRAME_MS, nextFrameAt } from "./mascot-motion";
 
 function fakeEnvironment(refreshHz = 60) {
@@ -219,5 +222,31 @@ describe("mascot clock", () => {
     fake.advance(500);
     expect(calls).toBe(1);
     expect(other).toBeGreaterThan(25);
+  });
+});
+
+describe("useSyncedGlance", () => {
+  it("drives one shared glance on the root while any caller wants it, and clears it after the last one goes", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.useFakeTimers();
+    const html = document.documentElement;
+    function Glancer({ on }: { on: boolean }) { useSyncedGlance(on); return null; }
+    const a = createRoot(document.createElement("div")), b = createRoot(document.createElement("div"));
+    try {
+      act(() => a.render(createElement(Glancer, { on: false })));
+      expect(html.hasAttribute("data-mascot-glance"), "Advanced mode: nothing").toBe(false);
+      act(() => a.render(createElement(Glancer, { on: true })));
+      act(() => b.render(createElement(Glancer, { on: true })));
+      expect(html.hasAttribute("data-mascot-glance")).toBe(true);
+      act(() => void vi.advanceTimersByTime(3_000));
+      expect(html.style.getPropertyValue("--mascot-glance-x")).toMatch(/^-?\d+px$/);
+      act(() => a.unmount());
+      expect(html.hasAttribute("data-mascot-glance"), "one caller still wants it").toBe(true);
+      act(() => b.unmount());
+      expect(html.hasAttribute("data-mascot-glance")).toBe(false);
+      expect(html.style.getPropertyValue("--mascot-glance-x")).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

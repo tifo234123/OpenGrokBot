@@ -3,7 +3,6 @@ import type { Bot, Message } from "@/state/store";
 import { useTurnLive } from "@/state/turn-status";
 import { t } from "@/lib/i18n";
 import { sidebarMessage, sidebarStatus, turnNowPhrases } from "@/lib/live-activity";
-import { madeKey } from "@/lib/friendly-activity";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { SubagentBadge } from "./SubagentBadge";
 
@@ -37,9 +36,8 @@ export function SidebarWorkingStep({ bot, last, subagentMessages = [] }: { bot: 
   const threadId = workingThreadId(bot);
   const live = useTurnLive(threadId);
   const message = threadId === bot.threadId ? last : undefined;
-  // Simple mode: a page or write-up says what it makes ("Putting the page together"), still without the file's name.
-  const made = useAdvancedMode() ? null : madeKey(live.status, message);
-  const phrase = made ? t(made) : turnNowPhrases(sidebarStatus(live.status), sidebarMessage(message))?.phrases[0];
+  const advanced = useAdvancedMode();
+  const phrase = advanced ? turnNowPhrases(sidebarStatus(live.status), sidebarMessage(message))?.phrases[0] : t("chat.typing");
   const shown = useHeldText(phrase ?? t("chat.activity.thinking"));
   return <span dir="auto" data-sidebar-working-phrase="" className="truncate">{shown}<SubagentBadge messages={subagentMessages} threadId={threadId} /></span>;
 }

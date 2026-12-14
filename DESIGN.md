@@ -501,11 +501,10 @@ Motion explains a change. It never decorates.
   50ms, and not at all with reduced motion. The stylesheet does this; don't
   add your own press scale.
 - **No loops** except a live status that is really live (a bot working).
-  In Simple mode that is three 5px dots in the bot's colour while it writes,
-  lit one after another every 0.3s, and a sheen that crosses the status phrase
-  in 0.6s once a second. The dots, like the composer's caret there, draw the
-  bot's colour mixed half toward ink (`--bot-accent-mark`): the fill alone
-  (`--bot-accent`) is only for a surface that carries `--bot-accent-ink`.
+  In Simple mode that is the dot wave described under "Simple mode's working
+  status" below. The composer's caret there draws the bot's colour mixed half
+  toward ink (`--bot-accent-mark`): the fill alone (`--bot-accent`) is only for
+  a surface that carries `--bot-accent-ink`.
   Never animate something just to draw the eye. One exception: on the bot's
   full-screen computer, the dot where the bot last acted keeps a halo that
   grows and fades over 500ms every 3s, so a tiny mark on a busy desktop
@@ -531,6 +530,43 @@ been still for 600ms (the linger is not measurable in the recordings; 600ms is
 the plan's default). With reduced motion it shows and hides at once. Sidebar
 rows change fill over 120ms, ease-out, colour only. Choosing either skin does
 not animate.
+### Simple mode's working status (owner's call, D1–D4)
+
+Simple mode only, measured frame by frame from the reference app the owner
+asked us to match; Advanced mode keeps everything above. `MascotDots`
+(`src/components/MascotDots.tsx`, `src/styles/mascot-dots.css`) draws it for
+the chat's working row and the sidebar's bot rows.
+
+- **The row (D1).** Under the last message, no bubble: the bot's mascot at
+  37px, 12px gap, the label 15px regular in tertiary ink. No shimmer, no
+  trailing dots, no rotating phrases: "Thinking" when no step is named, one
+  short phrase for a named step. A new label crossfades in place over 250ms,
+  opacity only.
+- **The fold into dots** breaks "Nothing scales in from zero" and the 96%
+  rule: when the row appears the eyes glance to the upper right (250ms,
+  ease-out); from 230ms the eyes slide off the top right and the body folds
+  into the centre dot over 240ms, squashing to 1.56:1 at 133ms, while two side
+  dots slide out from behind it. The way back takes 250ms, easing out: the side
+  dots slide in, the centre grows back to the mascot and the eyes roll in from
+  the left. A change that arrives mid-fold jumps to its end; folds never queue.
+- **The dot wave (D2)** replaces the 5px dots lit every 0.3s: each dot rests
+  at 8.5px and 55% opacity and swells to 11.5px and full opacity, rising and
+  falling over 300ms each, sine-like; centre, then right, then left, peaks
+  500ms apart, a 1550ms loop. Dots draw the bot's plain colour; a colour so
+  dark or so light that a dim dot would vanish mixes half toward ink. With
+  reduced motion the dots hold still, the centre one lit. In the sidebar a
+  working bot's avatar folds and waves the same way, scaled to the avatar,
+  and its preview reads "Typing…".
+- **Idle eyes (D3)** break "Mascots hold still at rest": every mascot's eyes
+  on the page glance together, a quick 90ms saccade to a new spot every 1–3s
+  from one shared seeded timer. Never with reduced motion.
+- **The reply (D4)** takes the row's place: its bubble is there at once and
+  its words come up from 70% to full over 120ms, ease-out. A streaming reply
+  stays off the page for 2s from its first words while the row stays up; one
+  that finishes inside that lands whole, a longer one shows and streams on.
+- **Arrival scroll** breaks the 300ms ceiling: a row arriving at the end of a
+  followed transcript scrolls into view over 350ms, ease-out cubic. A
+  streaming reply keeps the frame-by-frame chase.
 
 ## 11. Words
 

@@ -414,3 +414,26 @@ export function specularTransform(lookX: number, lookY: number, poseFx: number):
   if (Math.abs(dx) < 0.003 && Math.abs(dy) < 0.003) return null;
   return `translate(${dx.toFixed(3)} ${dy.toFixed(3)})`;
 }
+
+export const GLANCE_GAP_MS: [number, number] = [1000, 3000];
+/** Where idle eyes look, in the mascot's 200-unit viewBox: centred, then the corners and sides. */
+export const GLANCE_SPOTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [14, -10], [-14, -10], [-14, 8], [14, 8], [14, 0], [-14, 0]];
+
+/** A seeded generator, so every window that starts from the same seed glances the same way. */
+export function glanceRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The next idle saccade: a spot other than `from`, held for 1–3 s. */
+export function nextGlance(random: () => number, from: number): { spot: number; holdMs: number } {
+  const others = GLANCE_SPOTS.length - 1;
+  const spot = (from + 1 + Math.floor(random() * others)) % GLANCE_SPOTS.length;
+  const [low, high] = GLANCE_GAP_MS;
+  return { spot, holdMs: Math.round(low + random() * (high - low)) };
+}

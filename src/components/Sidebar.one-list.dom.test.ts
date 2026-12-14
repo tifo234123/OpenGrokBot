@@ -495,7 +495,7 @@ describe("switch on: one list", () => {
     expect(ids(MY_CLOUD)).toEqual(["cloud:tech", "cloud:scout"]);
     expect(q('[data-sidebar-section-id="builtin:unread"]')).toBeNull();
     // No wait for the list to go quiet: Scout's working mark shows now, in its place.
-    expect(q('[data-sidebar-bot-row="cloud:scout"] [data-testid="working-dot"]')).not.toBeNull();
+    expect(q('[data-sidebar-bot-row="cloud:scout"] [data-mascot-dots="dots"]')).not.toBeNull();
   });
 
   it("an answer that changes nothing moves nothing: the same rows stay, the same elements", async () => {
@@ -515,7 +515,7 @@ describe("switch on: one list", () => {
     await render();
     expect(ids(MY_CLOUD)).toEqual(["cloud:scout", "cloud:atlas"]);
     expect(mark("cloud:scout")!.getAttribute("data-bot-place")).toBe("cloud-asleep");
-    expect(q('[data-sidebar-bot-row="cloud:scout"] [data-testid="working-dot"]')).toBeNull();
+    expect(q('[data-sidebar-bot-row="cloud:scout"] [data-mascot-dots="dots"], [data-sidebar-bot-row="cloud:scout"] [data-testid="working-dot"]')).toBeNull();
   });
 
   it("in the avatars-only sidebar a row of the other place keeps a small place badge, in its informative icon while there is one", async () => {

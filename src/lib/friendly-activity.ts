@@ -5,14 +5,15 @@ import { MAIN_THREAD_TITLE, SHARED_CHAT_TITLE } from "../../shared/wire";
 import { t } from "./i18n";
 import { turnNowPhrases, type LiveActivityPhrases } from "./live-activity";
 
-const GENERIC: LocaleKey[] = ["chat.friendly.thinking", "chat.friendly.mulling", "chat.friendly.working", "chat.friendly.chipping"];
+/** The phase of a turn with no named step running: Simple mode shows it as dots beside one word. */
+export const GENERIC_PHASE = "friendly:generic";
 
 // Keys, not labels: t() reads the active language pack when called.
 const BY_PHASE: Array<[readonly string[], LocaleKey[]]> = [
   [["chat.activity.reply"], ["chat.typing"]],
   [["chat.activity.readFile", "chat.activity.searchWeb", "chat.activity.readPage", "chat.activity.searching"], ["chat.friendly.digging"]],
   [["chat.activity.writeFile", "chat.activity.editFile"], ["chat.friendly.code"]],
-  [["chat.activity.runCommand", "chat.activity.connecting"], ["chat.friendly.working", "chat.friendly.chipping"]],
+  [["chat.activity.runCommand"], ["chat.friendly.working", "chat.friendly.chipping"]],
   [["chat.activity.screen", "chat.activity.computer", "chat.activity.openPage"], ["chat.friendly.clicking"]],
   [["chat.activity.handoff", "chat.activity.askTeammate", "chat.activity.postRoom", "chat.activity.messagePerson", "chat.activity.rooms", "chat.activity.whosAround"], ["chat.friendly.team"]],
   [["chat.activity.publishPage"], ["chat.activity.publishPage"]],
@@ -90,10 +91,11 @@ export function taskSubject(title: string | undefined, texts: readonly string[])
   return texts.some((text) => text.split("\n").some((line) => line.trim().startsWith(raw) || line.trim().startsWith(name))) ? undefined : name;
 }
 
-/** Simple mode's one rotating line for what the bot is doing now: plain words in place of file names, sizes and
- * timers, chosen by the kind of step (a tool's spoken narration is read by its name, as every other step is); a
- * search or page the server could name is said by name, a command never is. A page or write-up says what it makes, and
- * the conversation's `subject`, when known, stands in for words that would only name the tool (thinking, code, commands). */
+/** Simple mode's one phrase for what the bot is doing now: plain words in place of file names, sizes and timers,
+ * chosen by the kind of step (a tool's spoken narration is read by its name, as every other step is); a search or page
+ * the server could name is said by name, a command never is. A page or write-up says what it makes, and the
+ * conversation's `subject`, when known, stands in for words that would only name the tool (code, commands). With no
+ * named step it is `GENERIC_PHASE`, "Thinking". */
 export function friendlyNowPhrases(status: LiveStatus | null, message?: Message, subject?: string): LiveActivityPhrases {
   const plain = message?.kind === "activity" && message.tool?.spoken ? { ...message, tool: { ...message.tool, spoken: undefined } } : message;
   const now = turnNowPhrases(status, plain);
@@ -103,14 +105,16 @@ export function friendlyNowPhrases(status: LiveStatus | null, message?: Message,
   if (service) return { phase: `friendly:service:${service}`, phrases: [t("chat.friendly.service", { service })] };
   const made = madeKey(status, message);
   if (made) return phrases(made, [made]);
-  // The work leads and the usual words still rotate after it, so a long turn's line never sits still.
   const task = (phase: string, keys: LocaleKey[]) => subject
-    ? { phase: `friendly:task:${subject}`, phrases: [t("chat.friendly.task", { task: subject }), ...keys.map((key) => t(key))] } : phrases(phase, keys);
-  if (!now) return task("generic", GENERIC);
+    ? { phase: `friendly:task:${subject}`, phrases: [t("chat.friendly.task", { task: subject })] } : phrases(phase, keys.slice(0, 1));
+  const generic = { phase: GENERIC_PHASE, phrases: [t("chat.activity.thinking")] };
+  // The engine starting up is, to the person, the bot still thinking.
+  if (now?.phase === "chat.activity.connecting") return generic;
+  if (!now) return generic;
   if (now.phase.startsWith("step:")) return task("working", ["chat.friendly.working", "chat.friendly.chipping"]);
   if (now.phase.startsWith("live:read:")) return phrases("digging", ["chat.friendly.digging"]);
   if (now.phase.startsWith("live:")) return task("code", ["chat.friendly.code"]);
   const match = BY_PHASE.find(([phases]) => phases.includes(now.phase));
-  if (!match) return task("generic", GENERIC);
-  return TOOL_TALK.has(match[1][0]!) ? task(match[1][0]!, match[1]) : phrases(match[1][0]!, match[1]);
+  if (!match) return generic;
+  return TOOL_TALK.has(match[1][0]!) ? task(match[1][0]!, match[1]) : phrases(match[1][0]!, match[1].slice(0, 1));
 }

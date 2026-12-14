@@ -275,20 +275,22 @@ describe("TurnPresence's room", () => {
     render({ visible: false, simple: true, reserve: true, className: "-mt-3" });
     expect(host.querySelector(".turn-presence")).toBeNull();
     expect(tail()!.getAttribute("aria-hidden")).toBe("true");
-    expect([...tail()!.classList]).toEqual(expect.arrayContaining(["h-9", "-mt-3"]));
+    expect([...tail()!.classList]).toEqual(expect.arrayContaining(["h-[37px]", "-mt-3"]));
     expect(tail()!.childElementCount).toBe(0);
 
     render({ visible: true, simple: true, reserve: true, className: "-mt-3" });
     expect(tail()).toBeNull();
     const line = host.querySelector<HTMLElement>(".turn-presence")!;
     expect(line.classList).toContain("-mt-3");
-    expect(line.querySelector("[data-turn-row]")!.classList, "the line is at least as tall as the room it takes").toContain("min-h-9");
+    expect(line.querySelector("[data-turn-row]")!.classList, "the line is at least as tall as the room it takes").toContain("min-h-[37px]");
 
     render({ visible: false, simple: true, reserve: true, className: "-mt-3" });
     expect(host.querySelector(".turn-presence"), "fading out, it still holds the room").not.toBeNull();
     act(() => void vi.advanceTimersByTime(300));
     expect(host.querySelector(".turn-presence")).toBeNull();
-    expect([...tail()!.classList]).toEqual(expect.arrayContaining(["h-9", "-mt-3"]));
+    expect([...tail()!.classList]).toEqual(expect.arrayContaining(["h-[37px]", "-mt-3"]));
+    render({ visible: false, reserve: true, className: "-mt-3" });
+    expect([...tail()!.classList], "Advanced keeps its 36px room").toEqual(expect.arrayContaining(["h-9", "-mt-3"]));
   });
 
   it("leaves nothing behind unless asked to keep its room", () => {
@@ -297,41 +299,64 @@ describe("TurnPresence's room", () => {
   });
 });
 
-describe("the bot writing its reply", () => {
-  const dots = () => host.querySelector("[data-typing-dots]");
+describe("Simple mode's mascot and dots", () => {
+  const morph = () => host.querySelector<HTMLElement>("[data-mascot-dots]");
   const avatar = createElement("i", { "data-test-avatar": "" });
+  const label = () => host.querySelector("[data-turn-label]")?.textContent;
 
-  it("puts three dots in the mascot's place and says Typing, in Simple mode", () => {
-    render({ simple: true, typing: true, avatar, phrases: thinking, phase: "think" });
-    expect(dots()?.children).toHaveLength(3);
-    expect(dots()?.getAttribute("aria-hidden")).toBe("true");
-    expect(host.querySelector("[data-turn-mascot]")).toBeNull();
-    expect(host.querySelector("[data-test-avatar]")).toBeNull();
-    expect(visibleText()).toEqual(["Typing…"]);
-    expect(host.querySelector("[data-turn-now]"), "a typing line is no step to rotate").toBeNull();
+  it("folds the mascot into dots while it thinks or types, and shows its face beside a named step", () => {
+    render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic" });
+    expect(morph()?.dataset.mascotDots, "it glances first, then folds").toBe("glance");
+    expect(label()).toBe("Thinking");
+    expect(host.querySelector(".thinking-shimmer"), "no shimmer").toBeNull();
 
-    render({ simple: true, typing: false, avatar, phrases: thinking, phase: "think" });
-    expect(dots()).toBeNull();
+    render({ simple: true, avatar, phrases: ["Digging around"], phase: "friendly:chat.friendly.digging" });
+    expect(morph()?.dataset.mascotDots, "a change mid-morph jumps to its end").toBe("face");
+    expect(host.querySelector("[data-turn-mascot] [data-test-avatar]")).not.toBeNull();
+    expect(label()).toBe("Digging around");
+
+    render({ simple: true, typing: true, avatar, phrases: ["Digging around"], phase: "friendly:chat.friendly.digging" });
+    expect(morph()?.dataset.mascotDots).toBe("to-dots");
+    expect(label()).toBe("Typing…");
+  });
+
+  it("draws the mascot at 37px, 12px from its label", () => {
+    render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic" });
+    expect(morph()!.style.getPropertyValue("--md-size")).toBe("37px");
+    expect(host.querySelector("[data-turn-row]")!.classList).toContain("gap-3");
+  });
+
+  it("crossfades a new label in place over 250ms, opacity only", () => {
+    render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic" });
+    render({ simple: true, avatar, phrases: ["Wrapping up"], phase: "friendly:x" });
+    expect(host.querySelector("[data-turn-label-out]")?.textContent).toBe("Thinking");
+    expect(host.querySelector("[data-turn-label]")!.classList).toContain("turn-label-in");
+    act(() => void vi.advanceTimersByTime(250));
+    expect(host.querySelector("[data-turn-label-out]")).toBeNull();
+    const css = readFileSync("src/styles/turn-status.css", "utf8");
+    expect(css).toContain(".turn-label-in { animation: turn-label-in 250ms linear both; }");
+    expect(css).toMatch(/@keyframes turn-label-in \{\s*from \{ opacity: 0; \}\s*\}/);
+  });
+
+  it("gives its place to the answer at once", () => {
+    render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic", reserve: true });
+    render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic", reserve: true, answering: true });
+    expect(host.querySelector(".turn-presence")).toBeNull();
+    expect(host.querySelector("[data-turn-tail]")).not.toBeNull();
+  });
+
+  it("keeps the mascot and its phrase in Advanced mode", () => {
+    render({ typing: true, avatar, label: "Working", phrases: thinking, phase: "friendly:generic" });
+    expect(morph()).toBeNull();
     expect(host.querySelector("[data-turn-mascot] [data-test-avatar]")).not.toBeNull();
     expect(visibleText()).toEqual(["Thinking"]);
   });
 
-  it("keeps the mascot and its phrase in Advanced mode, and once the answer is landing", () => {
-    render({ typing: true, avatar, label: "Working", phrases: thinking, phase: "think" });
-    expect(dots()).toBeNull();
-    expect(host.querySelector("[data-turn-mascot] [data-test-avatar]")).not.toBeNull();
-    expect(visibleText()).toEqual(["Thinking"]);
-
-    render({ simple: true, typing: true, avatar, phrases: thinking, phase: "think", answering: true });
-    expect(dots()).toBeNull();
-  });
-
-  it("draws the dots and the caret in the bot's colour mixed toward ink, which shows on any ground", () => {
+  it("keeps the caret in the bot's colour mixed toward ink, which shows on any ground", () => {
     const css = readFileSync("src/styles/chat-thread.css", "utf8");
     expect(css).toMatch(/\[data-look="chat"\] \{\s*--bot-accent-mark: color-mix\(in srgb, var\(--bot-accent, var\(--color-ink\)\) 50%, var\(--color-ink\)\);/);
-    expect(css.match(/\.typing-dots > span \{[^}]*\}/)![0]).toContain("background-color: var(--bot-accent-mark, var(--color-ink-tertiary));");
     expect(css).toMatch(/\[data-look="chat"\]:has\(\[data-simple-rows\]\) :is\(textarea, input, \[contenteditable="true"\]\) \{\s*caret-color: var\(--bot-accent-mark\);/);
-    expect(css.replace(/--bot-accent-mark: [^;]*;/, ""), "the fill alone is never a foreground").not.toMatch(/(?<!background-)color: var\(--bot-accent[,)]/);
+    expect(css).not.toContain("typing-dots");
   });
 });
 
@@ -374,12 +399,12 @@ describe("the phrase rewriting itself", () => {
     expect(host.querySelector(".turn-phrase-in")).toBeNull();
   });
 
-  it("cuts to the new phrase in Simple mode, where it may wrap to a second line", () => {
+  it("crossfades to the new phrase in Simple mode, where it may wrap to a second line", () => {
     expect(rewrite(true)).toEqual([false, false]);
-    const phrase = host.querySelector("[data-turn-now] .thinking-shimmer")!;
+    const phrase = host.querySelector("[data-turn-now] [data-turn-label]")!;
     expect(phrase.classList).toContain("line-clamp-2");
     expect(phrase.classList).not.toContain("truncate");
-    expect(phrase.classList).toContain("turn-sheen-quick");
+    expect(phrase.classList).toContain("turn-label-in");
   });
 });
 

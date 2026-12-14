@@ -90,6 +90,9 @@ afterEach(() => {
 });
 
 describe.each([["Advanced", true], ["Simple", false]])("a streaming reply in %s mode", (_name, advanced) => {
+  const held = () => {
+    if (!advanced) act(() => void vi.advanceTimersByTime(2_000));
+  };
   it("grows in place and is replaced by the saved message in the same frame, never shown twice", () => {
     mode.advanced = advanced;
     engine({ type: "turn.started" });
@@ -97,6 +100,7 @@ describe.each([["Advanced", true], ["Simple", false]])("a streaming reply in %s 
     expect(liveRows()).toHaveLength(0);
 
     say("Monday: gym. ");
+    held();
     expect(liveRows()).toHaveLength(1);
     expect(liveRows()[0]!.textContent).toContain("Monday: gym.");
     say("Tuesday: **review** the bud");
@@ -108,7 +112,7 @@ describe.each([["Advanced", true], ["Simple", false]])("a streaming reply in %s 
     engine({ type: "item.completed", itemType: "assistant_text", text } as Partial<RuntimeEvent>);
     expect(liveRows()[0]!.textContent).toContain("the budget.");
     expect(liveRows()[0]!.querySelector('[data-testid="message-actions"]')?.hasAttribute("inert"), "no actions on words still arriving").toBe(true);
-    const live = looks(liveRows()[0]!);
+    const live = looks(liveRows()[0]!).replace(" turn-answer", "");
 
     const saved: Message = { id: "m-saved", role: "bot", kind: "text", at: started + 5_000, text, turnId: "t1", parentId: "ask" };
     act(() => noteLiveReplyMessage(THREAD, saved));
@@ -119,8 +123,38 @@ describe.each([["Advanced", true], ["Simple", false]])("a streaming reply in %s 
     expect(liveRows()).toHaveLength(0);
     expect(rowOf("m-saved")).not.toBeNull();
     expect(occurrences("the budget."), "one reply, not two").toBe(1);
-    expect(looks(rowOf("m-saved")!).replace(/ inert=""/g, ""), "the saved bubble looks like the streamed one").toBe(live.replace(/ inert=""/g, ""));
+    expect(looks(rowOf("m-saved")!).replace(/ inert=""/g, "").replace(" turn-answer", ""), "the saved bubble looks like the streamed one").toBe(live.replace(/ inert=""/g, ""));
     expect(rowOf("m-saved")!.querySelector(".turn-answer"), "it does not play in again").toBeNull();
+  });
+});
+
+describe("a streaming reply in Simple mode", () => {
+  it("is held under the working line for 2s from its first words, then lands with the arrival fade", () => {
+    mode.advanced = false;
+    engine({ type: "turn.started" });
+    render(bot([ask]));
+    sayIn("Monday: gym. ", "i1");
+    expect(liveRows(), "held").toHaveLength(0);
+    expect(host.querySelector(".turn-presence"), "the working line stays up meanwhile").not.toBeNull();
+    act(() => void vi.advanceTimersByTime(1_999));
+    expect(liveRows()).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(1));
+    expect(liveRows()).toHaveLength(1);
+    expect(liveRows()[0]!.querySelector(".turn-answer")).not.toBeNull();
+  });
+
+  it("lands whole with the arrival fade when it finishes inside the hold", () => {
+    mode.advanced = false;
+    engine({ type: "turn.started" });
+    render(bot([ask]));
+    sayIn("Done: ", "i2");
+    const text = "Done: booked.";
+    engine({ type: "item.completed", itemType: "assistant_text", itemId: "i2", text } as Partial<RuntimeEvent>);
+    const saved: Message = { id: "m-short", role: "bot", kind: "text", at: started + 5_000, text, turnId: "t1", parentId: "ask", itemId: "i2" } as Message;
+    act(() => noteLiveReplyMessage(THREAD, saved));
+    expect(liveRows()).toHaveLength(0);
+    render(bot([ask, saved]));
+    expect(rowOf("m-short")!.querySelector(".turn-answer"), "never drawn live, so it plays in").not.toBeNull();
   });
 });
 

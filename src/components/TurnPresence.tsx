@@ -11,12 +11,18 @@ import { formatElapsed } from "@/lib/working-time";
 import type { StepQuiet } from "../../shared/turn-progress";
 import { reducedMotion } from "./MenuMotion";
 import { turnGlyph } from "./turn-glyph";
+import { MascotDots } from "./MascotDots";
+import { GENERIC_PHASE } from "@/lib/friendly-activity";
 
 const FADE_MS = 320;
 /** How long `.turn-mascot-out` runs before the line is taken off the page. */
 export const PRESENCE_OUT_MS = 300;
-/** The room a gone line keeps: one line of Simple mode, or Advanced's 36px avatar. */
+/** The room a gone line keeps: Advanced's 36px avatar, or Simple mode's 37px mascot. */
 const PRESENCE_ROW_HEIGHT = "h-9";
+const SIMPLE_ROW_HEIGHT = "h-[37px]";
+export const SIMPLE_MASCOT_PX = 37;
+/** Simple mode's label swap: the new words come up from nothing while the old ones go, in place. */
+export const LABEL_FADE_MS = 250;
 
 export function useRotatingPhrase(
   phrases: readonly string[],
@@ -50,13 +56,11 @@ export function useRotatingPhrase(
 }
 
 const SHEEN_PERIOD_MS = 2000;
-const QUICK_SHEEN_PERIOD_MS = 1000;
 
-export function ShimmerPhrase({ text, className, quick = false }: { text: string; className?: string; quick?: boolean }) {
-  const period = quick ? QUICK_SHEEN_PERIOD_MS : SHEEN_PERIOD_MS;
-  const [delay] = useState(() => `-${Date.now() % period}ms`);
+export function ShimmerPhrase({ text, className }: { text: string; className?: string }) {
+  const [delay] = useState(() => `-${Date.now() % SHEEN_PERIOD_MS}ms`);
   return (
-    <span className={cn("thinking-shimmer [grid-area:1/1]", quick && "turn-sheen-quick", className)} style={{ "--sheen-period": `${period}ms`, "--sheen-delay": delay } as CSSProperties}>
+    <span className={cn("thinking-shimmer [grid-area:1/1]", className)} style={{ "--sheen-period": `${SHEEN_PERIOD_MS}ms`, "--sheen-delay": delay } as CSSProperties}>
       {text}
       <span aria-hidden="true" className="thinking-sheen"><span data-text={text} /></span>
     </span>
@@ -65,11 +69,20 @@ export function ShimmerPhrase({ text, className, quick = false }: { text: string
 
 const NOTHING: readonly string[] = [];
 
-/** Three dots in the bot's colour with a wave of light running across them, in the mascot's place while it writes. */
-export function TypingDots() {
+/** One line of words that crossfades to the next, opacity only, over `LABEL_FADE_MS`. */
+function FadingLabel({ text, className }: { text: string; className?: string }) {
+  const [swap, setSwap] = useState<{ shown: string; previous: string | null }>({ shown: text, previous: null });
+  if (swap.shown !== text) setSwap({ shown: text, previous: swap.shown });
+  const previous = swap.shown === text ? swap.previous : swap.shown;
+  useEffect(() => {
+    if (swap.previous === null) return;
+    const timer = setTimeout(() => setSwap((now) => now === swap ? { shown: now.shown, previous: null } : now), LABEL_FADE_MS);
+    return () => clearTimeout(timer);
+  }, [swap]);
   return (
-    <span aria-hidden="true" data-typing-dots="" className="typing-dots">
-      <span /><span /><span />
+    <span className="relative grid min-w-0">
+      {previous !== null && <span key={`out:${previous}`} aria-hidden="true" data-turn-label-out="" className={cn("turn-label-out [grid-area:1/1]", className)}>{previous}</span>}
+      <span key={`in:${text}`} data-turn-label="" className={cn("[grid-area:1/1]", previous !== null && "turn-label-in", className)}>{text}</span>
     </span>
   );
 }
@@ -146,6 +159,7 @@ export function TurnPresence({
   className,
   reserve = false,
   typing = false,
+  dotColor = "var(--bot-accent-mark, var(--color-ink-tertiary))",
 }: {
   avatar: ReactNode;
   visible: boolean;
@@ -178,8 +192,10 @@ export function TurnPresence({
   /** Keeps the line's room while it is gone, so the rows above it rest where it will push them and nothing moves when
    * it comes or goes. */
   reserve?: boolean;
-  /** Simple mode: the bot is writing its reply, so typing dots take the mascot's place and the line says so. */
+  /** Simple mode: the bot is writing its reply, so the mascot folds into dots and the line says so. */
   typing?: boolean;
+  /** Simple mode: the colour of the dots the mascot folds into. */
+  dotColor?: string;
 }) {
   const [mounted, setMounted] = useState(visible);
   const [presencePhase, setPhase] = useState<"think" | "answer" | "out">(answering ? "answer" : "think");
@@ -238,19 +254,15 @@ export function TurnPresence({
   const now = phrases && phrases.length > 0 ? phrases : null;
   // Shown in the commit that makes it visible, not a frame later: the rows above it take their places once.
   const shown = mounted || visible;
-  const { current, previous } = useRotatingPhrase(now ?? NOTHING, phase ?? now?.[0] ?? "", seed, shown && showWorking && now !== null);
+  const { current, previous } = useRotatingPhrase(now ?? NOTHING, phase ?? now?.[0] ?? "", seed, !simple && shown && showWorking && now !== null);
   const typingNow = simple && typing && showWorking;
-  if (!shown) return reserve ? <div aria-hidden="true" data-turn-tail="" className={cn(PRESENCE_ROW_HEIGHT, className)} /> : null;
+  // Simple mode hands the line's place straight to the reply.
+  if (!shown || (simple && phaseNow === "answer")) return reserve ? <div aria-hidden="true" data-turn-tail="" className={cn(simple ? SIMPLE_ROW_HEIGHT : PRESENCE_ROW_HEIGHT, className)} /> : null;
+  const dotsNow = simple && showWorking && (typingNow || (phase ?? "") === GENERIC_PHASE);
   const status = showLine && simple ? (
     <span id={statusId} className="flex min-w-0 items-baseline gap-x-1.5 text-[15px] leading-[22px] text-ink-tertiary" data-turn-status>
-      <span className="turn-phrase turn-phrase-quiet turn-phrase-wrap relative grid min-w-0" title={hover} data-turn-now={now && !typingNow ? "" : undefined}>
-        {typingNow ? (
-          <ShimmerPhrase key="typing" text={t("chat.typing")} quick className="line-clamp-2 break-words" />
-        ) : now ? (
-          <ShimmerPhrase key={`in:${current}`} text={label ? `${label} · ${current}` : current} quick className="line-clamp-2 break-words" />
-        ) : (
-          <span>{label ?? t("chat.typing")}</span>
-        )}
+      <span className="turn-phrase relative grid min-w-0" title={hover} data-turn-now={now && !typingNow ? "" : undefined}>
+        <FadingLabel text={typingNow ? t("chat.typing") : now ? (label ? `${label} · ${now[0]}` : now[0]!) : label ?? t("chat.typing")} className="line-clamp-2 break-words" />
       </span>
       {now && quiet && <QuietPart quiet={quiet} />}
     </span>
@@ -300,12 +312,16 @@ export function TurnPresence({
         data-turn-row=""
         title={simple && showWorking ? [lead, since !== null ? formatElapsed(Date.now() - since) : null, detail ?? (now ? current : null), size].filter(Boolean).join(" · ") : undefined}
         className={cn(
-          simple ? "flex min-h-9 min-w-0 max-w-full items-center gap-2 ps-2" : "flex min-w-0 max-w-full items-center gap-2",
+          simple ? "flex min-h-[37px] min-w-0 max-w-full items-center gap-3" : "flex min-w-0 max-w-full items-center gap-2",
           phaseNow === "think" && "turn-mascot-in",
           phaseNow === "out" && "turn-mascot-out",
         )}
       >
-        {typingNow ? <TypingDots /> : avatar != null && <span data-turn-mascot="" className={cn("flex shrink-0", showWorking ? "turn-sprout" : "turn-settle")}>{avatar}</span>}
+        {simple ? avatar != null && (
+          <span data-turn-mascot="" className="flex shrink-0">
+            <MascotDots dots={dotsNow} glance color={dotColor} size={SIMPLE_MASCOT_PX}>{avatar}</MascotDots>
+          </span>
+        ) : avatar != null && <span data-turn-mascot="" className={cn("flex shrink-0", showWorking ? "turn-sprout" : "turn-settle")}>{avatar}</span>}
         {expandable ? (
           <button
             ref={toggle}

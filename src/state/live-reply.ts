@@ -36,7 +36,7 @@ interface ThreadReplies {
 /** True around a reply still streaming in: its actions wait for it to finish. */
 export const StreamingReplyContext = createContext(false);
 
-const LIVE_ID = "live:";
+export const LIVE_ID = "live:";
 const MAX_THREADS = 200;
 const MAX_SEEN_EVENTS = 4096;
 const MAX_STREAMED = 500;

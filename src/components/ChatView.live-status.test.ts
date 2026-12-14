@@ -69,7 +69,7 @@ const mascot = () => host.querySelector(".turn-presence");
 /** The line as it reads: the phrase fading out is not part of it. */
 const statusLine = () => {
   const line = host.querySelector("[data-turn-status]")?.cloneNode(true) as HTMLElement | undefined;
-  line?.querySelectorAll(".turn-phrase-out").forEach((node) => node.remove());
+  line?.querySelectorAll(".turn-phrase-out, .turn-label-out").forEach((node) => node.remove());
   return line?.textContent?.replace(/\s+/g, " ").trim() ?? null;
 };
 
@@ -97,7 +97,7 @@ describe("the working line's room at the end of the chat", () => {
     mode.advanced = false;
     render(busyBot([ask, intro], false));
     expect(last().hasAttribute("data-turn-tail"), "idle, the line's room is held").toBe(true);
-    expect([...last().classList], "the same room the line takes under the bot's bubble").toEqual(expect.arrayContaining(["h-9", "-mt-2"]));
+    expect([...last().classList], "the same room the line takes under the bot's bubble").toEqual(expect.arrayContaining(["h-[37px]", "-mt-2"]));
 
     engine({ type: "turn.started" });
     render(busyBot([ask, intro]));
@@ -107,7 +107,7 @@ describe("the working line's room at the end of the chat", () => {
     render(busyBot([ask, intro], false));
     act(() => void vi.advanceTimersByTime(600));
     expect(last().hasAttribute("data-turn-tail"), "and handed back when the line goes").toBe(true);
-    expect([...last().classList]).toEqual(expect.arrayContaining(["h-9", "-mt-2"]));
+    expect([...last().classList]).toEqual(expect.arrayContaining(["h-[37px]", "-mt-2"]));
   });
 
   it("is not held in an empty chat", () => {
@@ -117,15 +117,16 @@ describe("the working line's room at the end of the chat", () => {
 });
 
 describe("Simple mode's working line", () => {
-  it("is the bot's 28px avatar and one quiet friendly phrase, with the timer and size kept in its tooltip", () => {
+  it("is the bot's 37px mascot folded into dots beside Thinking, then its face and one phrase for a named step", () => {
     mode.advanced = false;
     engine({ type: "turn.started" });
     render(busyBot([ask]));
     expect(mascot()).not.toBeNull();
-    expect(statusLine(), "the conversation's title names the work").toBe("Working on Dashboard");
-    expect(mascot()!.innerHTML).toContain('width="20px"');
+    expect(statusLine(), "nothing named yet: one word").toBe("Thinking");
+    expect(host.querySelector<HTMLElement>("[data-mascot-dots]")!.dataset.mascotDots).toBe("glance");
+    expect(mascot()!.innerHTML).toContain('width="37px"');
     const row = mascot()!.querySelector<HTMLElement>("[data-turn-row]")!;
-    expect([...row.classList]).toEqual(expect.arrayContaining(["min-h-9", "ps-2", "gap-2"]));
+    expect([...row.classList]).toEqual(expect.arrayContaining(["min-h-[37px]", "gap-3"]));
     expect(row.title).toMatch(/^Working · /);
     expect(mascot()!.querySelector("[data-turn-status]")!.classList).toContain("text-ink-tertiary");
     expect(mascot()!.classList).not.toContain("-mt-2");
@@ -133,37 +134,33 @@ describe("Simple mode's working line", () => {
     engine({ type: "item.completed", itemType: "assistant_text", text: intro.text! } as Partial<RuntimeEvent>);
     render(busyBot([ask, intro]));
     expect(mascot()!.classList, "under the bot's own bubble it sits close, as one more part of the reply").toContain("-mt-2");
-    expect(statusLine(), "the bot's words rise in above the line, which keeps going under them").toBe("Working on Dashboard");
-    expect(host.querySelector("[data-turn-mascot]")!.classList).toContain("turn-sprout");
     act(() => void vi.advanceTimersByTime(600));
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_write", file: "index.html", bytes: 14 * 1024 + 300 } as Partial<RuntimeEvent>);
     expect(statusLine()).toBe("Putting the page together");
+    expect(host.querySelector<HTMLElement>("[data-mascot-dots]")!.dataset.mascotDots, "a named step shows the face").toBe("face");
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_script", file: "build.py", bytes: 300 } as Partial<RuntimeEvent>);
     expect(statusLine(), "code says the work, not the tool").toBe("Working on Dashboard");
   });
 
-  it("keeps today's words while the title is still the opening of the ask", () => {
+  it("keeps the plain words while the title is still the opening of the ask", () => {
     mode.advanced = false;
     engine({ type: "turn.started" });
     const shown = busyBot([ask]);
     render({ ...shown, tasks: shown.tasks!.map((task) => ({ ...task, title: "Build me a sales dashboard" })) });
-    expect(statusLine()).toBe("Thinking it through");
+    expect(statusLine()).toBe("Thinking");
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_script", file: "build.py", bytes: 300 } as Partial<RuntimeEvent>);
     expect(statusLine()).toBe("Writing some code");
   });
 
-  it("rotates the work with the usual words over a long turn, and comes back to it", () => {
+  it("holds one phrase for a long step, never rotating", () => {
     mode.advanced = false;
     engine({ type: "turn.started" });
+    engine({ type: "turn.progress", activity: "write", itemId: "toolu_script", file: "build.py", bytes: 300 } as Partial<RuntimeEvent>);
     render(busyBot([ask]));
-    expect(statusLine()).toBe("Working on Dashboard");
-    const seen = new Set<string>();
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 6; i++) {
       act(() => void vi.advanceTimersByTime(6_500));
-      seen.add(statusLine()!);
+      expect(statusLine()).toBe("Working on Dashboard");
     }
-    expect(seen).toContain("Working on Dashboard");
-    expect([...seen].some((line) => ["Thinking it through", "Mulling it over", "Working on it", "Chipping away"].includes(line))).toBe(true);
   });
 
   it("says Teammates working while the bot waits on its teammates", () => {
