@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "@/lib/i18n";
 import { MESSAGE_ROW, MessageActions, menuViewFloor } from "./MessageActions";
+import { ReplyBlocks } from "./ReplyBlocks";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -134,6 +135,27 @@ describe("message actions row", () => {
     await act(async () => { target.dispatchEvent(event); });
     return event.defaultPrevented;
   };
+
+  it("opens the menu on a right-click of a reply's table bubble, as on its prose", async () => {
+    await act(async () => {
+      root.render(createElement("div", { [MESSAGE_ROW]: "" }, createElement(ReplyBlocks, {
+        blocks: [{ kind: "prose", text: "Before" }, { kind: "table", text: "Cell" }],
+        citation: { messageId: "m1", ownerType: "bot", ownerId: "b1", threadId: "t1" },
+        render: (text: string) => createElement("p", { "data-drawn": text }, text),
+        tray: createElement(MessageActions, {
+          side: "bot",
+          menu: [{ key: "pin", icon: null, label: "Pin message", onSelect: () => picked.push("pin") }],
+          children: createElement("button", { type: "button" }, "copy"),
+        }),
+      })));
+    });
+    const cell = host.querySelector<HTMLElement>('[data-reply-table-bubble] [data-drawn="Cell"]')!;
+    expect(await rightClick(cell)).toBe(true);
+    expect(items().map((item) => item.textContent)).toEqual(["Pin message"]);
+    await act(async () => items()[0]!.click());
+    expect(await rightClick(host.querySelector<HTMLElement>('[data-reply-prose] [data-drawn="Before"]')!)).toBe(true);
+    expect(items().map((item) => item.textContent)).toEqual(["Pin message"]);
+  });
 
   it("opens the menu with the inline actions first on a right-click of the bubble", async () => {
     await render();

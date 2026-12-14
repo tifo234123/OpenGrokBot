@@ -259,7 +259,7 @@ it("keeps a bot's starred link listed while another conversation is open, and ea
   expect(Object.keys(stored)).toEqual(["scout"]);
   expect(stored.scout!.map(({ page, title }) => ({ page, title }))).toEqual([{ page: "https://docs.example.org/guide", title: "Guide" }]);
 
-  await render(makeBot({ threadId: "t2", messages: [reply("r9", "[Other](https://other.example.org/)", now)] }));
+  await render(makeBot({ threadId: "t2", messages: [reply("r9", "[Other](https://other.example.org/)", now + 60_000)] }));
   expect(linkRows()).toEqual(["other.example.org", "docs.example.org/guide"]);
   expect(rows("link").map((row) => row.querySelector("[data-link-star]")!.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
 

@@ -68,11 +68,14 @@ describe("Advanced bot settings", () => {
       "en.wikipedia.org/wiki/History_of_the_bicycleen.wikipedia.org",
       "britannica.com/technology/bicyclewww.britannica.com",
     ]);
-    expect(links.querySelector("[data-library-stars-hint]")!.textContent).toBe("Stars are saved on this device only");
+    expect(links.querySelector("[data-library-links-hint]")!.textContent).toBe("From this conversation, plus the links you starred. Stars are saved on this device only.");
+    expect(links.querySelector("img")).toBeNull();
     const star = links.querySelector<HTMLButtonElement>("[data-link-star]")!;
     await act(async () => star.click());
     expect(star.getAttribute("aria-pressed")).toBe("true");
-    expect(JSON.parse(localStorage.getItem("omb-library-favourites")!)).toEqual({ "bot-1": ["https://en.wikipedia.org/wiki/History_of_the_bicycle"] });
+    const stored = JSON.parse(localStorage.getItem("omb-library-favourites")!) as Record<string, Array<{ page: string; title: string }>>;
+    expect(Object.keys(stored)).toEqual(["bot-1"]);
+    expect(stored["bot-1"]!.map(({ page, title }) => ({ page, title }))).toEqual([{ page: "https://en.wikipedia.org/wiki/History_of_the_bicycle", title: "History of the bicycle" }]);
     mode.advanced = true;
     await act(async () => root.unmount());
     host.remove();
