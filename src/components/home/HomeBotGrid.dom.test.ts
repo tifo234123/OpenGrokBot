@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -226,7 +228,7 @@ describe("the Home grid", () => {
     expect(tiles().map((one) => one.hasAttribute("data-home-offscreen"))).toEqual([false, false, true]);
     seen(tiles()[2]!, true);
     expect(tiles().map((one) => one.hasAttribute("data-home-offscreen"))).toEqual([false, false, false]);
-    const css = readFileSync(new URL("../../styles/home.css", import.meta.url), "utf8");
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "styles", "home.css"), "utf8");
     expect(css).toMatch(/\[data-home-tile\]:not\(\[data-home-offscreen\]\) \[data-home-avatar\] \.gloss-eyes[^{]*\{[^}]*animation: gloss-blink/);
   });
 });
