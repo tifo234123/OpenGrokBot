@@ -442,6 +442,10 @@ export const LazyAttachmentPreviewDialog = lazyScreen(
   async () => (await import("./AttachmentPreviewDialog")).AttachmentPreviewDialog,
 );
 
+/** A picture at least 1.3 times as wide as it is high is wide; one higher than it is wide is tall. */
+export const imageShape = ({ width, height }: { width: number; height: number }): "wide" | "even" | "tall" =>
+  width / height >= 1.3 ? "wide" : width < height ? "tall" : "even";
+
 export function AttachmentThumbnail({
   image,
   onPreview,
@@ -475,6 +479,7 @@ export function AttachmentThumbnail({
   return (
     <span
       style={sized}
+      data-image-shape={size ? imageShape(size) : undefined}
       className={cn("group/image relative block aspect-[4/3] min-w-0 overflow-hidden rounded-xl border border-hairline/40 bg-inset", className)}
     >
       {state === "loading" && <ImageLoading name={image.name} className="absolute inset-0 bg-raised/65" />}

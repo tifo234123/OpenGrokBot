@@ -642,7 +642,7 @@ export function AttachmentGallery({ images = [], files = [], originals, message,
           <div className="flex max-w-full flex-wrap gap-2">
             {thumbs.map((item) => item.kind === "image" && (
               <div key={item.key} data-reply-shot={shot ? "" : undefined} className="min-w-0" title={item.image.name} {...reveal.targetProps(item.source)}>
-                <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={(opener, full) => openImage(item.image, item.key, opener, full)} fullButton className={shot ? "size-full rounded-2xl border-0" : "h-24 w-auto max-w-48 rounded-2xl border-0"} />
+                <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={(opener, full) => openImage(item.image, item.key, opener, full)} fullButton whole={shot} className={shot ? "size-full rounded-2xl border-0" : "h-24 w-auto max-w-48 rounded-2xl border-0"} />
               </div>
             ))}
           </div>

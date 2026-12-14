@@ -11,7 +11,7 @@ import { pruneLinkStars, setLinkStarred, useStarredLinks } from "./library-favou
 import { arrangeLinks, DEFAULT_LINK_VIEW, linkDays, type LibraryLink, type LinkSortBy, type LinkView, type LinkWhen } from "./library-links";
 import { CardLabel, ListHeading, panelCardSurfaceCls } from "./rows";
 
-const CAPSULE_BUTTON = "flex h-8 w-10 touch:h-10 touch:w-[46px] items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none";
+const CAPSULE_BUTTON = "flex h-8 w-10 touch:h-10 touch:w-12 items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none";
 
 function viewMenu(view: LinkView, set: (patch: Partial<LinkView>) => void): SidebarMenuItem[] {
   const sorts: Array<[LinkSortBy, string]> = [["date", t("botPanel.library.links.byDate")], ["name", t("botPanel.library.links.byName")]];
@@ -35,7 +35,7 @@ function LinkRow({ link, starred, onStar, onOpen }: { link: LibraryLink; starred
     <div data-panel-row="link" className="flex min-h-[68px] items-center gap-1 pe-1.5">
       <button type="button" onClick={onOpen} title={link.title === link.address ? link.url : `${link.title}\n${link.url}`}
         className="flex min-w-0 flex-1 items-center gap-3 py-2.5 ps-3.5 text-start hover:bg-ink/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
-        <SourceMark host={link.host} className="size-6 rounded-[5px] text-[13px]" />
+        <SourceMark host={link.host} className="size-6 rounded-md text-[13px]" />
         <span className="min-w-0 flex-1">
           <span dir="ltr" className="block truncate text-start text-[15px] leading-[22px] text-ink">{link.address}</span>
           <span dir="ltr" className="block truncate text-start text-[13px] leading-[18px] text-ink-secondary">{link.host}</span>
