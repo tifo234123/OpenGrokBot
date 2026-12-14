@@ -60,21 +60,21 @@ describe("a lone picture beneath a reply", () => {
     await draw([picture], 900, 1600);
     const tall = shot()!.firstElementChild as HTMLElement;
     expect(tall.getAttribute("data-image-shape")).toBe("tall");
-    expect(tall.style.aspectRatio).toBe("0.5625");
+    expect(Number.parseFloat(tall.style.aspectRatio)).toBe(0.5625);
     await act(async () => root.render(null));
     await draw([picture], 1000, 900);
     const even = shot()!.firstElementChild as HTMLElement;
     expect(even.getAttribute("data-image-shape")).toBe("even");
-    expect(Number(even.style.aspectRatio)).toBeCloseTo(1.1111, 3);
+    expect(Number.parseFloat(even.style.aspectRatio)).toBeCloseTo(1.1111, 3);
   });
 
-  it("stays a small thumbnail in Advanced mode", async () => {
+  it("stays a small thumbnail in Advanced mode, a tall one cropped to 3:5 as before", async () => {
     mode.advanced = true;
-    await draw([picture], 1600, 900);
+    await draw([picture], 900, 1600);
     expect(shot()).toBeNull();
     const thumb = host.querySelector("img")!.closest("[data-image-shape]")!;
     expect(thumb.className.split(" ")).toEqual(expect.arrayContaining(["h-24", "w-auto", "max-w-48", "rounded-2xl", "border-0"]));
     expect(thumb.className).not.toContain("size-full");
-    expect((thumb as HTMLElement).style.aspectRatio).toBe(String(1600 / 900));
+    expect(Number.parseFloat((thumb as HTMLElement).style.aspectRatio)).toBe(0.6);
   });
 });
