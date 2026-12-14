@@ -1,6 +1,7 @@
 import { AppWindow, ChevronDown, FileText, Globe } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
+import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { usePageOpener } from "@/lib/page-open";
 import { useShowThreads } from "@/lib/thread-preferences";
@@ -32,8 +33,9 @@ function ShowAll({ group, onClick }: { group: string; onClick: () => void }) {
   );
 }
 
-/** `onOpened`: shown inside every bot's Library (AllBotsLibrary), which closes once a page, app or chat is opened. */
-export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void }) {
+/** `onOpened`: shown inside every bot's Library (AllBotsLibrary), which closes once a page, app or chat is opened.
+ * `allBots`: the way into every bot's Library, drawn under a centred empty state or above the items. */
+export function LibraryTab({ bot, onOpened, allBots }: { bot: Bot; onOpened?: () => void; allBots?: (centered: boolean) => ReactNode }) {
   const dispatch = useStoreDispatch();
   const openPage = usePageOpener();
   const phone = !useMediaQuery(SIDEBAR_INLINE, true);
@@ -65,14 +67,20 @@ export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void 
 
   if (links.length + pages.length + apps.length + shared.length + unshared.length === 0) {
     return (
-      <div data-panel-tabpanel="library" className={panelTabStackCls}>
-        <p data-panel-empty="library" className="px-3 py-7 text-center text-[13px] leading-[18px] text-ink-tertiary">
-          {t("botPanel.library.empty")}
-        </p>
-      </div>
+      <>
+        {!simple && allBots?.(false)}
+        <div data-panel-tabpanel="library" className={cn(panelTabStackCls, simple && "items-center py-7")}>
+          <p data-panel-empty="library" className={cn("px-3 text-center text-[13px] leading-[18px] text-ink-tertiary", simple ? "max-w-[280px]" : "py-7")}>
+            {t("botPanel.library.empty")}
+          </p>
+          {simple && allBots?.(true)}
+        </div>
+      </>
     );
   }
   return (
+    <>
+    {allBots?.(false)}
     <div data-panel-tabpanel="library" className={panelTabStackCls}>
       {/* A card and its Show all are one item of the stack, so the button stays right under its card. */}
       {linkSection}
@@ -121,5 +129,6 @@ export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void 
         </section>
       )}
     </div>
+    </>
   );
 }

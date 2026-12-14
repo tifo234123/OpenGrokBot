@@ -32,9 +32,9 @@ export function RoleTiles({ value, onChange }: { value: Role | null; onChange: (
         const on = value === role;
         return (
           <button key={role} type="button" role="radio" aria-checked={on} data-role-tile={role} onClick={() => onChange(role)}
-            className={cn(TILE, on && "onboarding-tile-on")}>
+            className={cn(TILE, "h-auto min-h-[76px] gap-1.5", on && "onboarding-tile-on")}>
             <span className="flex size-6 items-center justify-center rounded-md bg-ink/[0.08] text-ink-secondary"><Icon size={14} aria-hidden="true" /></span>
-            <span className="truncate text-[13px] font-medium leading-[18px] text-ink">{t(`onboarding.beat.role.${role}`)}</span>
+            <span className="text-[13px] font-medium leading-[18px] text-ink">{t(`onboarding.beat.role.${role}`)}</span>
             {on && <Picked />}
           </button>
         );
@@ -56,7 +56,7 @@ export function AppTiles({ value, onChange }: { value: readonly string[]; onChan
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("onboarding.beat.apps.search")} aria-label={t("onboarding.beat.apps.search")}
           className="min-w-0 flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-tertiary focus:outline-none" />
       </label>
-      <div className="h-[252px] overflow-y-auto [scrollbar-width:thin]">
+      <div className="-mx-1 h-[252px] overflow-y-auto px-1 py-0.5">
         {shown.length === 0 ? <p className="py-6 text-center text-[13px] text-ink-tertiary">{t("onboarding.beat.apps.none", { query: query.trim() })}</p> : (
           <div role="group" aria-label={t("onboarding.beat.apps.title")} className="grid grid-cols-3 gap-2">
             {shown.map((app) => {

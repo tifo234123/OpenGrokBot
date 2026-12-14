@@ -4,6 +4,7 @@ import { Check, Loader2 } from "lucide-react";
 import { githubSignIn, useGithubSignIn, type GithubSignInStore, type GithubSignInView } from "@/lib/github-sign-in";
 import { t } from "@/lib/i18n";
 import { githubHeadline, GithubMark, GithubSignInDetails } from "./GithubSignInDetails";
+import { useConnectWord } from "../plugins/connect-word";
 
 /** What the Apps search box matches for the GitHub sign-in row. */
 export const GITHUB_CARD_SEARCH = "github git pull requests repositories push clone";
@@ -15,6 +16,7 @@ const PILL = "inline-flex h-7 min-w-[64px] shrink-0 items-center justify-center 
 /** The action at the row's end for each state; none for the person's own GitHub CLI, which is never signed out here. */
 export function GithubRowAction({ view, store, className = PILL }: { view: GithubSignInView; store: GithubSignInStore; className?: string }) {
   const spinner = <Loader2 size={14} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />;
+  const connectWord = useConnectWord();
   if (view.phase === "loading") return <button type="button" disabled className={className} aria-label={t("common.checking")}>{spinner}</button>;
   if (view.phase === "error") return <button type="button" onClick={() => void store.refresh()} className={className}>{t("connectors.action.retry")}</button>;
   const state = view.status?.state;
@@ -23,7 +25,7 @@ export function GithubRowAction({ view, store, className = PILL }: { view: Githu
   if (state === "signed-out" || state === "invalid") {
     return (
       <button type="button" data-github-connect disabled={view.busy !== null} onClick={() => void store.start()} className={className}>
-        {view.busy === "start" ? spinner : t(state === "invalid" ? "githubSignIn.connectAgain" : "connectors.action.connect")}
+        {view.busy === "start" ? spinner : state === "invalid" ? t("githubSignIn.connectAgain") : connectWord}
       </button>
     );
   }

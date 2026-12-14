@@ -97,3 +97,13 @@ export function runAppAction(card: ToolkitCard, state: AppRowState, model: Pick<
   model.actions.connect(card.slug);
   return false;
 }
+
+type CardSection = PluginsModel["sections"][number];
+
+/** Suggested first, then each category without the apps Suggested already shows; a category left empty is dropped. */
+export function browseSections(suggested: CardSection | null, categories: readonly CardSection[]): CardSection[] {
+  const shown = new Set(suggested?.cards.map((card) => card.slug));
+  const rest = categories.map((section) => ({ ...section, cards: section.cards.filter((card) => !shown.has(card.slug)) }))
+    .filter((section) => section.cards.length > 0);
+  return suggested && suggested.cards.length > 0 ? [suggested, ...rest] : rest;
+}

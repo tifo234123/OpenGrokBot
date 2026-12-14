@@ -12,6 +12,7 @@ import { POSTIZ_API, postizErrorText, postizHost, postizSaveErrorText } from "@/
 import { isPostizStatus, POSTIZ_CLOUD, POSTIZ_KEY_PAGE, POSTIZ_SERVER, type PostizStatus } from "../../shared/postiz";
 import { cleanKey, looksLikeKey, saveCredential } from "./keys/key-save";
 import { SidebarPopoverMenu } from "./SidebarPopoverMenu";
+import { useConnectWord } from "./plugins/connect-word";
 
 const pill = "inline-flex h-7 min-w-[64px] shrink-0 items-center justify-center gap-2 rounded-full bg-control/80 px-3 text-[13px] font-medium leading-5 text-ink transition-colors hover:bg-raised-hover disabled:opacity-40";
 const field = "h-8 w-full min-w-0 rounded-lg bg-inset px-2.5 text-[13px] text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-1 focus:ring-accent/50";
@@ -39,6 +40,7 @@ export function PostizCard({ refreshKey = 0, onConnection }: {
   /** true once connected, false otherwise, null until the server has answered */
   onConnection?: (connected: boolean | null) => void;
 }) {
+  const connectWord = useConnectWord();
   const store = useStoreRef();
   const [status, setStatus] = useState<PostizStatus | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -288,7 +290,7 @@ export function PostizCard({ refreshKey = 0, onConnection }: {
           <div className="flex shrink-0 items-center gap-1.5">
             <button type="button" aria-label={t(needsSignIn || refused ? "postiz.reconnect" : "postiz.connect")} disabled={busy !== null}
               onClick={() => refused ? (setKeyMode(true), setError(null)) : void connect()} className={pill}>
-              {t(needsSignIn || refused ? "connectors.action.reconnect" : "connectors.action.connect")}
+              {needsSignIn || refused ? t("connectors.action.reconnect") : connectWord}
             </button>
             {menu}
           </div>

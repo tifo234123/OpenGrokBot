@@ -112,7 +112,7 @@ describe("Add agent", () => {
   it("needs a name before Create, previews the shape in the colour picked, and makes the bot in that name, shape and colour", async () => {
     const { calls, request } = server();
     const { made } = await ask(request);
-    expect(sheet()!.querySelector("h2")!.textContent).toBe("Add agent");
+    expect(sheet()!.querySelector("h2")!.textContent).toBe("Add bot");
     expect(create().disabled).toBe(true);
     expect(sheet()!.querySelector("[data-add-agent-color][aria-checked='true']")!.getAttribute("data-add-agent-color"), "a colour no bot wears yet").toBe("blue");
 

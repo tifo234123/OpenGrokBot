@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { anySidePanel, botPanelFloats, onlyNarrowSidePanels, panelsMovingSidebar, sidebarFoldsForPanel, type OpenSidePanels } from "./sidebar-fold";
+import { anySidePanel, botPanelFloats, computerPanelShown, onlyNarrowSidePanels, panelsMovingSidebar, sidebarFoldsForPanel, type OpenSidePanels } from "./sidebar-fold";
 import { SIDEBAR_AND_BOT_PANEL_FIT, SIDEBAR_AND_NARROW_PANEL_FIT, SIDEBAR_AND_PANEL_FIT } from "./use-media-query";
 
 const none: OpenSidePanels = { simple: true, remoteClient: false, bot: false, room: false, inbox: false, inboxWide: false, notifications: false, wide: false };
@@ -66,5 +66,18 @@ describe("Simple's bot panel and the sidebar", () => {
     expect(folds({ simple: false, bot: true }, 1100)).toBe(true);
     expect(folds({ remoteClient: true, bot: true }, 1100)).toBe(true);
     expect(botPanelFloats({ ...none, simple: false, bot: true }, false)).toBe(false);
+  });
+});
+
+describe("computerPanelShown", () => {
+  it("lets Simple's bot profile take the computer panel's place, and gives it back when the profile closes", () => {
+    expect(computerPanelShown(true, { simple: true, remoteClient: false, bot: true })).toBe(false);
+    expect(computerPanelShown(true, { simple: true, remoteClient: false, bot: false })).toBe(true);
+    expect(computerPanelShown(false, { simple: true, remoteClient: false, bot: false })).toBe(false);
+  });
+
+  it("keeps both panels side by side in Advanced and on a remote client", () => {
+    expect(computerPanelShown(true, { simple: false, remoteClient: false, bot: true })).toBe(true);
+    expect(computerPanelShown(true, { simple: true, remoteClient: true, bot: true })).toBe(true);
   });
 });

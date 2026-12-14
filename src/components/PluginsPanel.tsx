@@ -50,7 +50,7 @@ import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSect
 import { AppTile, tileStanding, useTileActions, type ConnectWhom } from "./AppTile";
 import { useAppTileWindow } from "./app-tile-window";
 import { SimplePluginsModal } from "./plugins/SimplePluginsModal";
-import type { PluginsModel } from "./plugins/plugins-model";
+import { browseSections, type PluginsModel } from "./plugins/plugins-model";
 import { clearPluginsSearch, onPluginsSearch, pendingPluginsSearch } from "@/lib/plugins-search";
 import { appCatalogMemory, loadAppCatalog, onAppCatalog, type AppCatalog, type CatalogPagination, type ConnectorSetup } from "@/lib/app-catalog-cache";
 export { ServiceIcon, type ToolkitCard } from "./ServiceIcon";
@@ -834,12 +834,10 @@ export function PluginsPanel({ simple = false }: { simple?: boolean } = {}) {
       </>
     );
     const suggested = suggestions.cards.filter((card) => !isConnected(card.slug));
-    const simpleSections = [
-      ...(sectioned && suggested.length ? [{ id: "suggested", title: t("apps.section.suggested"), cards: suggested }] : []),
-      ...sections.flatMap((section) => section.kind === "category"
+    const simpleSections = browseSections(sectioned && suggested.length ? { id: "suggested", title: t("apps.section.suggested"), cards: suggested } : null,
+      sections.flatMap((section) => section.kind === "category"
         ? [{ id: section.category, title: appCategoryLabel(section.category), cards: section.cards, ...(section.more ? { viewAll: () => pickCategory(section.category) } : {}) }]
-        : []),
-    ];
+        : []));
     const team = teamName !== null && ownAppsPossible();
     return {
       dialogRef, scrollRef: tileWindow.scrollRef, gridRef: tileWindow.gridRef, close,

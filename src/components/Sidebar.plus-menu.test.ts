@@ -42,6 +42,7 @@ vi.mock("@/state/store", async (importOriginal) => {
 
 import { Sidebar } from "./Sidebar";
 import { NewBotItems } from "./LivesOn";
+import { askForMore, composing, endCompose } from "./new-chat/compose-state";
 const drawSidebar = (Sidebar as unknown as { type: (props: import("react").ComponentProps<typeof Sidebar>) => import("react").ReactNode }).type;
 
 type Props = { children?: ReactNode; onClick?: () => void; role?: string; className?: string; [key: string]: unknown };
@@ -67,6 +68,9 @@ function openPlusMenu(admin: boolean | null, team = false, state: Record<string,
   fixture.team = team;
   fixture.state = state;
   render().find((node) => node.type === "button" && String(node.props["aria-label"]).startsWith("New"))!.props.onClick!();
+  // Simple's + opens the To: picker; the menu holds what the picker leaves out, behind its More… row.
+  askForMore();
+  render();
   return render();
 }
 /** The menu's items in order; New bot (and New bot on…, with more than one place) is its own component. */
@@ -77,6 +81,18 @@ function plusMenu(admin: boolean | null, team = false) {
 }
 
 describe("the sidebar's + menu", () => {
+  it("is not what Simple's + opens: that is the To: picker, whose More… row brings the menu", () => {
+    endCompose();
+    fixture.values = [];
+    fixture.state = {};
+    render().find((node) => node.type === "button" && String(node.props["aria-label"]).startsWith("New"))!.props.onClick!();
+    expect(composing()).toBe(true);
+    expect(render().filter(item)).toEqual([]);
+    askForMore();
+    render();
+    expect(render().filter(item).map(itemWords)).toContain("New group chat");
+  });
+
   it("offers a new bot, a department, templates and Import… to someone who can make one, and while that isn't known yet", () => {
     for (const admin of [true, null]) expect(plusMenu(admin)).toEqual(["New bot", "New group chat", "Add department", "Templates", "Import…"]);
   });

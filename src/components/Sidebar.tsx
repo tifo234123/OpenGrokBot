@@ -949,8 +949,8 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
   const attentionPinned = useAttentionPinned();
   const inboxSupport = useInboxSupport();
   const [newRoom, setNewRoom] = useState(false);
-  const [newChatOpen, setNewChatOpen] = useState(false), compose = useCompose(), composeMore = useRef(compose.more);
-  useEffect(() => { if (compose.more !== composeMore.current) { composeMore.current = compose.more; setPlusOpen(true); } }, [compose.more]);
+  const [newChatOpen, setNewChatOpen] = useState(false), compose = useCompose(), [moreSeen, setMoreSeen] = useState(compose.more);
+  if (compose.more !== moreSeen) { setMoreSeen(compose.more); setPlusOpen(true); }
   const [newFolderBotId, setNewFolderBotId] = useState<string | null>(null);
   const [newTaskFolderBotId, setNewTaskFolderBotId] = useState<string | null>(null);
   const newTaskFolderBot = state.bots.find((bot) => bot.id === newTaskFolderBotId);

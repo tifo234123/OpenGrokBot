@@ -63,15 +63,16 @@ export function AllBotsLibrary({ bots, onClose }: { bots: readonly Bot[]; onClos
   );
 }
 
-/** Opens every bot's Library from one bot's Library tab; shown only while there is more than one bot. */
-export function AllBotsButton() {
+/** Opens every bot's Library from one bot's Library tab; shown only while there is more than one bot. `centered` sits it
+ * under an empty Library's line instead of at the end of the row above the items. */
+export function AllBotsButton({ centered = false }: { centered?: boolean }) {
   const bots = useStoreSelector((s) => s.bots);
   const shown = useMemo(() => bots.filter((bot) => !bot.hidden), [bots]);
   const [open, setOpen] = useState(false);
   if (shown.length < 2) return null;
   return (
     <>
-      <div className="flex justify-end px-1 pt-2">
+      <div className={centered ? "flex justify-center" : "flex justify-end px-1 pt-2"}>
         <button type="button" data-library-all-bots="" onClick={() => setOpen(true)}
           className="ui-button ui-button-md">
           <Library size={14} aria-hidden="true" />

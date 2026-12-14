@@ -1318,6 +1318,8 @@
   --look-done: #3a3a3a;
   --look-done-ink: #f2f2f2;
   --look-pointer-label: #1f1f1f;
+  --look-screen-placeholder: #1c1c1c;
+  --look-screen-icon: #8a8a8a;
 }
 
 /* ── Onyx ──────────────────────────────────────────────────────────────────
@@ -1420,6 +1422,8 @@
   --look-done: #262626;
   --look-done-ink: #f2f2f2;
   --look-pointer-label: #1f1f1f;
+  --look-screen-placeholder: #1c1c1c;
+  --look-screen-icon: #8a8a8a;
   --look-profile: #050505;
   --look-tab-pill: #1f1f1f;
   --look-sheet-line: #2a2a2a;

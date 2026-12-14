@@ -160,6 +160,7 @@ function AppConnectorCard({ botId, color, threadId, message }: ConnectorCardProp
     return (
       <SimpleConnectCard
         connector={connector}
+        color={color}
         busy={busy}
         error={refusal ?? (error ? (typeof error === "string" ? error : t(error.key)) : null)}
         labelNeeded={labelNeeded ? { message: t(requiresAccountAlias(errorText) ? "connectors.aliasNeeded" : "connectors.aliasTaken") } : null}

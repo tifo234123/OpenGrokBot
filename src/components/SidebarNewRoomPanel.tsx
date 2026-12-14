@@ -10,7 +10,8 @@ import { newRoomName, newRoomResponder } from "../../shared/new-room";
 import { BotPickerList } from "./BotPickerList";
 
 /** Makes a group chat of `members` and opens it; false when there is nobody to put in it. */
-export function startRoom(store: ReturnType<typeof useStoreRef>, members: readonly Bot[]): boolean {
+/** `name` is the group's own name where one was typed; `firstMessage` is sent to the group once it exists. */
+export function startRoom(store: ReturnType<typeof useStoreRef>, members: readonly Bot[], opts: { name?: string; firstMessage?: string } = {}): boolean {
   if (!members.length) return false;
   const memberIds = members.map((bot) => bot.id);
   const sections = new Set(members.map((bot) => bot.section?.trim() ?? ""));
@@ -19,9 +20,10 @@ export function startRoom(store: ReturnType<typeof useStoreRef>, members: readon
   store.dispatch({
     type: "createGroup",
     memberIds,
-    name: newRoomName(members.map((bot) => bot.name), current.groups.map((group) => group.name)),
+    name: opts.name?.trim() || newRoomName(members.map((bot) => bot.name), current.groups.map((group) => group.name)),
     section,
     setup: { bulletin: "", defaultResponder: newRoomResponder(memberIds, jevRoomRoutingOn(current.config)) },
+    ...(opts.firstMessage?.trim() ? { firstMessage: opts.firstMessage } : {}),
   });
   track("room_created", { members: memberIds.length, context: Boolean(section) });
   return true;

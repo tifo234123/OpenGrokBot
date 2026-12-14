@@ -28,7 +28,7 @@ describe("SimpleConnectCard", () => {
     const html = view({});
     expect(html).toContain('data-connect-card="authorize"');
     expect(html).toContain(">Search, read, draft, and manage email.<");
-    expect(html).toMatch(/<button type="button" data-connect-authorize="" class="connect-card-authorize[^"]*">Authorize<\/button>/);
+    expect(html).toMatch(/<button type="button" data-connect-authorize="" class="[^"]*\bconnect-card-authorize\b[^"]*">Authorize<\/button>/);
     expect(html).not.toContain("Connect securely");
   });
 

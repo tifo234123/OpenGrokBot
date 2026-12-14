@@ -5,12 +5,14 @@ import { cn } from "@/lib/cn";
 export const BOT_PANEL_ID = "bot-panel";
 
 const PANEL_WIDTH = {
-  bot: "[--side-panel-w:max(370px,min(50vw,calc(100vw-600px)))]",
+  bot: "[--side-panel-w:370px]",
+  profile: "[--side-panel-w:max(370px,min(50vw,calc(100vw-600px)))]",
   room: "[--side-panel-w:320px]",
   advanced: "[--side-panel-w:min(420px,42vw)]",
 } as const;
 
-/** Simple's bot panel, a room's panel, or Advanced's wider bot panel. */
+/** Simple's side panel (370px), Simple's bot profile (half the window, leaving the chat 600px), a room's panel, or
+ * Advanced's wider bot panel. */
 export type SidePanelKind = keyof typeof PANEL_WIDTH;
 
 /** From md up the panel takes its room at once and slides in from the window's edge on the compositor

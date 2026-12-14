@@ -84,7 +84,7 @@ export function SkillPanel({ botId, name, onBack, onClose, onRenamed }: {
           <X size={18} aria-hidden="true" />
         </button>
       </div>
-      <div className="apps-scroll min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+      <div className="apps-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
         {!skill || !draft ? (
           <div className="flex min-h-40 items-center justify-center text-[14px] text-ink-tertiary">
             {loadError ? <p role="alert" className="text-danger">{loadError}</p> : <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-label={t("skills.modal.loading")} />}
@@ -136,7 +136,7 @@ export function SkillPanel({ botId, name, onBack, onClose, onRenamed }: {
             <label htmlFor={`${ids}-instructions`} className="mt-4 block pb-1.5 text-[13px] font-medium leading-[18px] text-ink-secondary">{t("skills.write.instructions")}</label>
             <textarea id={`${ids}-instructions`} data-skill-instructions="" dir="auto" readOnly={!editable} value={draft.instructions} rows={14}
               onChange={(event) => setDraft({ ...draft, instructions: event.target.value })}
-              className={cn(field, "apps-scroll min-h-[280px] resize-none font-mono text-[14px] leading-[21px]")} />
+              className={cn(field, "apps-scroll min-h-[280px] flex-1 resize-none font-mono text-[14px] leading-[21px]")} />
             {!editable && <p className="mt-2 text-[12px] leading-4 text-ink-tertiary">{t("skills.modal.readOnly")}</p>}
             {error && <p role="alert" className="mt-3 text-[13px] text-danger">{error}</p>}
           </>

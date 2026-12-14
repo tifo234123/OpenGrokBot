@@ -30,15 +30,15 @@ type Phase = "open" | "creating" | "leaving";
 const FIRST_BODY: GlossBodyId = "pebble";
 const LEAVE_MS = 200;
 
-function CardFrame({ card, phase, compact, busy, onEscape, onClose, onSubmit, children }: {
-  card: RefObject<HTMLFormElement | null>; phase: Phase; compact: boolean; busy: boolean;
+function CardFrame({ card, phase, compact, simple, busy, onEscape, onClose, onSubmit, children }: {
+  card: RefObject<HTMLFormElement | null>; phase: Phase; compact: boolean; simple: boolean; busy: boolean;
   onEscape: () => void; onClose: () => void; onSubmit: () => void; children: ReactNode;
 }) {
   useModalDialog(card, onEscape);
   return (
     <div className="ui-scrim create-bot-scrim fixed inset-0 z-50 flex items-center justify-center" data-phase={phase}
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <form ref={card} tabIndex={-1} data-new-bot-name data-compact={compact || undefined} data-phase={phase} role="dialog" aria-modal="true"
+      <form ref={card} tabIndex={-1} data-new-bot-name data-compact={compact || undefined} data-simple={simple || undefined} data-phase={phase} role="dialog" aria-modal="true"
         aria-labelledby="new-bot-name-title" aria-busy={busy || undefined}
         className="ui-modal create-bot-card text-ink outline-none"
         onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
@@ -147,7 +147,8 @@ export function CreateBotCard() {
     chooseSwatch(look.swatch);
     setPromptChoice("own");
     setPromptText(soul);
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
+    if (card.current) card.current.scrollTop = 0;
   };
   const look = () => ({ mascotBody: body, color, bodyColor: tint });
   const create = () => {
@@ -172,20 +173,20 @@ export function CreateBotCard() {
   };
   return (
     <Layer modal>
-      <CardFrame card={card} phase={phase} compact={compact} busy={busy} onClose={close} onSubmit={create}
+      <CardFrame card={card} phase={phase} compact={compact} simple={simple} busy={busy} onClose={close} onSubmit={create}
         onEscape={() => { if (compact) setEngaged(false); else close(); }}>
         <div className="create-bot-head">
           <button type="button" onClick={close} aria-label={t("common.close")} title={t("common.close")}
             className="create-bot-close"><X size={18} aria-hidden="true" /></button>
           <h2 id="new-bot-name-title" className="truncate text-center text-[17px] font-semibold">
-            {department ? t("newBot.inDepartment", { department }) : t("addAgent.title")}
+            {department ? t("newBot.inDepartment", { department }) : t(simple ? "addAgent.simple.title" : "addAgent.title")}
           </h2>
         </div>
         <div className="create-bot-stage" data-add-agent-preview={body}>
           <MorphingMascot body={body} bodyColor={tint} size={150} cheer={cheer} label={name.trim() || undefined} />
         </div>
         <input ref={input} value={name} required={!askCreator} maxLength={BOT_PROFILE_LIMITS.name} dir="auto"
-          aria-label={t("botSettings.simple.name")} placeholder={t("addAgent.namePlaceholder")} readOnly={busy}
+          aria-label={t("botSettings.simple.name")} placeholder={t(simple ? "addAgent.simple.namePlaceholder" : "addAgent.namePlaceholder")} readOnly={busy}
           onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); setEngaged(false); }}
           onPointerDown={() => setEngaged(true)}
           onChange={(event) => { setName(event.target.value); setEngaged(true); if (!name.trim() && event.target.value.trim()) setCheer((n) => n + 1); }}

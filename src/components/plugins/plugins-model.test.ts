@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppTileActions } from "../AppTile";
 import type { ToolkitCard } from "../ServiceIcon";
-import { appAction, manageStatus, runAppAction, type AppRowState } from "./plugins-model";
+import { appAction, browseSections, manageStatus, runAppAction, type AppRowState } from "./plugins-model";
 
 const row = (over: Partial<AppRowState> = {}): AppRowState => ({
   serviceStatus: undefined, pendingUrl: undefined, busy: false, disabled: false, unavailableReason: null, included: false, phase: "ready", ...over,
@@ -57,5 +57,19 @@ describe("plugins-model", () => {
     expect(m.actions.connect).toHaveBeenCalledWith("gmail", "work", expired);
     expect(runAppAction(card, row({ serviceStatus: { connected: true } }), m)).toBe(true);
     expect(runAppAction(card, row({ included: true }), m)).toBe(false);
+  });
+
+  it("lists an app Suggested shows only there, and drops a category it empties", () => {
+    const app = (slug: string): ToolkitCard => ({ ...card, slug, label: slug });
+    const suggested = { id: "suggested", title: "Suggested", cards: [app("zoom"), app("airtable")] };
+    const sections = browseSections(suggested, [
+      { id: "productivity", title: "Productivity", cards: [app("notion"), app("airtable")] },
+      { id: "video", title: "Video", cards: [app("zoom")] },
+    ]);
+    expect(sections.map((section) => [section.id, section.cards.map((one) => one.slug)])).toEqual([
+      ["suggested", ["zoom", "airtable"]],
+      ["productivity", ["notion"]],
+    ]);
+    expect(browseSections(null, [{ id: "video", title: "Video", cards: [app("zoom")] }]).map((section) => section.id)).toEqual(["video"]);
   });
 });

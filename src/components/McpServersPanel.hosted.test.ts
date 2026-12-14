@@ -95,7 +95,7 @@ afterEach(async () => {
 
 describe.each(HOSTED_MCP_APPS.filter((app) => !("key" in app)))("The $label card", (app) => {
   async function connect() {
-    await act(async () => button(app, "Connect").click());
+    await act(async () => button(app, "Add").click());
     await settle();
   }
 
@@ -119,7 +119,7 @@ describe.each(HOSTED_MCP_APPS.filter((app) => !("key" in app)))("The $label card
         `Signed in, but ${app.label}’s tools could not be loaded: The server did not answer in time. Please connect again to retry.`,
       ]);
       expect(calls("PATCH")).toEqual([]);
-      expect(button(app, "Connect")).toBeTruthy();
+      expect(button(app, "Add")).toBeTruthy();
     });
 
     it("keeps the reason when the test request itself is refused", async () => {
@@ -204,13 +204,13 @@ describe.each(HOSTED_MCP_APPS.filter((app) => !("key" in app)))("The $label card
   it("cannot connect a server the organization manages or a policy that allows no custom servers", async () => {
     servers = [listing(app, { managedBy: "Acme" })];
     await mount();
-    expect((button(app, "Connect") as HTMLButtonElement).disabled).toBe(true);
+    expect((button(app, "Add") as HTMLButtonElement).disabled).toBe(true);
     await act(async () => root.unmount());
     host.remove();
     servers = [];
     fixture.store = { ...fixture.store, config: { managedPolicy: { organizationName: "Acme", mcp: { allowCustom: false, allowlist: [] } } } };
     await mount();
-    expect((button(app, "Connect") as HTMLButtonElement).disabled).toBe(true);
+    expect((button(app, "Add") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("opens each visible bot's Access settings on its MCP page from Bot access", async () => {
@@ -239,18 +239,18 @@ describe.each(HOSTED_MCP_APPS.filter((app) => "key" in app))("The $label key car
   }
   async function connectWith(value: string) {
     await typeKey(value);
-    await act(async () => button(app, "Connect").click());
+    await act(async () => button(app, "Add").click());
     await settle();
   }
 
-  it("keeps Connect off until a key is typed", async () => {
+  it("keeps Add off until a key is typed", async () => {
     await mount();
     expect(keyField().getAttribute("aria-label")).toBe(`${app.label} API key`);
-    expect((button(app, "Connect") as HTMLButtonElement).disabled).toBe(true);
+    expect((button(app, "Add") as HTMLButtonElement).disabled).toBe(true);
     await typeKey("  ");
-    expect((button(app, "Connect") as HTMLButtonElement).disabled).toBe(true);
+    expect((button(app, "Add") as HTMLButtonElement).disabled).toBe(true);
     await typeKey("sk-live");
-    expect((button(app, "Connect") as HTMLButtonElement).disabled).toBe(false);
+    expect((button(app, "Add") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("saves the key in a header on a server left off, never in its address, and switches it on once its tools load", async () => {

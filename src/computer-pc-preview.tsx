@@ -116,7 +116,8 @@ function Gallery() {
   void tick;
   const only = params.get("state");
   if (view === "cards") return <Cards only={only} />;
-  const chatBot = bot("pepper", [...STATES.find((one) => one.id === (only ?? "needed"))!.rows]);
+  const picked = STATES.find((one) => one.id === (only ?? "needed"))!;
+  const chatBot = bot("pepper", [...picked.rows], "busy" in picked && picked.busy);
   return (
     <Store bots={[chatBot]} held={only === "control"}>
       {view === "chat" ? (

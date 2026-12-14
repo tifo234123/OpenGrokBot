@@ -63,4 +63,12 @@ describe("the details popover's place", () => {
     expect(detailsPlacement({ left: 1100, right: 1180, top: 100, bottom: 136 }, 300, viewport).left).toBe(848);
     expect(detailsPlacement({ left: 400, right: 540, top: 100, bottom: 136 }, 300, viewport, true).left).toBe(200);
   });
+  it("sits beside its card, level with the card's top, where the window has room, so the reply under the card stays clear", () => {
+    const card = { left: 100, right: 390, top: 420, bottom: 680 };
+    const button = { left: 245, right: 384, top: 616, bottom: 648 };
+    expect(detailsPlacement(button, 300, viewport, false, card)).toEqual({ left: 398, top: 420 });
+    expect(detailsPlacement(button, 500, viewport, false, card)).toEqual({ left: 398, top: 288 });
+    expect(detailsPlacement({ ...button, left: 845, right: 984 }, 300, viewport, true, { ...card, left: 700, right: 990 })).toEqual({ left: 352, top: 420 });
+    expect(detailsPlacement(button, 300, { width: 700, height: 800 }, false, card)).toEqual({ left: 245, top: 308 });
+  });
 });

@@ -189,8 +189,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
             <div className="mt-[22px]">
               {tab === "library" ? (
                 <div data-panel-page-view="library">
-                  <AllBotsButton />
-                  <LibraryTab bot={bot} />
+                  <LibraryTab bot={bot} allBots={(centered) => <AllBotsButton centered={centered} />} />
                 </div>
               ) : tab === "computer" ? (
                 <ProfileComputerTab bot={bot} onRoutines={(adding) => { openPage("routines"); if (adding) setAddingRoutine(true); }} />

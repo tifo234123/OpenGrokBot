@@ -1,15 +1,20 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Clock, Monitor } from "lucide-react";
+import { Clock } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { usePcFrame, type PcPointers } from "@/lib/pc-screen";
 import type { Routine } from "@/lib/routines";
 import type { Bot } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
+import { PcScreen } from "../computer-card/PcScreen";
+import { PcThumbnail } from "../computer-card/PcThumbnail";
 import { RoutinesEmpty } from "../right-panel/RoutinesEmpty";
 import { simpleScheduleLabel } from "../right-panel/routine-schedule";
 import { useOpenComputer } from "./ComputerTab";
 import { PANEL_TABS, TAB_LABEL, type PanelTab } from "./page-registry";
+
+const NO_POINTERS: PcPointers = { you: null, bot: null };
 
 /** Details, Library and Computer as text tabs; the selected one sits in a filled pill that slides to it. */
 export function ProfileTabs({ tab, onTab }: { tab: PanelTab; onTab: (tab: PanelTab) => void }) {
@@ -45,20 +50,24 @@ export function ProfileTabs({ tab, onTab }: { tab: PanelTab; onTab: (tab: PanelT
   );
 }
 
-/** The bot's screen and its routines. The screen card is a stand-in until the live thumbnail of this computer
- * (`PcThumbnail`) takes its place: it opens the computer panel. */
+/** The bot's screen and its routines: the live thumbnail once the computer has shown a frame, before that a placeholder
+ * that opens the computer panel. */
 export function ProfileComputerTab({ bot, onRoutines }: { bot: Bot; onRoutines: (adding: boolean) => void }) {
   const openComputer = useOpenComputer(bot);
+  const frame = usePcFrame(bot.id, bot.threadId);
   const routines = useStoreSelector((s) => s.routines).filter((routine: Routine) => routine.botId === bot.id);
   const loading = useStoreSelector((s) => s.routinesLoadState === "loading");
   const caption = t("computer.screenOf", { name: bot.name });
   return (
     <div data-panel-tabpanel="computer" className="flex flex-col">
-      <button type="button" data-profile-screen-slot="" onClick={() => openComputer()} aria-label={t("botPanel.computer.open")} title={t("botPanel.computer.open")}
-        className="flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-card text-ink-secondary transition-colors duration-[120ms] hover:bg-raised motion-reduce:transition-none">
-        <Monitor size={14} aria-hidden="true" />
-      </button>
-      <p className="mt-2 text-center text-[13px] text-ink-tertiary">{caption}</p>
+      <div className="mx-auto w-full max-w-[480px]">
+        {frame ? <PcThumbnail botId={bot.id} threadId={bot.threadId} bot={bot} /> : (
+          <figure className="pc-thumb" data-profile-screen-slot="">
+            <PcScreen frame={null} pointers={NO_POINTERS} look={bot} onOpen={() => openComputer()} openLabel={t("botPanel.computer.open")} className="pc-screen-profile" />
+            <figcaption dir="auto" className="pc-thumb-caption">{caption}</figcaption>
+          </figure>
+        )}
+      </div>
       {routines.length === 0 ? !loading && <RoutinesEmpty onCreate={() => onRoutines(true)} /> : (
         <section className="mt-6">
           <h3 className="px-1 text-[15px] font-semibold text-ink">{t("routines.simple.list")}</h3>
