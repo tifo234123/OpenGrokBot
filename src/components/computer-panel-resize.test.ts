@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CHAT_MIN_WIDTH, PANEL_MAX_WIDTH, useComputerPanelResize } from "./computer-panel-resize";
+import { CHAT_MIN_WIDTH, PANEL_MAX_WIDTH, SIMPLE_PANEL_SIZE, useComputerPanelResize } from "./computer-panel-resize";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let host: HTMLDivElement;
@@ -15,8 +15,8 @@ let room = 0;
 let observers: { notify: () => void; target: HTMLElement; last: number }[] = [];
 let handlers: ReturnType<typeof useComputerPanelResize>;
 
-function Panel({ widthKey }: { widthKey?: string }) {
-  handlers = useComputerPanelResize({ key: widthKey });
+function Panel({ widthKey, simple = false }: { widthKey?: string; simple?: boolean }) {
+  handlers = useComputerPanelResize(simple ? SIMPLE_PANEL_SIZE : { key: widthKey });
   const { panelWidth, maxWidth: max, separatorRef, onSeparatorKeyDown } = handlers;
   width = panelWidth;
   maxWidth = max;
@@ -90,6 +90,19 @@ describe("the computer panel's resize edge", () => {
     press("ArrowRight");
     expect(width).toBe(PANEL_MAX_WIDTH - 40);
     expect(localStorage.getItem("omb-computer-panel-width")).toBe(String(PANEL_MAX_WIDTH - 40));
+  });
+
+  it("opens Simple's panel at 300 under its own key, narrows it to 280 and no further, and leaves Advanced's width alone", () => {
+    localStorage.setItem("omb-computer-panel-width", "500");
+    act(() => root.render(createElement(Panel, { simple: true })));
+    expect(width).toBe(300);
+    expect(handlers.minWidth).toBe(280);
+    press("ArrowRight");
+    expect(width).toBe(280);
+    press("ArrowRight");
+    expect(width).toBe(280);
+    expect(localStorage.getItem("omb-computer-panel-width-simple")).toBe("280");
+    expect(localStorage.getItem("omb-computer-panel-width")).toBe("500");
   });
 
   it("ignores a stored width below the minimum", () => {

@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export const BOT_PANEL_ID = "bot-panel";
 
 const PANEL_WIDTH = {
-  bot: "[--side-panel-w:370px]",
+  bot: "[--side-panel-w:max(370px,min(50vw,calc(100vw-600px)))]",
   room: "[--side-panel-w:320px]",
   advanced: "[--side-panel-w:min(420px,42vw)]",
 } as const;

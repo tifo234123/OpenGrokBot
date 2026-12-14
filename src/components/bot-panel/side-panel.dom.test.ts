@@ -206,7 +206,7 @@ describe("the panel's way in", () => {
       const cls = sidePanelCls(overlay, "bot");
       expect(cls).toContain("md:animate-panel-beside-in");
       expect(cls).toContain("md:w-(--side-panel-w)");
-      expect(cls).toContain("[--side-panel-w:370px]");
+      expect(cls).toContain("[--side-panel-w:max(370px,min(50vw,calc(100vw-600px)))]");
       expect(cls).toContain("motion-reduce:animate-none");
     }
     expect(sidePanelCls(false, "room")).toContain("[--side-panel-w:320px]");

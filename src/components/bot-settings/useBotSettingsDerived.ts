@@ -61,6 +61,11 @@ export type BotPatch = Partial<
   acknowledgePeerScope?: boolean;
 };
 
+/** The one way a bot's own settings are written, from the bot panel and from Simple's right-panel Settings alike. */
+export function patchBot(dispatch: ReturnType<typeof useStoreDispatch>, botId: string, patch: BotPatch): void {
+  dispatch({ type: "updateBot", botId, patch });
+}
+
 export function useBotSettingsDerived(bot: Bot) {
   const state = useStoreSelector((s) => ({ config: s.config, instances: s.instances, routines: s.routines }), sameFields), dispatch = useStoreDispatch();
   const currentChief = useBotApartFromTurns((bots) => bots.find(
@@ -69,7 +74,7 @@ export function useBotSettingsDerived(bot: Bot) {
       (candidate.section?.trim() || "") === (bot.section?.trim() || ""),
   ));
   const { capabilities } = useDesktopCapabilities();
-  const patch = (p: BotPatch) => dispatch({ type: "updateBot", botId: bot.id, patch: p });
+  const patch = (p: BotPatch) => patchBot(dispatch, bot.id, p);
   const activeState = stateForBot(bot);
   const engine = state.instances.find((instance) => instance.instanceId === bot.modelSelection.instanceId);
   const approvalMode = approvalModeFor(bot);

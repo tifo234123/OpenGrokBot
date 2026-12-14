@@ -1,12 +1,13 @@
 import type { LocaleKey } from "@/locales";
 import type { BotSettingsSection } from "@/state/store";
 
-export const PANEL_TABS = ["details", "library"] as const;
+export const PANEL_TABS = ["details", "library", "computer"] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
 
 export const TAB_LABEL: Record<PanelTab, LocaleKey> = {
-  details: "botPanel.tab.profile",
+  details: "botPanel.tab.details",
   library: "botPanel.tab.library",
+  computer: "botPanel.tab.computer",
 };
 
 export type PageId =

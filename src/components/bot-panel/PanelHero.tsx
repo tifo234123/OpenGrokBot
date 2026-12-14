@@ -11,6 +11,7 @@ import { isPersonalityCreator } from "../../../shared/personality-creator";
 import { BotAvatar } from "../Avatar";
 import { ELEVATED_CONTROL, ELEVATED_HOVER } from "../elevated";
 import { LivesOnLine } from "../LivesOn";
+import { LABEL_MAX } from "../right-panel/SettingsView";
 import type { BotPatch } from "../bot-settings/useBotSettingsDerived";
 
 const inlineInputCls =
@@ -85,12 +86,12 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor,
         aria-label={t("botPanel.avatar.edit")}
         aria-expanded={editorOpen}
         onClick={onToggleEditor}
-        className="group relative rounded-[26px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-border"
+        className="group relative rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-border"
       >
-        <BotAvatar bot={bot} size={96} state={activeState} />
+        <BotAvatar bot={bot} size={75} state={activeState} />
         <span
           aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center rounded-[26px] bg-black/0 text-white opacity-0 transition-[opacity,background-color] group-hover:bg-black/40 group-hover:opacity-100 group-focus-visible:bg-black/40 group-focus-visible:opacity-100 group-focus-within:opacity-100 touch:opacity-100 motion-reduce:transition-none"
+          className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-black/0 text-white opacity-0 transition-[opacity,background-color] group-hover:bg-black/40 group-hover:opacity-100 group-focus-visible:bg-black/40 group-focus-visible:opacity-100 group-focus-within:opacity-100 touch:opacity-100 motion-reduce:transition-none"
         >
           <Pencil size={20} />
         </span>
@@ -120,7 +121,7 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor,
               onChange={(event) => name.setDraft(event.target.value)}
               onKeyDown={name.onKeyDown}
               onBlur={name.onBlur}
-              className={cn(inlineInputCls, "w-[220px] max-w-full text-[22px] font-semibold leading-7 tracking-[-0.01em]")}
+              className={cn(inlineInputCls, "w-[220px] max-w-full text-[20px] font-semibold leading-7 tracking-[-0.01em]")}
             />
           ) : (
             <button
@@ -130,7 +131,7 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor,
               title={t("botPanel.rename")}
               disabled={isPersonalityCreator(bot)}
               onClick={() => name.start(bot.name)}
-              className="group/name relative inline-flex max-w-full items-center rounded-[8px] px-1.5 text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink hover:bg-ink/[0.04]"
+              className="group/name relative inline-flex max-w-full items-center rounded-[8px] px-1.5 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink hover:bg-ink/[0.04]"
             >
               <span className="min-w-0 truncate">{bot.name}</span>
               {!isPersonalityCreator(bot) && <Pencil size={13} aria-hidden="true" className="absolute -right-4 shrink-0 text-ink-tertiary opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100 group-focus-within/name:opacity-100 touch:opacity-100" />}
@@ -145,22 +146,23 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor,
           data-panel-label-input
           aria-label={t("botSettings.simple.job")}
           placeholder={t("botSettings.simple.jobPlaceholder")}
-          maxLength={BOT_PROFILE_LIMITS.title}
+          maxLength={LABEL_MAX}
           value={label.draft}
           onChange={(event) => label.setDraft(event.target.value)}
           onKeyDown={label.onKeyDown}
           onBlur={label.onBlur}
           className={cn(inlineInputCls, "mt-[3px] w-[200px] max-w-full text-[13px]")}
         />
-      ) : title && (
+      ) : (
         <button
           ref={label.buttonRef}
           type="button"
           data-panel-label
+          data-panel-label-empty={title ? undefined : ""}
           onClick={() => label.start(bot.title)}
-          className="mt-px max-w-full truncate rounded-md px-1.5 py-px text-[13px] text-ink-secondary hover:bg-ink/[0.04]"
+          className={cn("mt-px max-w-full truncate rounded-md px-1.5 py-px text-[13px] hover:bg-ink/[0.04]", title ? "text-ink-secondary" : "text-ink-tertiary")}
         >
-          {title}
+          {title || t("botPanel.addLabel")}
         </button>
       )}
       <div className="mt-1 max-w-full empty:hidden"><LivesOnLine bot={bot} /></div>

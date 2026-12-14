@@ -6,7 +6,7 @@ import { isSimplePage, PAGE_IDS, PAGES, PANEL_TABS, sectionTarget, SIMPLE_PAGES,
 
 describe("the bot panel's page registry", () => {
   it("has two tabs: Details (labelled Profile) and Library", () => {
-    expect(PANEL_TABS).toEqual(["details", "library"]);
+    expect(PANEL_TABS).toEqual(["details", "library", "computer"]);
   });
 
   it("lands every settings section on a tab, and on a Simple page that lives on that tab", () => {
@@ -52,7 +52,7 @@ describe("the bot panel's page registry", () => {
       if (PAGES[id].intro) expect(keys[PAGES[id].intro], id).toBeTruthy();
     }
     for (const tab of PANEL_TABS) expect(keys[TAB_LABEL[tab]]).toBeTruthy();
-    expect(PANEL_TABS.map((tab) => keys[TAB_LABEL[tab]])).toEqual(["Profile", "Library"]);
+    expect(PANEL_TABS.map((tab) => keys[TAB_LABEL[tab]])).toEqual(["Details", "Library", "Computer"]);
     expect(keys[PAGES.settings.title]).toBe("Bot settings");
     expect([PAGES.edit, PAGES.avatar, PAGES.slack, PAGES.newSkill].map((entry) => keys[entry.title])).toEqual(["Edit bot", "Avatar", "Add to Slack", "New skill"]);
   });

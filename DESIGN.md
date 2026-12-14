@@ -216,6 +216,7 @@ Rules:
 
 - **Buttons size their own labels.** `.ui-button` and its variants set the
   size and weight; don't add text classes to them.
+- **Simple's right-panel forms** (a routine, Settings) label each field in 11px at 500 in `ink-tertiary` above a borderless field on `inset` that draws a 1px ink line on focus, with 8px radii throughout; its run history and when-to-run lists sit in 1px `hairline` boxes. This follows the reference app the owner asked us to match, in Simple mode only. The profile's avatar is 75px and its name 20px at 600, with "Add a label" in `ink-tertiary` until a label is set (the bot's `title`, which the field keeps to 40 characters, D17).
 - **Stick to the table.** No 16px or 18px body text. Nothing under 12px
   except keycaps and tiny badges, in both modes: Advanced uses the same scale
   as Simple. One exception: on Simple mode's Add agent card the name being
@@ -315,6 +316,7 @@ element's job and never a pixel value:
 - **The sidebar stays open beside a side panel** while the chat keeps 440px:
   from 1040px with a 320px panel (a room, Simple's inbox, Notifications), from
   1280px with a wider one. Narrower, it folds to its avatars.
+- **Simple's right panels match the reference app's widths**, by the owner's call: the computer panel opens at 300px and narrows to 280px (Advanced keeps 400 / 360, under its own remembered width), and the bot's profile panel takes half the window, never less than 370px and never so much that the chat gets under 320px beside the 280px sidebar. Its top row ends with the gear, ⋯, Share and a round ×, and Details, Library and Computer sit under the bot's name as text tabs.
 - **Simple's bot panel never moves the sidebar.** Opening or closing it leaves
   the sidebar's width and its pinned bots exactly as they were. The chat makes
   the room; under 970px, where the chat would get less than 320px beside the
@@ -540,6 +542,7 @@ Motion explains a change. It never decorates.
   mascot moves while its bot is doing something, for a beat that explains a change, and under the pointer (its
   eyes follow, it blinks). Every change blends in over about 300ms, and it
   settles and stops when the reason ends.
+- **Simple mode's right panel**, by the owner's call (decisions D17 and U2, U6 of the parity plan), measured from the reference app where the recording shows it: a routine or Settings opens in the computer panel in place of the bot view with `panel-in` (240ms, the movement curve), and Back brings the bot view in from the start edge over the same 240ms, the push reversed (the reference app's timing is not measurable, so the token stands). The profile panel's selected tab is a filled pill that slides to the tab picked over 200ms. A routine run that is still going shows a gear turning once a second, linear, for as long as the run lasts; the reference app shows it spinning without a measurable speed. All three hold still with reduced motion.
 - **Respect reduced motion.** Pair every transition with
   `motion-reduce:transition-none` and every animation with
   `motion-reduce:animate-none`, or gate it in CSS on

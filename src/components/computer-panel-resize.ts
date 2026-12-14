@@ -7,12 +7,14 @@ export const PANEL_MAX_WIDTH = 960;
 /** The chat beside the panel never gets narrower than this. */
 export const CHAT_MIN_WIDTH = 360;
 const PANEL_DEFAULT_WIDTH = 400;
+/** Simple's computer panel: narrower, with its own remembered width, so Advanced keeps 400 / 360. */
+export const SIMPLE_PANEL_SIZE = { key: "omb-computer-panel-width-simple", defaultWidth: 300, minWidth: 280 } as const;
 const PANEL_RESIZE_STEP = 40;
 
-export function readPanelWidth(key: string, fallback: number): number {
+export function readPanelWidth(key: string, fallback: number, minWidth = PANEL_MIN_WIDTH): number {
   try {
     const stored = Number(localStorage.getItem(key));
-    if (Number.isFinite(stored) && stored >= PANEL_MIN_WIDTH) return stored;
+    if (Number.isFinite(stored) && stored >= minWidth) return stored;
   } catch {
   }
   return fallback;
@@ -20,25 +22,27 @@ export function readPanelWidth(key: string, fallback: number): number {
 
 /** The panel and the chat beside it share the room in the window's row, so the
  * panel can take everything but the chat's minimum width. */
-function measureMaxWidth(panel: HTMLElement, chat: HTMLElement | null, chatMin = CHAT_MIN_WIDTH): number {
+function measureMaxWidth(panel: HTMLElement, chat: HTMLElement | null, chatMin = CHAT_MIN_WIDTH, minWidth = PANEL_MIN_WIDTH): number {
   if (!chat) return PANEL_MAX_WIDTH;
-  return Math.max(PANEL_MIN_WIDTH, panel.offsetWidth + chat.offsetWidth - chatMin);
+  return Math.max(minWidth, panel.offsetWidth + chat.offsetWidth - chatMin);
 }
 
 /** The computer panel's drag edge: a pointer drag or the arrow keys resize the
  * panel up to the room the chat leaves, and the width is remembered across opens
  * (under `key`, for a panel that keeps its own; a new `key` brings back the width kept under it). `chatMin` is what the
  * chat beside it keeps at least. */
-export function useComputerPanelResize({ key = PANEL_WIDTH_KEY, defaultWidth = PANEL_DEFAULT_WIDTH, chatMin = CHAT_MIN_WIDTH }: { key?: string; defaultWidth?: number; chatMin?: number } = {}) {
+export function useComputerPanelResize({ key = PANEL_WIDTH_KEY, defaultWidth = PANEL_DEFAULT_WIDTH, minWidth = PANEL_MIN_WIDTH, chatMin = CHAT_MIN_WIDTH }: { key?: string; defaultWidth?: number; minWidth?: number; chatMin?: number } = {}) {
   const chatMinRef = useRef(chatMin);
   chatMinRef.current = chatMin;
-  const [chosen, setChosen] = useState(() => ({ key, width: readPanelWidth(key, defaultWidth) }));
-  if (chosen.key !== key) setChosen({ key, width: readPanelWidth(key, defaultWidth) });
+  const minWidthRef = useRef(minWidth);
+  minWidthRef.current = minWidth;
+  const [chosen, setChosen] = useState(() => ({ key, width: readPanelWidth(key, defaultWidth, minWidth) }));
+  if (chosen.key !== key) setChosen({ key, width: readPanelWidth(key, defaultWidth, minWidth) });
   const chosenWidth = chosen.width;
   const setChosenWidth = (width: number) => setChosen({ key, width });
   const [maxWidth, setMaxWidth] = useState(PANEL_MAX_WIDTH);
   const panelWidth = Math.min(chosenWidth, maxWidth);
-  const clamp = (width: number) => Math.min(maxWidth, Math.max(PANEL_MIN_WIDTH, width));
+  const clamp = (width: number) => Math.min(maxWidth, Math.max(minWidth, width));
   // A drag belongs to the key it started under: a new key ends it, so it never resizes or saves under another key.
   const resizeFrom = useRef<{ x: number; width: number } | null>(null);
   useLayoutEffect(() => {
@@ -84,7 +88,7 @@ export function useComputerPanelResize({ key = PANEL_WIDTH_KEY, defaultWidth = P
         chat = current;
       }
       setSeparatorWidth(panel.offsetWidth);
-      if (panel.offsetWidth > 0) setMaxWidth(measureMaxWidth(panel, chat, chatMinRef.current));
+      if (panel.offsetWidth > 0) setMaxWidth(measureMaxWidth(panel, chat, chatMinRef.current, minWidthRef.current));
     };
     const resizes = new ResizeObserver(read);
     resizes.observe(panel);
@@ -104,5 +108,5 @@ export function useComputerPanelResize({ key = PANEL_WIDTH_KEY, defaultWidth = P
     event.preventDefault();
     onResizeBy(widen);
   };
-  return { panelWidth, maxWidth, separatorRef, separatorWidth, onSeparatorKeyDown, onResizeStart, onResizeMove, onResizeEnd };
+  return { panelWidth, minWidth, maxWidth, separatorRef, separatorWidth, onSeparatorKeyDown, onResizeStart, onResizeMove, onResizeEnd };
 }
