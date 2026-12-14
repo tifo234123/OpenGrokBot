@@ -77,7 +77,7 @@ import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
 import { GlassBar, GlassScrollFrame, GlassScroller } from "./GlassScrollFrame";
 import { DesktopWorkspaceSwitcher, endCloudHowTo } from "./DesktopWorkspaceSwitcher"; import { PlaceTint } from "./PlaceTint"; import { ChromeRailToggle } from "./ChromeRailToggle";
 import { useCloudOwner } from "./CloudOwner"; import { OtherPlaceLine } from "./OtherPlaceBots"; import { BotPlaceBadge, BotPlaceMark } from "./BotPlaceMark"; import { isPlacedBot, otherPlaceDispatch, placedLine, rowPlaceMark, useOneListHere, useOtherPlaceBots } from "@/lib/place-rows"; import { openPlacedMenu, PlacedBotMenuHost, PlacedRowActions } from "./PlacedBotMenu"; import { isPlaceId } from "@/lib/place-chat"; import { useOneList } from "./one-list-sidebar"; import { PlaceGroups, PlaceListTop, usePlaceList } from "./PlaceGroups"; const NO_SECTIONS: string[] = []; import type { BotHome } from "@/lib/places-together"; import { NewBotItems } from "./LivesOn"; import { canAddAgent, noAgentsYet, SidebarNoAgents } from "./NoAgents"; import { PersonalityCreatorRow } from "./PersonalityCreatorRow"; import { isPersonalityCreator } from "@/lib/personality-creator";
-import { closingList, HomeBotGrid, homeGridBots } from "./home/HomeBotGrid";
+import { HomeBotGrid, homeGridBots } from "./home/HomeBotGrid";
 import { HomeButton } from "./home/HomeView";
 import { registerHomeBotMenu, requestBotRename, useBotRenameRequest } from "@/lib/home-nav";
 import { openBotContextMenu, type MenuState } from "@/lib/bot-menu";
@@ -1095,7 +1095,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
   const sectionIds = placeList && !placeList.ownShown ? [] : withUnreadSection(layout.sectionIds, unreadBots.length > 0);
   const showPinnedCircleThreads = !simpleDesk && pinnedCircleThreadListVisible(pinnedCircles, density, pinnedBots.length);
   const tiles = simpleDesk && (primary !== null || pinnedBots.length > 0);
-  const home = phone && simple && !q, leaveHome = useMemo(() => closingList(onClose), [onClose]);
+  const home = phone && simple && !q, leaveHome = useCallback((open: () => void) => { open(); onClose(); }, [onClose]);
   const unpinDrop = useTileUnpinDrop(tiles && !phone && !remoteClient, dispatch);
   const { interactive: layoutInteractive, collapsed: sectionCollapsed, toggle: toggleSection } = sections;
   const archivedBots = state.bots.filter((bot) => bot.hidden && !bot.movedTo);

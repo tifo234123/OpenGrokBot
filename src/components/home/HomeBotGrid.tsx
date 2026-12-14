@@ -29,13 +29,6 @@ const BADGE = "flex size-[18px] items-center justify-center text-panel";
 export type HomeNavigate = (open: () => void) => void;
 const atOnce: HomeNavigate = (open) => open();
 
-export function closingList(close: () => void): HomeNavigate {
-  return (open) => {
-    open();
-    close();
-  };
-}
-
 type TileProps = BotRowProps & { chief?: boolean; navigate?: HomeNavigate; idle?: number; tabStop?: boolean };
 
 export const HomeBotTile = memo(function HomeBotTile({ chief = false, navigate = atOnce, idle = 0, tabStop = true, ...row }: TileProps) {
