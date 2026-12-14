@@ -102,16 +102,19 @@ describe("a table in a reply", () => {
     expect(css).toMatch(/\.chat-wide \.chat-md > :not\(\.chat-table\) \{\s*max-width: var\(--chat-prose-max\);\s*min-width: 100%;/);
   });
 
-  it("lets Simple mode's prose widen the bubble only to the reading width, then fill the width its tables gave it", () => {
+  it("draws Simple mode's reply as a run of bubbles in writing order, each table a bordered bubble of its own", () => {
     const doc = parse(renderToStaticMarkup(createElement(ReplyBlocks, {
       blocks: [{ kind: "prose", text: "Before" }, { kind: "table", text: markdown }, { kind: "prose", text: "After" }],
       citation: { messageId: "m1", ownerType: "bot", ownerId: "b1", threadId: "t1" },
       render: (text: string) => text,
     })));
-    expect(doc.querySelector("[data-reply-bubble]")!.className).toContain("w-fit");
-    const prose = [...doc.querySelectorAll("[data-reply-prose]")];
-    expect(prose).toHaveLength(2);
-    for (const block of prose) expect(block.className).toBe("min-w-full max-w-[var(--chat-bubble-max)]");
-    expect(doc.querySelector("[data-reply-table]")!.className).toBe("min-w-0");
+    const run = [...doc.querySelector("[data-reply-run]")!.children];
+    expect(run.map((bubble) => bubble.hasAttribute("data-reply-table-bubble") ? "table" : bubble.textContent)).toEqual(["Before", "table", "After"]);
+    for (const bubble of run.filter((item) => item.hasAttribute("data-reply-prose"))) {
+      expect(bubble.className).toContain("w-fit");
+      expect(bubble.getAttribute("data-chat-bubble")).toBe("simple");
+    }
+    const table = doc.querySelector("[data-reply-table-bubble]")!.className.split(" ");
+    expect(table).toEqual(expect.arrayContaining(["rounded-4xl", "border", "border-hairline", "bg-card", "overflow-hidden"]));
   });
 });

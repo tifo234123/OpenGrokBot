@@ -11,7 +11,11 @@ import { Card, CardLabel, NavRow, panelTabStackCls } from "./rows";
 import { useStoreDispatch } from "@/state/store-select";
 import { LibraryThumbnail } from "./LibraryThumbnail";
 import { allLibraryItems, libraryItems, threadLabel } from "./library-items";
+import { useStarredLinks } from "./library-favourites.local";
+import { botLibraryLinks, withStarredLinks, type LibraryLink } from "./library-links";
+import { LibraryLinks } from "./LibraryLinks";
 import { useBotLibrary } from "./use-bot-library";
+import { useAdvancedMode } from "@/lib/interface-mode";
 
 /** Each group shows its newest few; Show all opens the rest in place. */
 export const LIBRARY_SHOWN = 20;
@@ -37,6 +41,9 @@ export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void 
   const remote = useBotLibrary(bot);
   const local = useMemo(() => libraryItems(bot), [bot]);
   const { pages, apps, shared, unshared } = useMemo(() => allLibraryItems(bot, local, remote), [bot, local, remote]);
+  const simple = !useAdvancedMode();
+  const stars = useStarredLinks(bot.id);
+  const links = useMemo(() => (simple ? withStarredLinks(botLibraryLinks(bot), stars) : []), [bot, simple, stars]);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const shown = <T,>(group: string, items: T[]) => (open.has(group) ? items : items.slice(0, LIBRARY_SHOWN));
   const more = (group: string, items: readonly unknown[]): ReactNode => !open.has(group) && items.length > LIBRARY_SHOWN
@@ -51,7 +58,12 @@ export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void 
     onOpened?.();
   };
 
-  if (pages.length + apps.length + shared.length + unshared.length === 0) {
+  const linkSection = links.length > 0 && (
+    <LibraryLinks botId={bot.id} links={links} everyBot={Boolean(onOpened)} cap={(items) => shown<LibraryLink>("links", items)} more={(items) => more("links", items)}
+      onOpen={(link) => { openPage(link.url); onOpened?.(); }} />
+  );
+
+  if (links.length + pages.length + apps.length + shared.length + unshared.length === 0) {
     return (
       <div data-panel-tabpanel="library" className={panelTabStackCls}>
         <p data-panel-empty="library" className="px-3 py-7 text-center text-[13px] leading-[18px] text-ink-tertiary">
@@ -63,6 +75,7 @@ export function LibraryTab({ bot, onOpened }: { bot: Bot; onOpened?: () => void 
   return (
     <div data-panel-tabpanel="library" className={panelTabStackCls}>
       {/* A card and its Show all are one item of the stack, so the button stays right under its card. */}
+      {linkSection}
       {pages.length > 0 && (
         <div>
           <Card label={t("botPanel.library.pages")} anchor="pages">

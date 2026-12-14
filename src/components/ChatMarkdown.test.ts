@@ -1763,6 +1763,78 @@ describe("Simple mode's code block", () => {
     expect(html).toContain('aria-label="Copy diagram source"');
     expect(html).not.toContain('title="Mermaid diagram"');
   });
+
+  const wrapped = (host: Element) => host.querySelector(".chat-code-block .whitespace-pre-wrap") !== null;
+  const drawIn = async (bubble: Record<string, string>, run: (host: HTMLElement) => Promise<void>) => {
+    const host = document.createElement("div");
+    for (const [name, value] of Object.entries(bubble)) host.setAttribute(name, value);
+    document.body.append(host);
+    const root = createRoot(host);
+    mode.advanced = false;
+    try {
+      await act(async () => root.render(createElement(CodeBlock, { code: "const wrapProbe = 1;", lang: "" })));
+      await run(host);
+    } finally {
+      mode.advanced = true;
+      await act(async () => root.unmount());
+      host.remove();
+    }
+  };
+
+  it("wraps a reply's code by default, and Wrap lines turns that off and on again", async () => {
+    await drawIn({ "data-chat-bubble": "simple", "data-look": "bot-bubble" }, async (host) => {
+      expect(wrapped(host)).toBe(true);
+      const toggle = async () => {
+        await act(async () => host.querySelector<HTMLButtonElement>('[data-code-plate] button[aria-haspopup="menu"]')!.click());
+        const item = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((entry) => entry.textContent === "Wrap lines")!;
+        await act(async () => item.click());
+      };
+      await toggle();
+      expect(wrapped(host)).toBe(false);
+      expect(host.querySelector(".chat-code-block .overflow-x-auto")).not.toBeNull();
+      await toggle();
+      expect(wrapped(host)).toBe(true);
+    });
+  });
+
+  it("leaves code in the person's own bubble unwrapped until asked", async () => {
+    await drawIn({ "data-chat-bubble": "simple", "data-look": "user-bubble" }, async (host) => {
+      expect(wrapped(host)).toBe(false);
+    });
+  });
+
+  it("restyles code in a reply only, never forces wrapping, and keeps the touch-sized Copy plate clear of the code", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../styles/answers.css"), "utf8").replace(/\r\n/g, "\n");
+    const code = css.split("\n").filter((line) => /chat-code-block|data-code-plate/.test(line) && line.includes("{"));
+    expect(code.length).toBeGreaterThan(0);
+    for (const selector of code) expect(selector.trimStart().startsWith('[data-chat-bubble="simple"]:not([data-look="user-bubble"]) .chat-md ')).toBe(true);
+    expect(css).not.toContain("pre-wrap");
+    expect(css).toMatch(/\.chat-code-block pre \{[^}]*padding-inline: 16px 72px;/);
+    expect(css).toMatch(/@media \(hover: none\), \(pointer: coarse\) \{\s*\[data-chat-bubble="simple"\]:not\(\[data-look="user-bubble"\]\) \.chat-md \.chat-code-block pre \{\s*padding-inline-end: 104px;/);
+  });
+});
+
+describe("a link to a web page in a reply", () => {
+  const text = "Read [the guide](https://docs.example.org/guide) and [the repo](https://github.com/acme/app).";
+
+  it("leads with its site's mark in Simple mode, drawn by the app and never fetched", () => {
+    mode.advanced = false;
+    let html: string;
+    try { html = renderToStaticMarkup(createElement(ChatMarkdown, { text })); } finally { mode.advanced = true; }
+    expect(html.match(/data-web-link=""/g)).toHaveLength(2);
+    expect(html.match(/data-source-mark=""/g)).toHaveLength(2);
+    expect(html).toContain("data-letter-tile");
+    expect(html).toContain("data-app-mark");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("favicon");
+  });
+
+  it("has no mark in Advanced mode", () => {
+    const html = renderToStaticMarkup(createElement(ChatMarkdown, { text }));
+    expect(html).toContain('href="https://docs.example.org/guide"');
+    expect(html).not.toContain("data-source-mark");
+    expect(html).not.toContain("data-web-link");
+  });
 });
 
 describe("a code block far from the screen", () => {

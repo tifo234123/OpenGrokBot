@@ -1,5 +1,6 @@
 // Security: local files and videos load only after an explicit action, through the server's exact-message file
 // authorization.
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { ChevronDown, ChevronUp, Download, Film, LoaderCircle, Maximize2, Music, PanelRight, Play, X } from "lucide-react";
@@ -567,6 +568,7 @@ export function AttachmentGallery({ images = [], files = [], originals, message,
   card?: boolean;
   className?: string;
 }) {
+  const simple = !useAdvancedMode();
   const [expanded, setExpanded] = useState(false);
   const [dialogQueue, setDialogQueue] = useState<{ images: PreviewImage[]; initialIndex: number } | null>(null);
   const items = useMemo(() => {
@@ -632,14 +634,15 @@ export function AttachmentGallery({ images = [], files = [], originals, message,
     const thumbs = shown.filter((item) => item.kind === "image");
     const videos = shown.filter((item) => item.kind === "video");
     const rest = shown.filter((item) => item.kind === "file" || item.kind === "audio");
+    const shot = simple && !card && items.length === 1 && thumbs.length === 1;
     return (
       <section aria-label={label} data-files-card={card ? "" : undefined} className={cn("mt-2.5 flex max-w-full flex-col items-start gap-2 text-start whitespace-normal", card && `mt-0 w-full max-w-[600px] gap-2.5 rounded-4xl p-3 ${ELEVATED_CARD}`, className)}>
         {card && <div className="text-[12px] leading-4 text-ink-secondary">{label}</div>}
         {thumbs.length > 0 && (
           <div className="flex max-w-full flex-wrap gap-2">
             {thumbs.map((item) => item.kind === "image" && (
-              <div key={item.key} className="min-w-0" title={item.image.name} {...reveal.targetProps(item.source)}>
-                <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={(opener, full) => openImage(item.image, item.key, opener, full)} fullButton className="h-24 w-auto max-w-48 rounded-2xl border-0" />
+              <div key={item.key} data-reply-shot={shot ? "" : undefined} className="min-w-0" title={item.image.name} {...reveal.targetProps(item.source)}>
+                <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={(opener, full) => openImage(item.image, item.key, opener, full)} fullButton whole={shot} className={shot ? "size-full rounded-2xl border-0" : "h-24 w-auto max-w-48 rounded-2xl border-0"} />
               </div>
             ))}
           </div>

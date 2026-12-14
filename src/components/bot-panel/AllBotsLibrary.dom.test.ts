@@ -142,3 +142,26 @@ it("is not offered while there is only one bot", async () => {
   await act(async () => root.render(createElement(AllBotsButton)));
   expect(host.querySelector("[data-library-all-bots]")).toBeNull();
 });
+
+it("keeps a bot's section in view when its link search matches nothing, and says which conversation its links are from", async () => {
+  localStorage.clear();
+  const now = Date.now();
+  fixture.bots = [
+    makeBot("scout", "Scout", { messages: [{ id: "r1", role: "bot", kind: "text", text: "[Guide](https://docs.example.org/guide)", at: now }] as Bot["messages"] }),
+    makeBot("writer", "Writer"),
+  ];
+  await open();
+  const scout = () => sections().find((section) => section.dataset.allBotsLibraryBot === "scout")!;
+  expect(scout().querySelector("[data-library-links-hint]")!.textContent).toBe("From the conversation last open with this bot, plus the links you starred. Stars are saved on this device only.");
+  expect(scout().textContent).not.toContain("this conversation");
+  await act(async () => scout().querySelector<HTMLButtonElement>("[data-library-search]")!.click());
+  const field = scout().querySelector<HTMLInputElement>('input[type="search"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "nothing like it");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(scout().querySelector('[data-panel-no-match="links"]')!.textContent).toBe("No links match");
+  expect(scout().querySelector("[data-panel-empty]")).toBeNull();
+  expect(scout().className).toBe("has-[[data-panel-empty]]:hidden");
+  expect(scout().querySelector('input[type="search"]')).not.toBeNull();
+});

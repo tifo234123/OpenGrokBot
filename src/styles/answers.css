@@ -1,0 +1,85 @@
+[data-reply-table-bubble] [data-table-card] {
+  min-width: min(100%, 20rem);
+  border-radius: 0;
+  background: transparent;
+}
+[data-reply-table-bubble] [data-table-card] thead {
+  background: var(--color-card);
+}
+[data-reply-table-bubble] [data-table-card] :is(th, td) {
+  padding: 12px 16px;
+}
+[data-reply-table-bubble] [data-table-card] td {
+  border-top: 1px solid var(--color-hairline);
+}
+
+[data-chat-bubble="simple"]:not([data-look="user-bubble"]) .chat-md .chat-code-block {
+  outline: none;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-card), var(--color-ink) 7%);
+}
+/* The end padding clears the Copy plate, which sits over the block's top end: two 28px buttons on a 4px inset, and two
+   44px ones on a touch screen. */
+[data-chat-bubble="simple"]:not([data-look="user-bubble"]) .chat-md .chat-code-block pre {
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  padding-block: 12px;
+  padding-inline: 16px 72px;
+}
+@media (hover: none), (pointer: coarse) {
+  [data-chat-bubble="simple"]:not([data-look="user-bubble"]) .chat-md .chat-code-block pre {
+    padding-inline-end: 104px;
+  }
+}
+[data-chat-bubble="simple"]:not([data-look="user-bubble"]) .chat-md [data-code-plate] {
+  opacity: 1;
+}
+/* Unwrapped lines scroll under the plate, so only wrapped code leaves the plate without its own fill. */
+[data-chat-bubble="simple"]:not([data-look="user-bubble"]) .chat-md .chat-code-block:not(:has(.overflow-x-auto)) [data-code-plate] {
+  background: transparent;
+  --tw-ring-color: transparent;
+}
+
+.chat-md [data-web-link] {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+.chat-md [data-web-link]:hover {
+  text-decoration-color: currentColor;
+}
+.chat-md [data-web-link] [data-source-mark] {
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+}
+
+[data-reply-shot] {
+  width: min(258px, 100%);
+  aspect-ratio: 16 / 9;
+}
+[data-reply-shot]:has(> :is([data-image-shape="even"], [data-image-shape="tall"])) {
+  aspect-ratio: auto;
+}
+[data-reply-shot] > [data-image-shape="even"] {
+  height: auto;
+}
+[data-reply-shot]:has(> [data-image-shape="tall"]) {
+  width: fit-content;
+  max-width: 100%;
+}
+[data-reply-shot] > [data-image-shape="tall"] {
+  width: auto;
+  height: 258px;
+  max-width: 100%;
+}
+[data-reply-shot] > [data-image-shape="wide"] img {
+  object-position: top;
+}
+[data-reply-shot] img {
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) [data-reply-shot] img {
+    transition: opacity 300ms ease-out, scale 200ms, transform 200ms;
+  }
+}

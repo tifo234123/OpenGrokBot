@@ -126,7 +126,10 @@ Rules:
   size. Don't use grey hex values or extra opacity to make a fourth level.
 - **Accent is rare.** Use it for links, focus and the selected state. In
   Midnight and Daylight the primary button is a neutral ink pill, not an
-  accent one. Give a view one primary action at most.
+  accent one. Give a view one primary action at most. One exception: a link
+  to a web page in a Simple-mode reply keeps the reply's ink and is told
+  apart by its underline and its site's mark, so a reply that cites many
+  sources does not turn accent-coloured.
 - **Status colours mean status.** Use `danger` for destructive actions and
   errors only, never as decoration.
 - **Bot colours belong to bots.** Use `identity-*` only for things owned by
@@ -160,6 +163,8 @@ are never tracked. Titles of 17px and up keep `tracking-[-0.01em]`.
 | Sheet, section or Settings page title | 17px | 600 | `ink` |
 | Chat text, both modes | 15 / 22px (Small 13 / 20, Large 17 / 24 by choice) | 415 | `ink` |
 | Inline code | 0.93em of its text, on ink at 4% | 415 | `ink-secondary` |
+| Code block in a Simple-mode reply | 14 / 20px | 415 | `ink-secondary` |
+| Address of a link in the Library | 15 / 22px | 415 | `ink` |
 | Menu item (`MENU_ITEM`) | 14 / 18px; the composer's menu 14 / 20px in 32px rows; Simple mode's + menu 15 / 22px | 415 | `ink` |
 | Body, rows, menu rows (`MENU_ROW`) | 13 / 18px | 415 | `ink` or `ink-secondary` |
 | Names in lists (bots in the sidebar 14 / 20px) | 13 / 18px | 500 | `ink` |
@@ -360,9 +365,18 @@ element's job and never a pixel value:
   dark ground keeps the flat tint. Another: the close button of Simple mode's
   Add agent card is a glass circle, an 8% ink tint over a blur with a 0.5px
   line of ink at 12%.
-- **Rich content in a reply stays in the bubble.** Tables, code and quotes are
-  drawn alike: no fill of their own, a 1px hairline and a faint tint. One
-  reply is one bubble.
+- **Rich content in a reply stays with the reply.** Code and quotes stay in the
+  bubble: code on an inset panel a step lighter than the bubble, in one quiet
+  ink, wrapped, with Copy always at its top end. In Simple mode a table is a
+  bubble of its own (the card fill, a 1px `hairline` edge, rows parted by
+  full-width lines), and the reply's prose before and after it are bubbles too,
+  one run in the order they were written. A link to a web page
+  leads with its site's mark (`SourceMark`); in a reply and in the Library
+  alike that mark is one the app ships, the site's initial, or a globe for
+  a host with no name (an IP address), never a picture fetched for it:
+  asking an icon service would tell it which sites a person's bots cited.
+  A lone landscape picture beneath a Simple-mode reply is a 16:9 card;
+  a portrait or near-square one keeps its own shape, uncropped.
 - **Scrims** (`ui-scrim`) dim the app behind a modal dialog; nothing else
   dims the app. One exception: Simple mode's **message spotlight** (a
   long-press, right-click or the context-menu key on a message) blurs and

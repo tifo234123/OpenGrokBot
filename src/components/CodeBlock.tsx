@@ -1,5 +1,5 @@
 // Security: Shiki's output is generator-escaped; nothing else reaches the DOM as HTML.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { HighlighterCore } from "shiki/core";
 import { Download, MoreHorizontal, WrapText } from "lucide-react";
 import { CopyFeedbackIcon } from "./CopyFeedbackIcon";
@@ -255,10 +255,16 @@ export function CodeBlock({ code, lang, initialWrap = false, open = false, savea
   // React compares dangerouslySetInnerHTML by identity: a fresh object each render rebuilds the highlighted DOM.
   const markup = useMemo(() => (shown ? { __html: shown } : null), [shown]);
   const { state: copied, copy } = useCopyFeedback(code);
-  const [wrapLines, setWrapLines] = useState(initialWrap);
+  const [wrapChoice, setWrapChoice] = useState<boolean | null>(null);
   useEffect(() => {
-    setWrapLines(initialWrap);
+    setWrapChoice(null);
   }, [initialWrap]);
+  const [inSimpleReply, setInSimpleReply] = useState(false);
+  useLayoutEffect(() => {
+    setInSimpleReply(simple && !frame.current?.closest('[data-look="user-bubble"]'));
+  }, [simple]);
+  const wrapLines = wrapChoice ?? (initialWrap || inSimpleReply);
+  const toggleWrap = () => setWrapChoice(!wrapLines);
 
   useEffect(() => {
     if (key === null) return setHtml(null);
@@ -305,7 +311,7 @@ export function CodeBlock({ code, lang, initialWrap = false, open = false, savea
     return (
       <div ref={frame} dir="ltr" data-look="code-block" className="chat-code-block group/code relative my-2.5 overflow-hidden rounded-xl bg-ink/[0.04]">
         {!open && <CodePlate copied={copied} onCopy={copy} copyLabel={t("code.copyTitle")} items={[
-          { key: "wrap", label: t("code.wrapLines"), icon: <WrapText size={14} aria-hidden="true" />, active: wrapLines, onSelect: () => setWrapLines((wrap) => !wrap) },
+          { key: "wrap", label: t("code.wrapLines"), icon: <WrapText size={14} aria-hidden="true" />, active: wrapLines, onSelect: toggleWrap },
           ...(saveable ? [{ key: "save", label: t("code.saveAsFile"), icon: <Download size={14} aria-hidden="true" />, onSelect: download }] : []),
           { key: "about", label: t("code.caption", { language: displayLanguage, lines: formatLineCount(lineCount) }), disabled: true, separatorBefore: true, onSelect: () => {} },
         ]} />}
@@ -330,7 +336,7 @@ export function CodeBlock({ code, lang, initialWrap = false, open = false, savea
         <div className={cn("chat-code-actions flex shrink-0 items-center gap-1 whitespace-nowrap", open && "invisible")} inert={open || undefined}>
           <button
             type="button"
-            onClick={() => setWrapLines((w) => !w)}
+            onClick={toggleWrap}
             className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors ${
               wrapLines
                 ? "bg-accent/15 text-accent font-medium"

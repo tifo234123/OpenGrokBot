@@ -60,9 +60,17 @@ describe("the group beneath a reply", () => {
     expect(html).toContain('dir="auto" class="min-w-0 truncate text-ink [unicode-bidi:isolate]">أخبار الذكاء الاصطناعي 9 أكتوبر.md');
   });
 
-  it("draws images as small thumbnails", () => {
-    const markup = renderToStaticMarkup(createElement(AttachmentGallery, { images: ["/store/123e4567-e89b-42d3-a456-426614174000.png"], message, beneath: true }));
+  it("draws several images as small thumbnails", () => {
+    const markup = renderToStaticMarkup(createElement(AttachmentGallery, { images: ["/store/123e4567-e89b-42d3-a456-426614174000.png", "/store/223e4567-e89b-42d3-a456-426614174000.png"], message, beneath: true }));
     expect(markup).toContain("h-24");
     expect(markup).not.toContain("max-h-72");
+    expect(markup).not.toContain("data-reply-shot");
+  });
+
+  it("draws a lone image as a card of its own in Simple mode", () => {
+    const markup = renderToStaticMarkup(createElement(AttachmentGallery, { images: ["/store/123e4567-e89b-42d3-a456-426614174000.png"], message, beneath: true }));
+    expect(markup).toContain('data-reply-shot=""');
+    expect(markup).toContain("size-full rounded-2xl");
+    expect(markup).not.toContain("h-24");
   });
 });
