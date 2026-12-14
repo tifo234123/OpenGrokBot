@@ -1,11 +1,11 @@
-import { GLOSS_BODY_IDS, type GlossBodyId } from "./gloss-bodies.ts";
+import type { GlossBodyId } from "./gloss-bodies.ts";
 import { isMausColor, type MausColor } from "./wire.ts";
 
 /** The info string of the fenced block in which the Personality Creator writes a new agent's draft as one JSON object:
  * `{ name, body, color, summary, systemPrompt, apps }`. */
 export const AGENT_DRAFT_FENCE = "agent-draft";
 
-export const AGENT_DRAFT_BODIES: readonly GlossBodyId[] = [...GLOSS_BODY_IDS, "cursor"];
+export const AGENT_DRAFT_BODIES: readonly GlossBodyId[] = ["pebble", "droplet", "softcube", "bean", "softstar", "cursor"];
 
 export const AGENT_DRAFT_LIMITS = { name: 60, summary: 240, systemPrompt: 6000, apps: 8 } as const;
 
