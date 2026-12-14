@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { readAdvancedMode, useAdvancedMode } from "./interface-mode";
+
 export const USER_BUBBLE_COLOR_KEY = "omb-color-user-bubbles";
 
 let sessionChoice: boolean | undefined;
@@ -13,13 +15,19 @@ function storage(): Storage | undefined {
   }
 }
 
-export function readColorUserBubbles(): boolean {
+function storedChoice(): boolean | undefined {
   if (sessionChoice !== undefined) return sessionChoice;
   try {
-    return storage()?.getItem(USER_BUBBLE_COLOR_KEY) === "1";
+    const stored = storage()?.getItem(USER_BUBBLE_COLOR_KEY);
+    return stored === "1" ? true : stored === "0" ? false : undefined;
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+/** Until the person chooses, their messages take the bot's colour in Simple mode and the skin's in Advanced. */
+export function readColorUserBubbles(): boolean {
+  return storedChoice() ?? !readAdvancedMode();
 }
 
 function notify() {
@@ -56,5 +64,7 @@ export function setColorUserBubbles(enabled: boolean): void {
 }
 
 export function useColorUserBubbles(): boolean {
-  return useSyncExternalStore(subscribe, readColorUserBubbles, readColorUserBubbles);
+  const stored = useSyncExternalStore(subscribe, storedChoice, storedChoice);
+  const advanced = useAdvancedMode();
+  return stored ?? !advanced;
 }

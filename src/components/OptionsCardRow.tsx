@@ -18,7 +18,7 @@ function typedPast(card: Message, transcript: Message[]): boolean {
   return index >= 0 && transcript.slice(index + 1).some((later) => later.role === "user" && later.kind === "text");
 }
 
-export function optionsCardRow({ message: m, transcript, botId, botName, botColor, threadId, asker }: {
+export function optionsCardRow({ message: m, transcript, botId, botName, botColor, threadId, asker, lettered = false }: {
   message: Message;
   transcript: Message[];
   botId: string;
@@ -27,6 +27,8 @@ export function optionsCardRow({ message: m, transcript, botId, botName, botColo
   threadId: string;
   /** The bot that asks: this conversation's, or for an inbox's copy the one that asked where it came from. */
   asker?: Asker;
+  /** Simple mode's chat: a question of bare choices is drawn as a lettered card. */
+  lettered?: boolean;
 }): ReactNode {
   // MausBot's follow-up is drawn under its intro (HelperIntro), never as a row of its own.
   if (m.helperFollowup) return null;
@@ -34,11 +36,11 @@ export function optionsCardRow({ message: m, transcript, botId, botName, botColo
     <HelperIntro botId={botId} threadId={threadId} message={m} answered={shouldHideOnboardingCard(m, transcript)}
       followup={transcript.find((entry) => entry.helperFollowup)} />
   ) : isQuestionCard(m.card) ? (
-    <QuestionCard threadId={threadId} asker={asker ?? (botColor ? { name: botName, color: botColor } : undefined)} message={m} typedPast={typedPast(m, transcript)} />
+    <QuestionCard threadId={threadId} asker={asker ?? (botColor ? { name: botName, color: botColor } : undefined)} message={m} typedPast={typedPast(m, transcript)} lettered={lettered} />
   ) : m.card?.requestId && m.card.tool ? (
     <ApprovalCard bot={{ name: botName }} message={m} threadId={threadId} />
   ) : shouldHideOnboardingCard(m, transcript) ? null : (
-    <OptionCard botId={botId} threadId={threadId} message={m} />
+    <OptionCard botId={botId} threadId={threadId} message={m} lettered={lettered} />
   );
   if (!card) return null;
   const waiting = Boolean(m.card?.requestId && (isQuestionCard(m.card) || m.card.tool) && !m.card.answered && !m.card.dismissed && !m.inbox);

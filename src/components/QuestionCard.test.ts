@@ -176,6 +176,43 @@ describe("QuestionCard", () => {
   });
 });
 
+describe("Simple mode's lettered question", () => {
+  it("leads with the bot that asks, then the question, one lettered choice per option, and Or reply below under it", () => {
+    const html = render(asked(), { lettered: true });
+    expect(html).toContain("Ledger asks");
+    expect(html).toMatch(/data-lettered-title=""[^>]*>Should I apply the fix to the pricing page\?</);
+    expect(html.match(/data-lettered-badge=""[^>]*>[ABC]</g)?.map((badge) => badge.at(-2))).toEqual(["A", "B", "C"]);
+    for (const choice of CHOICES) expect(html).toContain(`>${choice}</span>`);
+    expect(html.match(/data-ask-choice=""/g)).toHaveLength(3);
+    expect(html).not.toContain("aria-keyshortcuts");
+    expect(html).toContain(">Or reply below</button>");
+    expect(html).not.toContain("Submit");
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("folds a pick to the asker, the question and that one choice, its letter filled", () => {
+    const html = render(asked({ answered: "answer", answeredText: CHOICES[0] }), { lettered: true });
+    expect(html).toContain('data-ask-card="settled"');
+    expect(html).toContain("Ledger asks");
+    expect(html).toContain(CHOICES[0]);
+    for (const other of CHOICES.slice(1)) expect(html).not.toContain(`>${other}<`);
+    expect(html.match(/data-ask-choice=""/g)).toHaveLength(1);
+    expect(html).toMatch(/data-lettered-badge="" data-on="true"[^>]*>A</);
+    expect(html).not.toContain("Or reply below");
+    expect(html).not.toContain("You chose:");
+  });
+
+  it.each([
+    ["the person's own words", { answered: "answer", answeredText: "Not until tomorrow" }, "You answered:"],
+    ["a question that was stopped", { answered: "answer", answeredText: CHOICES[0], stopped: true }, "data-ask-card"],
+    ["a question nobody answered", { answered: "unavailable" }, "data-ask-card"],
+  ] as const)("settles to the plain line for %s", (_name, card, shown) => {
+    const html = render(asked(card as Partial<NonNullable<Message["card"]>>), { lettered: true });
+    expect(html).not.toContain("data-lettered");
+    expect(html).toContain(shown);
+  });
+});
+
 describe("a settled question", () => {
   it("folds a pick into one calm line: You chose, with a check", () => {
     const html = render(asked({ answered: "answer", answeredText: CHOICES[0] }));

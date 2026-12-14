@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, relativeLuminance, toOklch } from "./color-contrast";
-import { MAUS_COLORS, MAUS_COLOR_NAMES } from "./mascot";
+import { MAUS_COLORS, MAUS_COLOR_NAMES, type MausColor } from "./mascot";
 import { SKIN_IDS } from "./skins";
 import {
   BUBBLE_TEXT_MIN,
@@ -43,6 +43,10 @@ describe("user bubble tone", () => {
     if (tone.ink === "#ffffff" && contrastRatio("#ffffff", MAUS_COLORS[color]) >= BUBBLE_TEXT_MIN) {
       expect(tone.background).toBe(MAUS_COLORS[color]);
     }
+  });
+
+  it("gives a colour this build does not know green's tone instead of throwing", () => {
+    expect(userBubbleTone("maroon" as MausColor)).toEqual(userBubbleTone("green"));
   });
 
   it.each(MAUS_COLOR_NAMES)("gives %s a flat fill whose ink reads at 4.5:1, for the Simple bubble and the composer's round button", (color) => {

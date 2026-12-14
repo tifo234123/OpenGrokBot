@@ -50,11 +50,13 @@ export function useRotatingPhrase(
 }
 
 const SHEEN_PERIOD_MS = 2000;
+const QUICK_SHEEN_PERIOD_MS = 1000;
 
-export function ShimmerPhrase({ text, className }: { text: string; className?: string }) {
-  const [delay] = useState(() => `-${Date.now() % SHEEN_PERIOD_MS}ms`);
+export function ShimmerPhrase({ text, className, quick = false }: { text: string; className?: string; quick?: boolean }) {
+  const period = quick ? QUICK_SHEEN_PERIOD_MS : SHEEN_PERIOD_MS;
+  const [delay] = useState(() => `-${Date.now() % period}ms`);
   return (
-    <span className={cn("thinking-shimmer [grid-area:1/1]", className)} style={{ "--sheen-period": `${SHEEN_PERIOD_MS}ms`, "--sheen-delay": delay } as CSSProperties}>
+    <span className={cn("thinking-shimmer [grid-area:1/1]", quick && "turn-sheen-quick", className)} style={{ "--sheen-period": `${period}ms`, "--sheen-delay": delay } as CSSProperties}>
       {text}
       <span aria-hidden="true" className="thinking-sheen"><span data-text={text} /></span>
     </span>
@@ -62,6 +64,15 @@ export function ShimmerPhrase({ text, className }: { text: string; className?: s
 }
 
 const NOTHING: readonly string[] = [];
+
+/** Three dots in the bot's colour with a wave of light running across them, in the mascot's place while it writes. */
+export function TypingDots() {
+  return (
+    <span aria-hidden="true" data-typing-dots="" className="typing-dots">
+      <span /><span /><span />
+    </span>
+  );
+}
 
 /** What kind of step is running now, as a glyph before its phrase; it morphs in when the kind changes. */
 function NowGlyph({ activity, className }: { activity?: string; className?: string }) {
@@ -134,6 +145,7 @@ export function TurnPresence({
   cardLabel,
   className,
   reserve = false,
+  typing = false,
 }: {
   avatar: ReactNode;
   visible: boolean;
@@ -166,6 +178,8 @@ export function TurnPresence({
   /** Keeps the line's room while it is gone, so the rows above it rest where it will push them and nothing moves when
    * it comes or goes. */
   reserve?: boolean;
+  /** Simple mode: the bot is writing its reply, so typing dots take the mascot's place and the line says so. */
+  typing?: boolean;
 }) {
   const [mounted, setMounted] = useState(visible);
   const [presencePhase, setPhase] = useState<"think" | "answer" | "out">(answering ? "answer" : "think");
@@ -225,13 +239,15 @@ export function TurnPresence({
   // Shown in the commit that makes it visible, not a frame later: the rows above it take their places once.
   const shown = mounted || visible;
   const { current, previous } = useRotatingPhrase(now ?? NOTHING, phase ?? now?.[0] ?? "", seed, shown && showWorking && now !== null);
+  const typingNow = simple && typing && showWorking;
   if (!shown) return reserve ? <div aria-hidden="true" data-turn-tail="" className={cn(PRESENCE_ROW_HEIGHT, className)} /> : null;
   const status = showLine && simple ? (
-    <span id={statusId} className="flex min-w-0 items-baseline gap-x-1.5 text-[14px] leading-[22px] text-ink-tertiary" data-turn-status>
-      {now && <NowGlyph activity={activity} className="h-5.5 self-start" />}
-      <span className="turn-phrase turn-phrase-quiet turn-phrase-wrap relative grid min-w-0" title={hover} data-turn-now={now ? "" : undefined}>
-        {now ? (
-          <ShimmerPhrase key={`in:${current}`} text={label ? `${label} · ${current}` : current} className={cn("line-clamp-2 break-words", previous !== null && "turn-phrase-in")} />
+    <span id={statusId} className="flex min-w-0 items-baseline gap-x-1.5 text-[15px] leading-[22px] text-ink-tertiary" data-turn-status>
+      <span className="turn-phrase turn-phrase-quiet turn-phrase-wrap relative grid min-w-0" title={hover} data-turn-now={now && !typingNow ? "" : undefined}>
+        {typingNow ? (
+          <ShimmerPhrase key="typing" text={t("chat.typing")} quick className="line-clamp-2 break-words" />
+        ) : now ? (
+          <ShimmerPhrase key={`in:${current}`} text={label ? `${label} · ${current}` : current} quick className="line-clamp-2 break-words" />
         ) : (
           <span>{label ?? t("chat.typing")}</span>
         )}
@@ -289,7 +305,7 @@ export function TurnPresence({
           phaseNow === "out" && "turn-mascot-out",
         )}
       >
-        {avatar != null && <span data-turn-mascot="" className={cn("flex shrink-0", showWorking ? "turn-sprout" : "turn-settle")}>{avatar}</span>}
+        {typingNow ? <TypingDots /> : avatar != null && <span data-turn-mascot="" className={cn("flex shrink-0", showWorking ? "turn-sprout" : "turn-settle")}>{avatar}</span>}
         {expandable ? (
           <button
             ref={toggle}

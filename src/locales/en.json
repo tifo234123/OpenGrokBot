@@ -1351,6 +1351,7 @@
   "question.aria.card": "Question from your bot",
   "question.aria.tabs": "Questions",
   "question.somethingElse": "Something else…",
+  "question.replyBelow": "Or reply below",
   "ask.header.asks": "{name} asks",
   "ask.settled.chose": "You chose:",
   "ask.settled.answered": "You answered:",

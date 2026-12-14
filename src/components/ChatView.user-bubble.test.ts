@@ -23,7 +23,7 @@ vi.mock("./ApprovalModeSelector", () => ({ ApprovalModeSelector: () => null }));
 vi.mock("@/lib/user-bubble-preference", () => ({ useColorUserBubbles: () => fixture.colorMine }));
 
 const { ChatView } = await import("./ChatView");
-const { userBubbleTone } = await import("@/lib/user-bubble-tone");
+const { paletteTone, userBubbleTone } = await import("@/lib/user-bubble-tone");
 
 const bot: Bot = {
   id: "bot", threadId: "selected", name: "Sample", title: "", description: "", color: "yellow",
@@ -55,6 +55,7 @@ describe("bot-colored user bubbles", () => {
     const html = renderToStaticMarkup(createElement(ChatView, { bot }));
     expect(html).toContain("user-bubble-colored");
     expect(html).toContain(`background-color:${tone.background}`);
+    expect(html.match(/<main data-look="chat"[^>]*>/)![0]).toContain(`--bot-accent:${tone.background}`);
     expect(html).toContain("background-image:none");
     expect(html).not.toContain(tone.gradient);
     expect(html).toContain(`--color-ink:${tone.ink}`);
@@ -63,6 +64,50 @@ describe("bot-colored user bubbles", () => {
     const reply = html.indexOf("hello back");
     expect(mine).toBeGreaterThan(-1);
     expect(html.slice(reply - 80, reply)).not.toContain(tone.background);
+  });
+});
+
+describe("whose colour the person's bubble takes", () => {
+  const main = (html: string) => html.match(/<main data-look="chat"[^>]*>/)![0];
+  const mine = (html: string) => html.match(/<div[^>]*user-bubble-colored[^>]*>/)?.[0];
+  const tinted = { ...bot, mascotBodyColor: "#3366ff" };
+
+  it("is the mascot's own tint in Simple mode, fill and ink from that one palette", () => {
+    fixture.colorMine = true;
+    const tone = paletteTone("#3366ff");
+    const html = renderToStaticMarkup(createElement(ChatView, { bot: tinted }));
+    expect(mine(html)).toContain(`background-color:${tone.background}`);
+    expect(mine(html)).toContain(`--color-ink:${tone.ink}`);
+    expect(mine(html)).not.toContain("var(--bot-accent");
+    expect(main(html)).toContain(`--bot-accent:${tone.background}`);
+  });
+
+  it("stays the named colour's gradient in Advanced mode, whatever the mascot's tint", () => {
+    fixture.colorMine = true;
+    fixture.advanced = true;
+    const tone = userBubbleTone("yellow");
+    const html = renderToStaticMarkup(createElement(ChatView, { bot: tinted }));
+    expect(mine(html)).toContain(`background-color:${tone.background}`);
+    expect(html).toContain(tone.gradient);
+    expect(mine(html)).not.toContain(paletteTone("#3366ff").background);
+  });
+
+  it("is the skin's own bubble for a mono mascot, whose accent is the skin's ink on its ground", () => {
+    fixture.colorMine = true;
+    const html = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, mascotBodyColor: "ink" } }));
+    expect(html).not.toContain("user-bubble-colored");
+    expect(html).toContain("bg-bubble-user");
+    expect(main(html)).toContain("--bot-accent:var(--color-ink)");
+    expect(main(html)).toContain("--bot-accent-ink:var(--color-app)");
+  });
+
+  it.each([false, true])("draws the chat of a bot whose named colour is unknown, with the skin's bubble and the app's accent (advanced: %s)", (advanced) => {
+    fixture.colorMine = true;
+    fixture.advanced = advanced;
+    const html = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, color: "maroon" as Bot["color"] } }));
+    expect(html).toContain("hello from me");
+    expect(html).not.toContain("user-bubble-colored");
+    expect(main(html)).not.toContain("--bot-accent");
   });
 });
 

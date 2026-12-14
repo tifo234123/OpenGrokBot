@@ -33,20 +33,34 @@ afterEach(() => {
 });
 
 describe("color my messages", () => {
-  it("is off until the person turns it on", async () => {
+  it("is on in Simple mode until the person turns it off", async () => {
+    local.setItem("omb-advanced-mode", "0");
     const preference = await import("./user-bubble-preference");
-    expect(preference.readColorUserBubbles()).toBe(false);
-    expect(preference.useColorUserBubbles()).toBe(false);
+    expect(preference.readColorUserBubbles()).toBe(true);
+    expect(preference.useColorUserBubbles()).toBe(true);
     local.setItem(preference.USER_BUBBLE_COLOR_KEY, "0");
     expect(preference.readColorUserBubbles()).toBe(false);
+    expect(preference.useColorUserBubbles()).toBe(false);
     local.setItem(preference.USER_BUBBLE_COLOR_KEY, "1");
     expect(preference.readColorUserBubbles()).toBe(true);
   });
 
-  it("stays off when this device's storage cannot be read", async () => {
-    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => {} });
+  it("is off in Advanced mode until the person turns it on", async () => {
+    local.setItem("omb-advanced-mode", "1");
     const preference = await import("./user-bubble-preference");
     expect(preference.readColorUserBubbles()).toBe(false);
+    expect(preference.useColorUserBubbles()).toBe(false);
+    local.setItem(preference.USER_BUBBLE_COLOR_KEY, "1");
+    expect(preference.readColorUserBubbles()).toBe(true);
+    expect(preference.useColorUserBubbles()).toBe(true);
+    local.setItem(preference.USER_BUBBLE_COLOR_KEY, "0");
+    expect(preference.readColorUserBubbles()).toBe(false);
+  });
+
+  it("follows the mode when this device's storage cannot be read, which is Simple", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => {} });
+    const preference = await import("./user-bubble-preference");
+    expect(preference.readColorUserBubbles()).toBe(true);
   });
 
   it("remembers the choice on this device", async () => {
@@ -55,6 +69,7 @@ describe("color my messages", () => {
     expect(local.getItem(preference.USER_BUBBLE_COLOR_KEY)).toBe("1");
     vi.resetModules();
     preference = await import("./user-bubble-preference");
+    local.setItem("omb-advanced-mode", "1");
     expect(preference.readColorUserBubbles()).toBe(true);
     preference.setColorUserBubbles(false);
     expect(local.getItem(preference.USER_BUBBLE_COLOR_KEY)).toBe("0");

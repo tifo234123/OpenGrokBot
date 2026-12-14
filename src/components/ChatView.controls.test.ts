@@ -1,5 +1,6 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { Bot, InstanceInfo } from "@/state/store";
 import type { ModelPicker } from "./ModelPicker";
@@ -11,14 +12,14 @@ import { en } from "@/locales";
 const fixture = vi.hoisted(() => {
   vi.stubGlobal("window", {});
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-  return { phone: false, showThreads: true, advanced: true, menus: [] as { ariaLabel: string; items: MenuRow[] }[], dispatch: vi.fn(), canWrite: null as boolean | null, showToolCalls: false, platform: "other", localReasonCode: "cua-driver-unavailable", localMessage: "", model: null as ComponentProps<typeof ModelPicker> | null,
+  return { phone: false, showThreads: true, advanced: true, menus: [] as { ariaLabel: string; items: MenuRow[] }[], dispatch: vi.fn(), canWrite: null as boolean | null, showToolCalls: false, threadTabs: false, platform: "other", localReasonCode: "cua-driver-unavailable", localMessage: "", model: null as ComponentProps<typeof ModelPicker> | null,
   };
 });
 type MenuRow = { key: string; disabled?: boolean; heading?: string; active?: boolean; note?: string; submenu?: MenuRow[]; onSelect?: () => void };
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return { ...original, useStore: () => ({
-    state: { ...original.initialState, config: fixture.showToolCalls ? { features: { showToolCalls: true } } : null,
+    state: { ...original.initialState, config: fixture.threadTabs ? { features: { threadTabs: true } } : fixture.showToolCalls ? { features: { showToolCalls: true } } : null,
       instances: [{ instanceId: "test", driverKind: "codex", displayName: "Test", models: { default: "profile-default", options: [] } } as unknown as InstanceInfo] },
     dispatch: fixture.dispatch,
   }) };
@@ -209,8 +210,7 @@ describe("header name", () => {
     const pill = markup.match(/<button[^>]*data-chathead-pill="true"[^>]*>([\s\S]*?)<\/button>/);
     expect(pill?.[0]).toContain('aria-label="Open Pepper&#x27;s profile"');
     expect(pill?.[1]).toContain(">Pepper</span>");
-    expect(pill?.[0]).toContain("rounded-lg");
-    expect(pill?.[0]).not.toContain("rounded-full");
+    expect(pill?.[0]).toContain('data-chathead-stack=""');
     fixture.advanced = true;
   });
 
@@ -366,16 +366,63 @@ describe("thread control placement", () => {
     fixture.advanced = true;
   });
 
-  it.each([true, false])("calls from the composer beside dictation, not the header (advanced %s)", (advanced) => {
-    fixture.advanced = advanced;
+  it("calls from the composer beside dictation, not the header, in Advanced mode", () => {
+    fixture.advanced = true;
     const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
     const header = markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("data-composer-row"));
     expect(header).not.toContain("data-call-button");
-    expect(markup).not.toContain('data-call-button="header"');
     const actions = markup.slice(markup.indexOf("data-composer-actions"));
     expect(actions).toContain('data-call-button="composer"');
     expect(markup.match(/data-call-button=/g)).toHaveLength(1);
+  });
+
+  it("puts one round call button in Simple mode's floating head beside the composer's own, and none in a thread opened beside the chat", () => {
+    fixture.advanced = false;
+    const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
+    const beside = renderToStaticMarkup(createElement(ChatView, { bot, inForkPanel: true }));
     fixture.advanced = true;
+    const header = markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("data-composer-row"));
+    expect(header).toMatch(/data-chathead-call="true"[^>]*><div data-call-root="panel"[^>]*><button[^>]*data-call-button="panel"/);
+    expect(header.match(/data-call-button=/g)).toHaveLength(1);
+    const panel = header.match(/<button[^>]*data-call-button="panel"[^>]*>/)![0];
+    expect(panel).toContain("rounded-full");
+    expect(panel).not.toContain("rounded-l-3xl");
+    expect(header, "round: no call-mode chevron of its own").not.toContain('aria-label="Call mode"');
+    expect(markup.slice(markup.indexOf("data-composer-actions")).match(/data-call-button="composer"/g)).toHaveLength(1);
+    expect(markup.match(/data-call-button="[^"]*"/g)).toEqual(['data-call-button="panel"', 'data-call-button="composer"']);
+    expect(beside).not.toContain("data-chathead-call");
+    expect(beside).not.toContain('data-call-button="panel"');
+  });
+
+  it("stacks Simple mode's head only without thread tabs, which keep their plain band", () => {
+    const head = (markup: string) => markup.match(/<div[^>]*data-look="chat-header"[^>]*>/)![0];
+    const scroller = (markup: string) => markup.match(/<div[^>]*class="glass-scroller [^>]*>/)![0];
+    fixture.advanced = false;
+    try {
+      const plain = renderToStaticMarkup(createElement(ChatView, { bot }));
+      expect(head(plain)).toContain('data-chathead-stacked=""');
+      expect(head(plain)).not.toContain("data-chathead-tabs");
+      expect(scroller(plain)).toContain("data-top-fade");
+      fixture.threadTabs = true;
+      const tabbed = renderToStaticMarkup(createElement(ChatView, { bot }));
+      expect(head(tabbed)).toContain('data-chathead-tabs="simple"');
+      expect(head(tabbed)).not.toContain("data-chathead-stacked");
+      expect(scroller(tabbed)).not.toContain("data-top-fade");
+      expect(tabbed, "the pill is still in the tree, hidden by the tabs' stylesheet").toContain('data-chathead-stack=""');
+    } finally {
+      fixture.advanced = true;
+      fixture.threadTabs = false;
+    }
+    expect(head(renderToStaticMarkup(createElement(ChatView, { bot })))).not.toContain("data-chathead-stacked");
+  });
+
+  it("keys the floating head's layout on that attribute, never on the pill being in the tree", () => {
+    const css = readFileSync("src/styles/chat-thread.css", "utf8");
+    expect(css).not.toMatch(/:has\(\[data-chathead-stack\]\)/);
+    const layout = css.slice(css.indexOf("/* Simple mode's floating head"), css.indexOf("/* Behind the composer"));
+    const selectors = layout.match(/^\s*[.[][^{]*\{/gm)!.filter((selector) => !selector.includes("data-chathead-call"));
+    expect(selectors).toHaveLength(8);
+    for (const selector of selectors) expect(selector).toContain("[data-chathead-stacked]");
   });
 
   it("gives the editor its own line above the composer's footer of controls", () => {

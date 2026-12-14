@@ -1,0 +1,224 @@
+/* The bot's colour as a mark on the app's ground, where its fill alone promises no contrast: half ink, so a yellow
+   bot on a light skin and a black one on a dark skin both show. */
+[data-look="chat"] {
+  --bot-accent-mark: color-mix(in srgb, var(--bot-accent, var(--color-ink)) 50%, var(--color-ink));
+}
+[data-look="chat"]:has([data-simple-rows]) :is(textarea, input, [contenteditable="true"]) {
+  caret-color: var(--bot-accent-mark);
+}
+
+/* Glass for the floating controls over the transcript: a translucent raised fill, a blur of what scrolls under it and a
+   hairline rim lit from above. Reduced transparency draws the raised fill solid. */
+.chathead-glass {
+  background-color: color-mix(in srgb, var(--color-raised) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    inset 0 0.5px 0 color-mix(in srgb, var(--color-ink) 16%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--color-ink) 8%, transparent),
+    var(--shadow-float);
+  transition: background-color 120ms ease-out;
+}
+.chathead-glass:is(button):hover,
+[data-chathead-stack]:hover > .chathead-glass {
+  background-color: color-mix(in srgb, var(--color-raised-hover) 82%, transparent);
+}
+.chathead-glass:is(button):active,
+[data-chathead-stack]:active > .chathead-glass {
+  background-color: var(--color-raised-hover);
+}
+[data-chathead-stack]:focus-visible {
+  outline: none;
+}
+[data-chathead-stack]:focus-visible > .chathead-glass {
+  box-shadow: 0 0 0 2px var(--color-focus), var(--shadow-float);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .chathead-glass {
+    background-color: var(--color-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Simple mode's floating head: the mascot stands over the bot's name in a glass capsule, centred over the transcript once
+   the chat is wide enough to keep it clear of the controls, which sit level with the mascot as glass circles. */
+[data-chathead-float] [data-look="chat-header"][data-chathead-stacked] {
+  position: relative;
+  height: auto;
+  min-height: 92px;
+  align-items: flex-start;
+  padding-block: 10px 8px;
+  border-bottom-color: transparent;
+}
+[data-chathead-float] [data-chathead-stacked] > [data-chathead-row] > [data-chathead-controls] {
+  margin-top: 2px;
+}
+[data-chathead-call] [data-call-button="panel"] {
+  width: 36px;
+  height: 36px;
+}
+[data-chathead-call] [data-call-button="panel"]:not(.bg-danger) {
+  background-color: color-mix(in srgb, var(--color-raised) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: inset 0 0.5px 0 color-mix(in srgb, var(--color-ink) 16%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--color-ink) 8%, transparent), var(--shadow-float);
+}
+[data-chathead-call] [data-call-button="panel"]:not(.bg-danger):hover {
+  background-color: color-mix(in srgb, var(--color-raised-hover) 82%, transparent);
+}
+@container chathead (min-width: 56rem) {
+  [data-chathead-float] [data-chathead-stacked] > [data-chathead-row] {
+    justify-content: flex-end;
+  }
+  [data-chathead-float] [data-chathead-stacked] [data-chathead-identity] {
+    position: absolute;
+    inset-inline: 0;
+    top: 10px;
+    justify-content: center;
+  }
+  [data-chathead-float] [data-chathead-stacked] [data-chathead-identity] > [data-chathead-pill-slot] {
+    max-width: 30cqi;
+  }
+}
+/* What scrolls under the head blurs as it fades, most at the window's top edge. */
+.glass-bar[data-chathead-float]:has(> [data-chathead-stacked])::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -16px;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar[data-chathead-float]:has(> [data-chathead-stacked])::after {
+    content: none;
+  }
+}
+@media (min-width: 768px) {
+  [data-look="chat"]:has([data-chathead-stacked]) .glass-scroller[data-top-fade] {
+    --top-fade: 92px;
+  }
+}
+
+/* Behind the composer, what scrolls under it blurs and darkens toward the window's foot. */
+[data-look="chat"]:has([data-simple-rows]) .chat-column-dock::before {
+  content: "";
+  position: absolute;
+  inset: -24px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-app) 55%, transparent), transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  --dock-mask: linear-gradient(to bottom, transparent, #000 60%), linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: var(--dock-mask);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--dock-mask);
+  mask-composite: intersect;
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-look="chat"]:has([data-simple-rows]) .chat-column-dock::before {
+    content: none;
+  }
+}
+
+/* Simple mode's status line: the sheen crosses the phrase in 0.6 s and rests until the next second. */
+@keyframes sheen-band-quick {
+  from { transform: translateX(-70%); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  60%, to { transform: translateX(70%); }
+}
+@keyframes sheen-letters-quick {
+  from { transform: translateX(70%); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  60%, to { transform: translateX(-70%); }
+}
+.turn-sheen-quick .thinking-sheen > span {
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - 2.2em), #000 50%, transparent calc(50% + 2.2em));
+  mask-image: linear-gradient(90deg, transparent calc(50% - 2.2em), #000 50%, transparent calc(50% + 2.2em));
+  animation-name: sheen-band-quick;
+}
+.turn-sheen-quick .thinking-sheen > span::before { animation-name: sheen-letters-quick; }
+
+/* The bot writing: three dots in its colour's mark, a wave of light running across them, one dot every 0.3 s. */
+@keyframes typing-dot {
+  0%, 100% { opacity: 0.35; }
+  33% { opacity: 1; }
+  66% { opacity: 0.35; }
+}
+.typing-dots {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  width: 20px;
+  justify-content: center;
+}
+.typing-dots > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--bot-accent-mark, var(--color-ink-tertiary));
+  opacity: 0.35;
+  animation: typing-dot 0.9s linear infinite;
+}
+.typing-dots > span:nth-child(2) { animation-delay: 0.3s; }
+.typing-dots > span:nth-child(3) { animation-delay: 0.6s; }
+
+/* The person's message pops in just above where it rests, small and dim, then rises into place at full size. */
+@keyframes bubble-send {
+  from { opacity: 0.4; transform: translateY(20px) scale(0.96); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) [data-simple-rows] [data-look="message-user"].animate-msg-in {
+    transform-origin: 100% 100%;
+    animation: bubble-send 120ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  :root:not([data-reduced-motion="true"]) [dir="rtl"] [data-simple-rows] [data-look="message-user"].animate-msg-in {
+    transform-origin: 0 100%;
+  }
+}
+
+/* A reply lands whole, in one beat. */
+[data-simple-rows] .turn-answer {
+  animation-duration: 300ms;
+}
+
+/* A lettered question card. Answering it folds the card in 250 ms: the other choices fade in the first 100 ms while
+   their rows close, the question greys and the chosen letter fills with the bot's colour. */
+.lettered-card [data-lettered-title] {
+  color: var(--color-ink);
+  transition: color 250ms ease-out;
+}
+.lettered-card[data-chosen] [data-lettered-title] {
+  color: var(--color-ink-tertiary);
+}
+.lettered-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 100ms ease-out;
+}
+.lettered-row[data-gone] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.lettered-badge {
+  background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--color-ink) 14%, transparent);
+  color: var(--color-ink-secondary);
+  transition: background-color 200ms ease-out, color 200ms ease-out, box-shadow 200ms ease-out;
+}
+.lettered-badge[data-on] {
+  background-color: var(--bot-accent, var(--color-accent));
+  box-shadow: none;
+  color: var(--bot-accent-ink, var(--color-accent-ink));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots > span { animation: none; opacity: 1; }
+  .lettered-row, .lettered-badge, .lettered-card [data-lettered-title] { transition: none; }
+}
+:root[data-reduced-motion="true"] .typing-dots > span { animation: none; opacity: 1; }
+:root[data-reduced-motion="true"] :is(.lettered-row, .lettered-badge, .lettered-card [data-lettered-title]) { transition: none; }

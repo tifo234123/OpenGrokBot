@@ -44,6 +44,16 @@ it("keeps the chevron hidden until the pill is hovered or focused", () => {
   expect(classes).toEqual(expect.arrayContaining(["w-0", "opacity-0", "group-hover:opacity-100", "group-focus-visible:opacity-100"]));
 });
 
+it("stands the bot's 48px mascot over its name in a glass capsule, each marked for the hero into the bot panel", () => {
+  const html = pill(bot("main"), null);
+  const mascot = html.match(/<span[^>]*data-chathead-mascot[^>]*>/)![0];
+  const capsule = html.match(/<span[^>]*data-chathead-name[^>]*>/)![0];
+  expect(mascot).toContain("data-bot-hero-mascot");
+  expect(html.slice(html.indexOf(mascot), html.indexOf(capsule))).toContain('width="48px"');
+  expect(capsule).toContain("chathead-glass");
+  expect(html.slice(html.indexOf(capsule))).toContain('data-bot-hero-name="" class="min-w-0 truncate text-[15px] font-semibold leading-5">Rooms</span>');
+});
+
 it("fades out and leaves the tab order while the bot panel is open, and comes back when it closes", () => {
   const slot = (html: string) => html.match(/<div[^>]*data-chathead-pill-slot[^>]*>/)![0];
   const open = slot(pill(bot("main"), null, undefined, true));

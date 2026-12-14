@@ -97,7 +97,7 @@ describe("the working line's room at the end of the chat", () => {
     mode.advanced = false;
     render(busyBot([ask, intro], false));
     expect(last().hasAttribute("data-turn-tail"), "idle, the line's room is held").toBe(true);
-    expect([...last().classList], "the same room the line takes under the bot's bubble").toEqual(expect.arrayContaining(["h-9", "-mt-3"]));
+    expect([...last().classList], "the same room the line takes under the bot's bubble").toEqual(expect.arrayContaining(["h-9", "-mt-2"]));
 
     engine({ type: "turn.started" });
     render(busyBot([ask, intro]));
@@ -107,7 +107,7 @@ describe("the working line's room at the end of the chat", () => {
     render(busyBot([ask, intro], false));
     act(() => void vi.advanceTimersByTime(600));
     expect(last().hasAttribute("data-turn-tail"), "and handed back when the line goes").toBe(true);
-    expect([...last().classList]).toEqual(expect.arrayContaining(["h-9", "-mt-3"]));
+    expect([...last().classList]).toEqual(expect.arrayContaining(["h-9", "-mt-2"]));
   });
 
   it("is not held in an empty chat", () => {
@@ -123,16 +123,16 @@ describe("Simple mode's working line", () => {
     render(busyBot([ask]));
     expect(mascot()).not.toBeNull();
     expect(statusLine(), "the conversation's title names the work").toBe("Working on Dashboard");
-    expect(mascot()!.innerHTML).toContain('width="28px"');
+    expect(mascot()!.innerHTML).toContain('width="20px"');
     const row = mascot()!.querySelector<HTMLElement>("[data-turn-row]")!;
     expect([...row.classList]).toEqual(expect.arrayContaining(["min-h-9", "ps-2", "gap-2"]));
     expect(row.title).toMatch(/^Working · /);
     expect(mascot()!.querySelector("[data-turn-status]")!.classList).toContain("text-ink-tertiary");
-    expect(mascot()!.classList).not.toContain("-mt-3");
+    expect(mascot()!.classList).not.toContain("-mt-2");
 
     engine({ type: "item.completed", itemType: "assistant_text", text: intro.text! } as Partial<RuntimeEvent>);
     render(busyBot([ask, intro]));
-    expect(mascot()!.classList, "under the bot's own bubble it sits close, as one more part of the reply").toContain("-mt-3");
+    expect(mascot()!.classList, "under the bot's own bubble it sits close, as one more part of the reply").toContain("-mt-2");
     expect(statusLine(), "the bot's words rise in above the line, which keeps going under them").toBe("Working on Dashboard");
     expect(host.querySelector("[data-turn-mascot]")!.classList).toContain("turn-sprout");
     act(() => void vi.advanceTimersByTime(600));
@@ -303,7 +303,7 @@ describe("the steps a turn has finished", () => {
     tool: { name: "WebSearch", itemId: "s1", ok: true, step: { activity: "web", target: "robotics demos" } } };
   const trail = () => [...host.querySelectorAll("[data-turn-step]")].map((row) => row.textContent);
 
-  it("stay above the live line, led by the bot's own small mark, with the live step's glyph before its phrase", () => {
+  it("stay above the live line, led by the bot's own small mark, with no glyph before the live phrase", () => {
     mode.advanced = false;
     engine({ type: "turn.started" });
     engine({ type: "item.started", itemType: "tool", itemId: "s2", title: "WebSearch" } as Partial<RuntimeEvent>);
@@ -311,7 +311,7 @@ describe("the steps a turn has finished", () => {
     render(busyBot([ask, search]));
     expect(trail()).toEqual(["Searched the web for “robotics demos”"]);
     expect(host.querySelector("[data-turn-step] svg")?.getAttribute("width"), "the mark is the bot's mascot at 14px").toBe("14px");
-    expect(host.querySelector("[data-turn-glyph]")?.getAttribute("data-turn-glyph")).toBe("web");
+    expect(host.querySelector("[data-turn-glyph]")).toBeNull();
   });
 
   it("are left to the chat when it already shows each step", () => {

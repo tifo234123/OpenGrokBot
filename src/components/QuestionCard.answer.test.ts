@@ -22,9 +22,9 @@ const card = (questions: AskQuestion[], over: Partial<NonNullable<Message["card"
   card: { title: "Your bot has a question", subtitle: questions[0]!.question, options: [], requestId: "req-1", requestType: "question", questionRequest: { version: 1, questions }, ...over },
 }) as unknown as Message;
 
-function mount(message: Message) {
+function mount(message: Message, props: { lettered?: boolean } = {}) {
   const store = { state: { bots: [] }, dispatch } as unknown as ReturnType<typeof useStore>;
-  act(() => root.render(createElement(BotEditorStore, { value: store, children: createElement(QuestionCard, { threadId: "t1", asker: { name: "Dev", color: "teal" }, message }) })));
+  act(() => root.render(createElement(BotEditorStore, { value: store, children: createElement(QuestionCard, { threadId: "t1", asker: { name: "Dev", color: "teal" }, message, ...props }) })));
 }
 
 const button = (label: string) => Array.from(host.querySelectorAll("button")).find((element) => element.textContent?.trim() === label);
@@ -54,6 +54,98 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+});
+
+describe("Simple mode's lettered question", () => {
+  const lettered = { lettered: true };
+  const row = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("[data-ask-choice]")).find((element) => element.querySelector('[dir="auto"]')?.textContent?.trim() === label)!;
+  const proAnswer = { answered: "answer", answeredText: "The user answered your questions.\n\nQ: Which plan should the workspace use?\nA: Pro" };
+
+  it("sends a pick at once and folds the card to it, and is still that card, header and all, when the answer lands", () => {
+    mount(card([plan]), lettered);
+    expect(button("Submit answer")).toBeUndefined();
+    const before = host.querySelector("[data-lettered]");
+    expect(host.textContent).toContain("Dev asks");
+    act(() => row("Pro").click());
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls[0]![0]).toMatchObject({ type: "decideRequest", threadId: "t1", requestId: "req-1", behavior: "answer" });
+    expect(dispatch.mock.calls[0]![0].message).toContain("A: Pro");
+    expect(host.querySelector("[data-chosen]")).not.toBeNull();
+    expect(row("Pro").getAttribute("aria-checked")).toBe("true");
+    expect(row("Pro").querySelector("[data-lettered-badge]")?.getAttribute("data-on")).toBe("true");
+    expect(row("Free").closest("[data-lettered-row]")?.hasAttribute("data-gone")).toBe(true);
+    expect(row("Free").disabled).toBe(true);
+    act(() => row("Free").click());
+    expect(dispatch, "one answer at a time").toHaveBeenCalledTimes(1);
+    expect(host.querySelector("[data-lettered-hint]")).toBeNull();
+
+    mount(card([plan], proAnswer), lettered);
+    const settled = host.querySelector('[data-ask-card="settled"]')!;
+    expect(settled, "the same element: the fold in flight is not cut by a remount").toBe(before);
+    expect(row("Free").closest("[data-lettered-row]")?.hasAttribute("data-gone"), "the other row is still folding, not removed").toBe(true);
+    expect(row("Pro").getAttribute("aria-checked")).toBe("true");
+    expect(host.textContent).toContain("Dev asks");
+    expect(host.textContent).not.toContain("You chose:");
+  });
+
+  it("folds to a pick that was made somewhere else", () => {
+    mount(card([plan]), lettered);
+    mount(card([plan], proAnswer), lettered);
+    expect(row("Pro").querySelector("[data-lettered-badge]")?.getAttribute("data-on")).toBe("true");
+    expect(row("Free").closest("[data-lettered-row]")?.hasAttribute("data-gone")).toBe(true);
+    expect(host.querySelectorAll<HTMLButtonElement>("[data-ask-choice]:not(:disabled)")).toHaveLength(0);
+  });
+
+  it("arrives already answered as the folded card: the question, the asker and the one choice", () => {
+    mount(card([plan], proAnswer), lettered);
+    expect(host.querySelectorAll("[data-ask-choice]")).toHaveLength(1);
+    expect(row("Pro").getAttribute("aria-checked")).toBe("true");
+    expect(host.textContent).toContain("Dev asks");
+    expect(host.textContent).toContain("Which plan should the workspace use?");
+  });
+
+  it.each([
+    ["a question whose choices carry descriptions", { ...plan, options: [{ label: "Free", description: "No cost" }, { label: "Pro" }] }, {}],
+    ["a question an MCP server explains", plan, { tool: "mcp__forms__ask", subtitle: "The billing server needs a plan" }],
+    ["a question read out of the bot's reply", plan, { questionRequest: { version: 1, questions: [plan], origin: "output" } }],
+  ] as const)("keeps one form before and after its answer for %s", (_name, question, over) => {
+    mount(card([question as AskQuestion], over as Partial<NonNullable<Message["card"]>>), lettered);
+    expect(host.querySelector("[data-lettered]")).toBeNull();
+    mount(card([question as AskQuestion], { ...(over as Partial<NonNullable<Message["card"]>>), ...proAnswer }), lettered);
+    expect(host.querySelector("[data-lettered]")).toBeNull();
+    expect(host.querySelector('[data-ask-card="settled"]')?.textContent).toContain("You chose: Pro");
+  });
+
+  it("unfolds again when the pick fails to send, so another can be chosen", () => {
+    mount(card([plan]), lettered);
+    act(() => row("Pro").click());
+    act(() => dispatch.mock.calls[0]![0].onError());
+    expect(host.querySelector("[data-chosen]")).toBeNull();
+    expect(row("Free").disabled).toBe(false);
+    act(() => row("Free").click());
+    expect(dispatch.mock.calls[1]![0].message).toContain("A: Free");
+  });
+
+  it("opens a field with the caret in it behind Or reply below, and settles the person's own words to a line", () => {
+    mount(card([plan]), lettered);
+    expect(host.querySelector("textarea")).toBeNull();
+    act(() => host.querySelector<HTMLButtonElement>("[data-lettered-hint]")!.click());
+    const field = host.querySelector("textarea")!;
+    expect(document.activeElement).toBe(field);
+    type(field, "Enterprise");
+    expect(dispatch).not.toHaveBeenCalled();
+    press(field, { key: "Enter" });
+    expect(dispatch.mock.calls[0]![0].message).toContain("A: Enterprise");
+    mount(card([plan], { answered: "answer", answeredText: "The user answered your questions.\n\nQ: Which plan should the workspace use?\nA: Enterprise" }), lettered);
+    expect(host.querySelector('[data-ask-card="settled"]')?.textContent).toContain("You answered: Enterprise");
+  });
+
+  it("offers no Or reply below for an options-only question", () => {
+    mount(card([{ ...plan, custom: false }]), lettered);
+    expect(host.querySelector("textarea, input, [data-lettered-hint]")).toBeNull();
+    act(() => row("Pro").click());
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("answersInOneTap", () => {

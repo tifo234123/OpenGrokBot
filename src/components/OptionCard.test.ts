@@ -117,6 +117,60 @@ describe("OptionCard", () => {
   });
 });
 
+describe("Simple mode's lettered option card", () => {
+  const render = (card: Message["card"], kind: Message["kind"] = "options") => renderToStaticMarkup(
+    createElement(StoreProvider, null, createElement(OptionCard, { botId: "atlas", lettered: true, message: msg({ id: "ask", kind, card }) })),
+  );
+  const region = { title: "Pick a region", subtitle: "Where should the bucket live?", options: ["us-east-1", "eu-west-1"] };
+
+  it("waits with its title, its question, one lettered choice each and Or reply below", () => {
+    const markup = render({ ...region, requestId: "r1" });
+    expect(markup).toContain('data-ask-card="pending"');
+    expect(markup).toContain('data-lettered=""');
+    expect(markup).toContain("Pick a region");
+    expect(markup).toContain("Where should the bucket live?");
+    expect(markup.match(/data-lettered-badge=""[^>]*>[AB]</g)).toHaveLength(2);
+    expect(markup.match(/data-ask-choice=""/g)).toHaveLength(2);
+    expect(markup).not.toMatch(/<button[^>]*data-ask-choice=""[^>]*disabled=""/);
+    expect(markup).not.toContain("aria-keyshortcuts");
+    expect(markup).toContain(">Or reply below</button>");
+    expect(markup).not.toContain("<textarea");
+    expect(render(region), "a quiz that is no live ask can be dismissed").toContain(`aria-label="${t("onboarding.card.dismiss")}"`);
+  });
+
+  it("offers a closed set of choices with no Or reply below", () => {
+    const markup = render({ ...region, requestId: "r1", fixedOptions: true });
+    expect(markup).toContain('data-lettered=""');
+    expect(markup).not.toContain("Or reply below");
+  });
+
+  it("folds an answered live ask to its title and what was picked", () => {
+    const markup = render({ ...region, requestId: "r1", answered: "eu-west-1" });
+    expect(markup).toContain('data-ask-card="settled"');
+    expect(markup).toMatch(/data-lettered-badge="" data-on="true"[^>]*>B</);
+    expect(markup).not.toContain("us-east-1");
+    expect(markup).not.toContain("Or reply below");
+  });
+
+  it.each([
+    ["one of its choices", "eu-west-1"],
+    ["words that match no choice", "somewhere colder"],
+  ])("is closed once answered with %s: no choice answers again, nothing dismisses it and nothing more is asked", (_name, answered) => {
+    const markup = render({ ...region, answered }, "text");
+    expect(markup).toContain('data-lettered=""');
+    const choices = markup.match(/<button[^>]*data-ask-choice=""[^>]*>/g) ?? [];
+    expect(choices.length).toBeGreaterThan(0);
+    for (const choice of choices) expect(choice).toContain('disabled=""');
+    expect(markup).not.toContain(`aria-label="${t("onboarding.card.dismiss")}"`);
+    expect(markup).not.toContain("Or reply below");
+    expect(markup).not.toContain("<textarea");
+  });
+
+  it("keeps a card with no choices in the plain card", () => {
+    expect(render({ title: "Say more", subtitle: "", options: [] })).not.toContain("data-lettered");
+  });
+});
+
 describe("canDismissOptionCard", () => {
   it("does not let an unresolved live question be silently dismissed", () => {
     expect(canDismissOptionCard({

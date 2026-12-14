@@ -186,8 +186,13 @@ function darkInkTone(palette: string): UserBubbleTone {
   };
 }
 
+/** A colour this build does not know takes green's tone, as its mascot is drawn green. */
 export function userBubbleTone(color: MausColor): UserBubbleTone {
-  const palette = MAUS_COLORS[color];
+  return paletteTone(MAUS_COLORS[color] ?? MAUS_COLORS.green);
+}
+
+/** The tone for any bot colour given as `#rrggbb`, such as a mascot's own body tint. */
+export function paletteTone(palette: string): UserBubbleTone {
   const { h } = toOklch(palette);
   return h >= YELLOW_HUES.from && h <= YELLOW_HUES.to ? darkInkTone(palette) : whiteInkTone(palette);
 }
@@ -205,8 +210,12 @@ export function quoteSurface(inset: string, background: string): string {
 }
 
 /** `flat`: Simple mode's one even fill, the tone's background with no gradient over it. */
-export function userBubbleStyle(color: MausColor, { flat = false }: { flat?: boolean } = {}): CSSProperties {
-  const tone = userBubbleTone(color);
+export function userBubbleStyle(color: MausColor, options: { flat?: boolean } = {}): CSSProperties {
+  return paletteBubbleStyle(MAUS_COLORS[color], options);
+}
+
+export function paletteBubbleStyle(palette: string, { flat = false }: { flat?: boolean } = {}): CSSProperties {
+  const tone = paletteTone(palette);
   return {
     backgroundColor: tone.background,
     backgroundImage: flat ? "none" : tone.gradient,

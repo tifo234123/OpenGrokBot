@@ -28,6 +28,7 @@ import {
   type Asker,
 } from "./AskCard";
 import { ExpandableText } from "./ExpandableText";
+import { LetteredQuestion } from "./LetteredQuestion";
 import { useInboxOrigin } from "./InboxLine";
 import { accessRequestWords, cardAnswerFor } from "./bot-access/access-card";
 
@@ -51,6 +52,17 @@ export function cardQuestions(card: NonNullable<Message["card"]>): AskQuestion[]
 
 export function answersInOneTap(questions: readonly AskQuestion[]): boolean {
   return questions.length === 1 && !questions[0]!.multiSelect && questions[0]!.options.length > 0;
+}
+
+function bareChoices(questions: readonly AskQuestion[]): boolean {
+  return answersInOneTap(questions) && questions[0]!.options.every((option) => !option.description);
+}
+
+/** The choice a settled card was answered with; -1 once stopped, expired, closed, or answered in the person's own words. */
+function pickedChoice(card: NonNullable<Message["card"]>, questions: readonly AskQuestion[]): number {
+  if (card.stopped || card.expired || card.answered === "unavailable" || !card.answeredText) return -1;
+  const picked = settledQuestionLine(questions, card.answeredText).value;
+  return questions[0]!.options.findIndex((option) => option.label === picked);
 }
 
 function answersOf(draft: Draft): string[] {
@@ -89,12 +101,15 @@ export function QuestionCard({
   asker,
   message,
   typedPast = false,
+  lettered = false,
 }: {
   threadId: string;
   asker?: Asker;
   message: Message;
   /** The person has written in the chat since: the choices recede, and still answer. */
   typedPast?: boolean;
+  /** Simple mode's chat: one question of bare choices is a lettered card that folds to the pick and stays that card. */
+  lettered?: boolean;
 }) {
   const dispatch = useStoreDispatch();
   const origin = useInboxOrigin(message);
@@ -104,13 +119,22 @@ export function QuestionCard({
   const [active, setActive] = useState(0);
   const [sent, setSent] = useState<{ answer: string; label?: string } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [pickedIndex, setPickedIndex] = useState<number | null>(null);
 
   if (!card?.requestId || !questions.length) return null;
   if (decidedByBot(card)) return <DecidedQuestion threadId={threadId} asker={asker} card={card} questions={questions} />;
-  if (card.answered || card.expired || card.stopped) return <SettledQuestion card={card} questions={questions} />;
 
   const currentIndex = Math.min(active, questions.length - 1);
   const current = questions[currentIndex]!;
+  const single = questions.length === 1;
+  const title = single && current.question.length <= TITLE_MAX ? current.question : single && current.header ? current.header : null;
+  // An MCP form card names the server that asks and why; a native question already says that in its question.
+  const subtitle = card.tool?.startsWith("mcp") === true && card.subtitle && card.subtitle !== questions[0]!.question && card.subtitle !== title ? card.subtitle : undefined;
+  const letteredCard = lettered && bareChoices(questions) && title !== null && !subtitle && card.questionRequest?.origin !== "output";
+  const settled = Boolean(card.answered || card.expired || card.stopped);
+  const settledPick = settled && letteredCard ? pickedChoice(card, questions) : -1;
+  if (settled && settledPick < 0) return <SettledQuestion card={card} questions={questions} />;
+
   const draft = drafts[currentIndex] ?? EMPTY;
   const oneTap = answersInOneTap(questions);
   const answered = questions.map((_, index) => answersOf(drafts[index] ?? EMPTY).length > 0);
@@ -119,10 +143,6 @@ export function QuestionCard({
   const sending = sent !== null && !failed;
   const multi = Boolean(current.multiSelect);
   const freeText = current.custom !== false;
-  const single = questions.length === 1;
-  const title = single && current.question.length <= TITLE_MAX ? current.question : single && current.header ? current.header : null;
-  // An MCP form card names the server that asks and why; a native question already says that in its question.
-  const subtitle = card.tool?.startsWith("mcp") === true && card.subtitle && card.subtitle !== questions[0]!.question && card.subtitle !== title ? card.subtitle : undefined;
   const update = (index: number, next: Partial<Draft>) =>
     setDrafts((previous) => ({ ...previous, [index]: { ...(previous[index] ?? EMPTY), ...next } }));
 
@@ -164,12 +184,43 @@ export function QuestionCard({
     ? <AskHeader asker={asker} line={t("ask.header.asks", { name: asker.name })} origin={origin} />
     : undefined;
   const needsSubmit = !oneTap || multi || questions.length > 1;
+  const dismiss = card.questionRequest?.declinable && !sending ? () => dispatch({ type: "decideRequest", threadId, requestId: card.requestId!, behavior: "deny", onError: () => setFailed(true) }) : undefined;
+
+  if (letteredCard) {
+    const reply = freeText && !settled ? (
+      <AskReply label={t("question.somethingElse")} placeholder={t("question.somethingElse")} color={asker?.color} value={draft.custom}
+        onChange={(value) => update(currentIndex, { custom: value })} onSend={typed} sending={sending && !sent?.label} maxLength={MAX_CUSTOM_ANSWER} />
+    ) : undefined;
+    const labels = current.options.map((option) => option.label);
+    return (
+      <div className="w-full max-w-[560px]">
+        <LetteredQuestion
+          ariaLabel={t("question.aria.card")}
+          title={title}
+          choices={labels}
+          chosen={settled ? settledPick : sending && sent?.label !== undefined ? pickedIndex : null}
+          accent={asker}
+          header={header}
+          onPick={(index) => {
+            if (sending) return;
+            setPickedIndex(index);
+            choose(labels[index]!);
+          }}
+          onDismiss={dismiss}
+          dismissLabel={t("question.decline")}
+          reply={reply}
+          quiet={typedPast}
+        />
+        {failed && !settled && <AskError>{t("ask.error")}</AskError>}
+      </div>
+    );
+  }
 
   return (
     <AskCard
       ariaLabel={t("question.aria.card")}
       header={header}
-      onDismiss={card.questionRequest?.declinable && !sending ? () => dispatch({ type: "decideRequest", threadId, requestId: card.requestId!, behavior: "deny", onError: () => setFailed(true) }) : undefined}
+      onDismiss={dismiss}
       dismissLabel={card.questionRequest?.declinable ? t("question.decline") : undefined}
       title={title ?? (asker ? t("question.card.named", { name: asker.name }) : t("question.card.title"))}
       subtitle={subtitle}
