@@ -400,7 +400,9 @@ Motion explains a change. It never decorates.
   spotlight, which keeps its measured beat: a held press shrinks the bubble
   to 97% over 170ms, the lift takes 270ms, and the return, while a picked
   reaction's chip lands, takes 500ms and holds nothing up: focus and the
-  pointer are back in the chat the moment a choice is made. A streaming
+  pointer are back in the chat the moment a choice is made; and two call
+  motions: the call bar grows out under the chat header over 460ms, and the
+  full call screen retracts into it over 450ms. A streaming
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.

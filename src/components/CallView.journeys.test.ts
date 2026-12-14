@@ -161,7 +161,7 @@ async function firstLiveCall() {
   await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2));
   await vi.waitFor(() => expect(requests.filter(({ path }) => path === "/api/live/session")).toHaveLength(2));
   expect(liveMedia()).toMatchObject({ phase: "starting", botId: "ada", threadId: "thread-ada" });
-  await vi.waitFor(() => expect(text()).toContain("Live with Ada"));
+  await vi.waitFor(() => expect(container.querySelector('[data-call-card][aria-label="Live with Ada"] [data-call-words]')?.textContent).toBe("Connecting…"));
   expect(text()).not.toContain(KEY_NEEDED);
   expect(text()).not.toContain("Choose This computer");
   expect(requests.filter(({ path }) => path === "/api/config")).toEqual([]);

@@ -1,6 +1,6 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AudioLines, Check, Minus, X } from "lucide-react";
+import { Check, Minus, X } from "lucide-react";
 
 import { formatCallDuration } from "../../shared/live-call";
 import { stripLeakedSystemHarnessMessages } from "../../shared/system-message-guard";
@@ -8,7 +8,9 @@ import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { callConversation, type CallConversationEntry, type CallRecordLine } from "@/lib/call-record";
 import { intlLocale, t } from "@/lib/i18n";
 import { activityStepLabel } from "@/lib/live-activity";
+import type { TurnsCallLine } from "@/lib/turns-call-log";
 import type { Message } from "@/state/store";
+import type { LiveSpokenLine } from "../../shared/wire";
 import { approvalCardOutcome, toolLabel } from "./ApprovalCard";
 import { ChatMarkdown } from "./ChatMarkdown";
 import { WorkingDots } from "./WorkingIndicator";
@@ -67,6 +69,7 @@ export function CallLineItem({ line, busy }: { line: CallRecordLine; busy: boole
 
 type Block =
   | Extract<CallConversationEntry, { kind: "said" | "answer" | "spoken" }>
+  | { kind: "heard"; id: string; text: string }
   | { kind: "lines"; id: string; lines: CallRecordLine[] };
 
 function blocksOf(entries: readonly CallConversationEntry[]): Block[] {
@@ -83,8 +86,25 @@ function blocksOf(entries: readonly CallConversationEntry[]): Block[] {
   return blocks;
 }
 
-export function CallSheet({ message, transcript, botName, threadId, busy, partial, onClose }: {
-  message: Message;
+export interface CallSheetRecord {
+  /** Absent for a call kept on this device: no request in the chat names it. */
+  callId?: string;
+  startedAt: number;
+  endedAt: number;
+  seconds: number;
+  title?: string;
+  spoken?: readonly LiveSpokenLine[];
+  /** Both sides of a call kept on this device; the sheet then shows these and nothing from the chat. */
+  lines?: readonly TurnsCallLine[];
+}
+
+function keptBlocks(lines: readonly TurnsCallLine[]): Block[] {
+  return lines.map((line, index) => ({ kind: line.who === "you" ? "heard" : "spoken", id: `kept-${index}`, text: line.text }));
+}
+
+export function CallSheet({ record, local = false, transcript, botName, threadId, busy, partial, onClose }: {
+  record: CallSheetRecord;
+  local?: boolean;
   transcript: readonly Message[];
   botName: string;
   threadId?: string;
@@ -94,12 +114,10 @@ export function CallSheet({ message, transcript, botName, threadId, busy, partia
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   useModalDialog(dialog, onClose);
-  const call = message.call;
-  const callId = call?.callId;
-  const spoken = call?.spoken;
-  const blocks = useMemo(() => (callId === undefined ? [] : blocksOf(callConversation(transcript, callId, spoken))), [transcript, callId, spoken]);
-  if (!call) return null;
-  const title = call.title?.trim() || t("chat.callRecord.title", { name: botName });
+  const call = record;
+  const { callId, spoken, lines } = call;
+  const blocks = useMemo(() => (lines ? keptBlocks(lines) : blocksOf(callConversation(transcript, callId ?? "", spoken))), [transcript, callId, spoken, lines]);
+  const title = call.title?.trim() || t("chat.callRecord.voiceChat");
   const when = new Date(call.startedAt || call.endedAt).toLocaleString(intlLocale(), { dateStyle: "medium", timeStyle: "short" });
   return createPortal(
     <div
@@ -113,26 +131,22 @@ export function CallSheet({ message, transcript, botName, threadId, busy, partia
         aria-modal="true"
         aria-labelledby="call-sheet-title"
         data-testid="call-sheet"
-        className="animate-pop-in flex max-h-[min(720px,calc(100dvh-2rem))] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel text-ink shadow-2xl"
+        className="ui-modal animate-pop-in shadow-2xl flex max-h-[min(720px,calc(100dvh-2rem))] w-full max-w-[640px] flex-col overflow-hidden text-ink"
         style={{ outline: "none" }}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-hairline/40 px-5 pb-3.5 pt-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-text">
-              <AudioLines size={13} aria-hidden="true" />
-              <span>{t("chat.callSheet.kicker")}</span>
-            </div>
-            <h2 id="call-sheet-title" className="mt-0.5 truncate text-[16px] font-semibold">{title}</h2>
-            <p className="mt-0.5 text-[13px] tabular-nums text-ink-secondary">{`${formatCallDuration(call.seconds)} · ${when}`}</p>
-          </div>
+        <header className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 px-4 pb-3 pt-4">
           <button
             type="button"
             onClick={onClose}
             aria-label={t("common.close")}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
+            className="flex size-10 items-center justify-center rounded-full bg-ink/[0.06] text-ink hover:bg-ink/[0.1]"
           >
-            <X size={17} />
+            <X size={18} aria-hidden="true" />
           </button>
+          <div className="min-w-0 text-center">
+            <h2 id="call-sheet-title" className="truncate text-[17px] font-semibold tabular-nums">{`${title} · ${formatCallDuration(call.seconds)}`}</h2>
+            <p className="mt-0.5 truncate text-[12px] text-ink-tertiary">{when}</p>
+          </div>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {partial && <p className="mb-3 text-center text-[12px] text-ink-tertiary">{t("chat.callRecord.partial")}</p>}
@@ -145,7 +159,7 @@ export function CallSheet({ message, transcript, botName, threadId, busy, partia
           )}
         </div>
         <footer className="border-t border-hairline/40 px-5 py-3 text-[12px] text-ink-tertiary">
-          {t(spoken?.length ? "chat.callSheet.keptSpoken" : "chat.callSheet.kept", { name: botName })}
+          {local ? t("chat.callSheet.keptHere", { name: botName }) : t(spoken?.length ? "chat.callSheet.keptSpoken" : "chat.callSheet.kept", { name: botName })}
         </footer>
       </div>
     </div>,
@@ -161,11 +175,11 @@ function SheetBlock({ block, busy, threadId }: { block: Block; busy: boolean; th
       </ul>
     );
   }
-  if (block.kind === "said") {
+  if (block.kind === "said" || block.kind === "heard") {
     return (
       <div className="flex justify-end">
-        <div className="w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl bg-bubble-user px-3.5 py-2 text-[14px] leading-relaxed text-ink">
-          {block.message.text}
+        <div data-call-said className="w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl bg-bubble-user px-3.5 py-2 text-[14px] leading-relaxed text-ink">
+          {block.kind === "said" ? block.message.text : block.text}
         </div>
       </div>
     );

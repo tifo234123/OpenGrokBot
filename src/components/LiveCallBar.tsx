@@ -12,9 +12,11 @@ import { useAudioLevel } from "@/lib/call-audio-level";
 import { EMPTY_LIVE_TRANSCRIPT, foldLiveTranscript, type LiveTranscript } from "@/lib/call-transcript";
 import { api, liveCallFromFrame, nextLiveCallLookup, type Action, type Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { cn } from "@/lib/cn";
 import type { LiveCallState, LiveClient } from "../../shared/wire";
 import { BotAvatar } from "./Avatar";
+import { AdvancedCallCard } from "./call/AdvancedCallCard";
 import { CallCard } from "./call/CallCard";
 import { LiveCallSettings } from "./LiveCallSettings";
 import { OpenSystemSettings } from "./OpenSystemSettings";
@@ -129,6 +131,7 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
   const liveCallVersion = useStoreSelector((state) => state.liveCallVersion);
   const dispatch = useStoreDispatch();
   const media = useLiveMedia();
+  const advanced = useAdvancedMode();
   const [now, setNow] = useState(() => Date.now());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -211,35 +214,65 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
   const isMac = isMacPlatform();
   const muteLabel = view.muted ? t("call.live.unmute") : t("call.live.mute");
   const quietVoice = level < VOICE_FROM && answering;
+  const mascotState = bot.busy ? "working" : answering ? "sending" : "listening";
+  const mute = { label: muteLabel, chord: liveCallChord("mute", isMac), onClick: () => setLiveMuted(!view.muted) };
+  const hangUp = { label: t("call.live.hangUp"), chord: liveCallChord("hangUp", isMac), onClick: () => void hangUpLiveCall() };
+  if (advanced) {
+    return (
+      <AdvancedCallCard
+        ref={rootRef}
+        label={t("call.live.with", { name: bot.name })}
+        tint={bot.color}
+        botName={bot.name}
+        avatar={<BotAvatar bot={bot} state={mascotState} size={28} />}
+        status={view.title}
+        level={quietVoice ? null : level}
+        speaking={answering}
+        muted={view.muted}
+        ending={view.ending}
+        lines={transcript.lines}
+        mute={mute}
+        hangUp={hangUp}
+        settings={{ open: settingsOpen, ref: gearRef, onClick: () => setSettingsOpen((open) => !open) }}
+      >
+        {view.hint && <p role="status" className="mt-2 truncate text-[12px] text-warning" title={view.hint}>{view.hint}</p>}
+        {settingsOpen && (
+          <div className="absolute bottom-full right-0 z-40 mb-2">
+            <LiveCallSettings
+              bot={bot}
+              onClose={() => {
+                setSettingsOpen(false);
+                gearRef.current?.focus();
+              }}
+            />
+          </div>
+        )}
+      </AdvancedCallCard>
+    );
+  }
+  const state = media.hangingUp
+    ? t("call.live.hangingUp")
+    : media.startedAt === null ? t("call.live.connecting") : view.muted ? t("call.turns.muted") : bot.busy ? t("chat.activity.working") : "";
   return (
     <CallCard
-      ref={rootRef}
       label={t("call.live.with", { name: bot.name })}
       tint={bot.color}
       botName={bot.name}
-      avatar={<BotAvatar bot={bot} state={bot.busy ? "working" : answering ? "sending" : "listening"} size={28} />}
-      status={view.title}
+      avatar={<BotAvatar bot={bot} state={mascotState} size={36} />}
+      screenAvatar={(idle) => idle ? <BotAvatar bot={bot} size={64} motion={idle.motion} motionKey={idle.motionKey} /> : <BotAvatar bot={bot} state={mascotState} size={64} />}
+      announce={state || t("call.live.with", { name: bot.name })}
+      state={state}
+      startedAt={media.startedAt}
       level={quietVoice ? null : level}
       speaking={answering}
       muted={view.muted}
       ending={view.ending}
       lines={transcript.lines}
-      mute={{ label: muteLabel, chord: liveCallChord("mute", isMac), onClick: () => setLiveMuted(!view.muted) }}
-      hangUp={{ label: t("call.live.hangUp"), chord: liveCallChord("hangUp", isMac), onClick: () => void hangUpLiveCall() }}
-      settings={{ open: settingsOpen, ref: gearRef, onClick: () => setSettingsOpen((open) => !open) }}
+      mute={mute}
+      hangUp={hangUp}
+      settings={({ close }) => <LiveCallSettings bot={bot} onClose={close} />}
     >
-      {view.hint && <p role="status" className="mt-2 truncate text-[12px] text-warning" title={view.hint}>{view.hint}</p>}
-      {settingsOpen && (
-        <div className="absolute bottom-full right-0 z-40 mb-2">
-          <LiveCallSettings
-            bot={bot}
-            onClose={() => {
-              setSettingsOpen(false);
-              gearRef.current?.focus();
-            }}
-          />
-        </div>
-      )}
+      {view.hint && <p role="status" className="mt-2 truncate px-4 text-center text-[12px] text-warning" title={view.hint}>{view.hint}</p>}
     </CallCard>
   );
 }

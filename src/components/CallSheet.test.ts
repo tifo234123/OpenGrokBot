@@ -2,9 +2,10 @@
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Message } from "@/state/store";
+import { clearTurnsCallRowsForTest, joinTurnsCall, leaveTurnsCall, noteTurnsCallLine } from "@/lib/turns-call-log";
 import { CallRecordRow } from "./CallRecordRow";
 
 const at = 1_700_000_000_000;
@@ -42,7 +43,7 @@ describe("CallSheet", () => {
     expect(sheet()).toBeNull();
     const button = host.querySelector('[data-testid="call-record"] button');
     expect(button?.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(button?.getAttribute("aria-label")).toBe("Open the call: Call with Kiwi");
+    expect(button?.getAttribute("aria-label")).toBe("Open the call: Voice chat");
   });
 
   it("opens on a click anywhere on the row, not only its title", () => {
@@ -56,8 +57,7 @@ describe("CallSheet", () => {
     openSheet();
     const text = sheet()!.textContent ?? "";
     expect(sheet()!.getAttribute("role")).toBe("dialog");
-    expect(text).toContain("Call with Kiwi");
-    expect(text).toContain("0:45");
+    expect(text).toContain("Voice chat · 0:45");
     const asked = text.indexOf("Hey Kiwi, what are the two issues I should pick up");
     const did = text.indexOf("Running a command");
     const answered = text.indexOf("MOCA-295 and MOCA-341.");
@@ -104,5 +104,28 @@ describe("CallSheet", () => {
     openSheet();
     flushSync(() => sheet()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     expect(sheet()).toBeNull();
+  });
+
+  it("opens a Take turns call kept on this device, marked so, with what each side said aloud", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(at);
+    joinTurnsCall("kiwi", "t", at - 30_000);
+    noteTurnsCallLine("kiwi", "you", "Which two issues?", at - 25_000);
+    noteTurnsCallLine("kiwi", "bot", "Here are your two issues.", at - 20_000);
+    leaveTurnsCall("kiwi", "t");
+    await Promise.resolve();
+    now.mockRestore();
+    const local = msg("local-turns-kiwi-" + String(at - 30_000), { kind: "call" });
+    flushSync(() => root.render(createElement(CallRecordRow, { message: local, transcript, botName: "Kiwi", threadId: "t", busy: false, hasMore: false })));
+    const row = host.querySelector<HTMLElement>('[data-testid="call-record"]')!;
+    expect(row.dataset.callRecord).toBe("this-device");
+    expect(row.textContent).toContain("Voice chat· 0:30· On this device only");
+    openSheet();
+    const text = sheet()!.textContent ?? "";
+    expect(text.indexOf("Which two issues?")).toBeGreaterThan(-1);
+    expect(text.indexOf("Here are your two issues.")).toBeGreaterThan(text.indexOf("Which two issues?"));
+    expect(sheet()!.querySelector("[data-call-said]")!.textContent).toBe("Which two issues?");
+    expect(text).not.toContain("MOCA-295");
+    expect(text).toContain("What you and Kiwi said aloud on this call. Kept in this window until the app reloads.");
+    clearTurnsCallRowsForTest();
   });
 });

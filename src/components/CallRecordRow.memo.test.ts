@@ -48,7 +48,7 @@ describe("CallRecordRow's lines", () => {
     draw(withCall({ title: "Pune weather check" }), transcript);
     expect(host.textContent).toContain("Pune weather check");
     draw(record, transcript, "Ada");
-    expect(host.textContent).toContain("Call with Ada");
+    expect(host.textContent).toContain("Voice chat");
     expect(callRecordLines).toHaveBeenCalledTimes(1);
 
     const later = [...transcript, step("a2", { name: "Read", spoken: "reading a file", ok: true })];

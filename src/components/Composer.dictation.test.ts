@@ -7,6 +7,7 @@ import type { Bot } from "@/state/store";
 import { restoreComposerDraft } from "@/lib/drafts";
 import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
+import { configureLiveMedia, resetLiveMedia, startLiveCall } from "@/lib/live-call-media";
 
 const fixture = vi.hoisted(() => ({ dispatch: vi.fn() }));
 vi.mock("@/state/store", async (importOriginal) => {
@@ -83,6 +84,15 @@ describe("native dictation in the real composer", () => {
     vi.clearAllMocks();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("hides its microphone while the bot is on a Live call, and shows it again after", () => {
+    click(t("composer.dictation.stop"));
+    configureLiveMedia({ getUserMedia: () => new Promise<MediaStream>(() => {}) });
+    flushSync(() => void startLiveCall({ botId: bot.id, threadId: bot.threadId }));
+    expect(button(t("composer.dictation.start"))).toBeNull();
+    flushSync(() => resetLiveMedia());
+    expect(button(t("composer.dictation.start"))).not.toBeNull();
   });
 
   it("does not erase dictated text on empty partial/final callbacks", () => {
