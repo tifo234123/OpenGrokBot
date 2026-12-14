@@ -63,12 +63,16 @@ export function localComputerResultLine(line: string): string {
   return JSON.stringify({ ...frame, result: { ...frame.result, content } });
 }
 
-/** The query a screen call carries to the gate: the app and site it would open, for the person's one-time question. */
+/** The query a screen call carries to the gate: the app and site it would open, for the person's one-time question, and
+ * the point it acts at, for the bot's pointer on the person's view of their screen. */
 export function localComputerCallQuery(frame: unknown): Record<string, string> {
   const name = (frame as { params?: { name?: unknown } } | null)?.params?.name;
   if (typeof name === "string" && HOST_FILE_TOOL_NAMES.has(name)) return { files: "1" };
   const { app, site } = describeComputerCall(frame);
-  return { ...(app ? { app } : {}), ...(site ? { site } : {}) };
+  const args = (frame as { params?: { arguments?: { x?: unknown; y?: unknown; to_x?: unknown; to_y?: unknown } } } | null)?.params?.arguments;
+  const [x, y] = Number.isFinite(args?.to_x) && Number.isFinite(args?.to_y) ? [args!.to_x, args!.to_y] : [args?.x, args?.y];
+  const point: Record<string, string> = Number.isFinite(x) && Number.isFinite(y) ? { x: String(Math.round(x as number)), y: String(Math.round(y as number)) } : {};
+  return { ...(app ? { app } : {}), ...(site ? { site } : {}), ...point };
 }
 
 /** The calls this computer's driver gets in a form of its own. Only on Windows: there foreground text is typed one

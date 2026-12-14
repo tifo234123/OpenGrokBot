@@ -76,3 +76,28 @@ export function newestWaitingHandoff(rows: readonly Row[]): string | null {
   }
   return null;
 }
+
+/** The Computer card's state: waiting on the person, held by them, or the bot working again after they were done. */
+export type ComputerBadge = "needed" | "control" | "working";
+
+/** Null once the card has nothing live to show and folds to its settled row. */
+export function computerBadge({ end, held, turnLive }: { end: HandoffEnd | null; held: boolean; turnLive: boolean }): ComputerBadge | null {
+  if (end === null) return held ? "control" : "needed";
+  return end === "done" && turnLive ? "working" : null;
+}
+
+const BADGE_LABEL: Record<ComputerBadge, LocaleKey> = {
+  needed: "computer.badge.actionNeeded",
+  control: "computer.badge.inControl",
+  working: "computer.badge.working",
+};
+
+export function computerBadgeLabel(badge: ComputerBadge): string {
+  return t(BADGE_LABEL[badge]);
+}
+
+/** The newest handoff in these rows, waiting or not: only it can show Working once the person hands back. */
+export function newestHandoff(rows: readonly Row[]): string | null {
+  for (let index = rows.length - 1; index >= 0; index -= 1) if (rows[index]!.kind === "signin" && isHandoff(rows[index]!.signIn)) return rows[index]!.id;
+  return null;
+}

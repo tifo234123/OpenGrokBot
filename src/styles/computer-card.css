@@ -1,0 +1,207 @@
+/* The bot's computer in Simple mode: the in-chat Computer card, the panel's thumbnail, the full view and the two
+   pointers. Sizes, timings and the badge's orange are measured from the reference app (DESIGN.md §10, D14). A skin may
+   set the --color-computer-* tokens; otherwise the card takes the card surface and the warning hue. */
+.pc-card {
+  --pc-card-bg: var(--color-computer-card, var(--color-card));
+  --pc-badge-ink: var(--color-computer-badge-ink, var(--color-warning));
+  --pc-badge-bg: var(--color-computer-badge, color-mix(in srgb, var(--pc-badge-ink) 15%, var(--pc-card-bg)));
+  box-sizing: border-box;
+  width: 415px;
+  max-width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--pc-card-bg);
+  color: var(--color-ink);
+  text-align: start;
+}
+.pc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.pc-card-title { font-size: 15px; line-height: 20px; font-weight: 600; }
+.pc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding-inline: 8px;
+  border-radius: 9999px;
+  background: var(--pc-badge-bg);
+  color: var(--pc-badge-ink);
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.pc-badge-icon { width: 11px; height: 11px; }
+.pc-badge-dot { width: 7px; height: 7px; border-radius: 9999px; background: currentColor; }
+.pc-badge[data-badge="working"] .pc-badge-icon { animation: pc-spin 1.2s linear infinite; }
+.pc-card-text { margin-top: 6px; font-size: 15px; line-height: 20px; color: var(--color-ink); overflow-wrap: anywhere; }
+.pc-card-error { margin-top: 8px; font-size: 13px; color: var(--color-danger); }
+.pc-card-actions { display: flex; gap: 8px; margin-top: 12px; }
+.pc-button {
+  height: 27px;
+  padding-inline: 12px;
+  border-radius: 9999px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  transition: background-color 120ms ease-out, opacity 120ms ease-out;
+}
+.pc-button:disabled { opacity: 0.5; cursor: default; }
+.pc-button-take { background: var(--color-computer-take, var(--color-ink)); color: var(--color-computer-take-ink, var(--color-app)); }
+.pc-button-take:not(:disabled):hover { background: color-mix(in srgb, var(--color-computer-take, var(--color-ink)) 88%, var(--color-app)); }
+.pc-button-done { background: var(--color-computer-done, color-mix(in srgb, var(--color-ink) 12%, var(--pc-card-bg))); color: var(--color-ink); }
+.pc-button-done:not(:disabled):hover { background: color-mix(in srgb, var(--color-ink) 18%, var(--pc-card-bg)); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) .pc-button:not(:disabled):active { transform: scale(0.98); transition: transform 50ms; }
+}
+
+/* The screen, the same picture in the card, the thumbnail and the full view. */
+.pc-screen {
+  --computer-black: #000000;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: var(--computer-black);
+  padding: 0;
+  border: 0;
+}
+button.pc-screen { cursor: pointer; }
+button.pc-screen:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.pc-screen > .ask-preview, .pc-screen > button { border-radius: inherit; }
+.pc-screen-card { aspect-ratio: 16 / 10; margin-top: 10px; border-radius: 8px; }
+.pc-screen-thumb { aspect-ratio: 16 / 9; border-radius: 8px; }
+.pc-screen-expanded { height: 100%; border-radius: inherit; }
+.pc-screen-img { width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.pc-screen-empty { color: var(--color-ink-tertiary); }
+.pc-screen:has(.pc-screen-empty) { background: var(--color-computer-placeholder, var(--color-inset)); }
+.pc-first-frame { animation: pc-fade 100ms ease-out both; }
+
+/* "Open" fades in over the picture on hover, at the reference's 0.1s. */
+.pc-open-pill {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 12px;
+  border-radius: 9999px;
+  background: var(--pc-pill, #1f1f1f);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms ease-out;
+}
+.pc-screen:hover .pc-open-pill, .pc-screen:focus-visible .pc-open-pill { opacity: 1; }
+@media (hover: none) { .pc-open-pill { opacity: 1; } }
+.pc-thumb { margin: 0; }
+.pc-thumb-caption { margin-top: 8px; text-align: center; font-size: 13px; line-height: 18px; color: var(--color-ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Pointers: placed by fractions of the picture, moved with transform only. */
+.pc-pointers { position: absolute; inset: 0; pointer-events: none; }
+.pc-pointer {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform: translate(calc(var(--pc-x) * 100cqw), calc(var(--pc-y) * 100cqh));
+  transition: transform var(--pc-travel, 0ms) cubic-bezier(0, 0, 0.58, 1);
+}
+[dir="rtl"] .pc-pointer { inset-inline-start: auto; left: 0; }
+.pc-pointer svg { display: block; overflow: visible; }
+.pc-pointer-arrow-you path { fill: #000000; stroke: #ffffff; stroke-width: 1.4; stroke-linejoin: round; }
+.pc-pointer-arrow-bot path { fill: none; stroke: var(--bot-accent, var(--color-accent)); stroke-width: 1.6; stroke-linejoin: round; }
+.pc-pointer-dot {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-start: 11px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--bot-accent, var(--color-accent));
+}
+.pc-pointer-label {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-start: 12px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: #1f1f1f;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* The full view: a scrim over the whole window and the screen at 81% of its width. */
+.pc-expanded { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; outline: none; }
+.pc-expanded-scrim { position: absolute; inset: 0; background: rgb(18 18 13 / 0.7); }
+.pc-expanded-stage {
+  position: relative;
+  width: min(81vw, calc(88vh * 16 / 10));
+  aspect-ratio: 16 / 10;
+  border-radius: calc(min(81vw, calc(88vh * 16 / 10)) * 0.01);
+  overflow: hidden;
+  background: #000000;
+  transform-origin: 0 0;
+}
+.pc-expanded-collapse {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 28px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  color: #b4b4b4;
+  transition: color 120ms ease-out, background-color 120ms ease-out;
+}
+.pc-expanded-collapse:hover { color: #ffffff; background: rgb(255 255 255 / 0.08); }
+.pc-expanded-live { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; z-index: 1; width: 6px; height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--color-success) 40%, #12120d); }
+
+/* Starting: the white mascot, then three white dots that rise and brighten in turn, centre, right, left (A19, A5). */
+.pc-starting { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; animation: pc-fade 100ms ease-out both; }
+.pc-starting-text { font-size: 15px; line-height: 20px; color: #cfcfcf; }
+.pc-starting-morph { position: relative; display: flex; align-items: center; justify-content: center; width: 60px; height: 37px; }
+.pc-starting-mascot { position: absolute; display: flex; animation: pc-mascot-fold 250ms cubic-bezier(0.45, 0, 0.55, 1) 100ms both; }
+.pc-dots { display: flex; align-items: center; gap: 6px; animation: pc-fade 1ms linear 330ms both; }
+.pc-dots > span {
+  width: 8.5px;
+  height: 8.5px;
+  border-radius: 9999px;
+  background: #ffffff;
+  opacity: 0.55;
+  animation: pc-dot-wave 1550ms ease-in-out 350ms infinite;
+}
+.pc-dots > span:nth-child(1) { animation-delay: calc(350ms + 1033ms); }
+.pc-dots > span:nth-child(2) { animation-delay: 350ms; }
+.pc-dots > span:nth-child(3) { animation-delay: calc(350ms + 517ms); }
+
+@keyframes pc-spin { to { rotate: 360deg; } }
+@keyframes pc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pc-mascot-fold {
+  0% { transform: scale(1, 1); opacity: 1; }
+  55% { transform: scale(0.62, 0.4); opacity: 1; }
+  100% { transform: scale(0.46, 0.46); opacity: 0; }
+}
+@keyframes pc-dot-wave {
+  0%, 38.7%, 100% { transform: scale(1); opacity: 0.55; }
+  19.35% { transform: scale(1.353); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame { animation: none !important; }
+  .pc-starting-mascot { opacity: 0; }
+  .pc-pointer, .pc-open-pill, .pc-button { transition: none; }
+}
+:root[data-reduced-motion="true"] :is(.pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame) { animation: none !important; }
+:root[data-reduced-motion="true"] .pc-starting-mascot { opacity: 0; }
+:root[data-reduced-motion="true"] :is(.pc-pointer, .pc-open-pill, .pc-button) { transition: none; }

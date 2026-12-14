@@ -456,7 +456,7 @@ import { browserRestartRefusal } from "./browser-live.ts";
 import { browserEngineStatus } from "./browser-engine.ts";
 import { chromeLauncher } from "./browser/chrome/launcher.ts";
 import { botThreadLimitText, botThreadsHost, maxConcurrentBotThreads, maxConcurrentChildThreads } from "./bot-thread-limits.ts"; import { createBrowserSeats } from "./host/browser-seats.ts"; import { createBrowserHost } from "./host/browser.ts"; import { createCloudPlanTier } from "./host/cloud-plan-tier.ts";
-import { createScreenFrameSource, rememberTurnFrame, type ScreenCapture } from "./screen-frame-source.ts";
+import { createScreenFrameSource, rememberTurnFrame, type ScreenCapture } from "./screen-frame-source.ts"; import { createPcScreen, callPoint, PC_FRAME_RETENTION_MS, PC_MIN_GAP_MS } from "./pc-screen.ts"; import { localScreenFramesBefore } from "./message-db.ts";
 import { screenFrameHash, screenPictureTool, screenSurfaceForTool, screenTouchingTool, settledFrameIsNews } from "./screen-frame-gate.ts";
 import { routineScriptChecks } from "./host/routine-script-host.ts";
 import { awaitsScriptApproval } from "../shared/routine-request.ts";
@@ -1472,7 +1472,7 @@ const boatSignInHost = createBoatSignInHost({ desktop: DESKTOP_MANAGED, hosted: 
 utilityParentPort?.on("message", (event) => {
   const message = event?.data as object | undefined;
   try {
-    if (applyDesktopMutationTokenMessage(message) || desktopComputer.receive(message) || tailnetShare.receive(message, (answer) => utilityParentPort?.postMessage(answer))) return;
+    if (applyDesktopMutationTokenMessage(message) || desktopComputer.receive(message) || pcScreen.receive(message) || tailnetShare.receive(message, (answer) => utilityParentPort?.postMessage(answer))) return;
     if (handleDesktopTrustedApprovalMessage(message) || linkLimits.receive(message)) return;
     if (browserCleanup.receive(message)) return;
     if (boatSignInHost.receive(message) || phoneSecrets.receive(message) || botLogins.receiveHandoff(message, postDesktopPrivateMessage, (what) => cloudConnections.handoff(what))) return;
@@ -2077,7 +2077,7 @@ function releaseTurnResources(owner: TurnOwner | undefined): void {
   cloudComputerPower.released(owner);
   turnResources.release(owner);
   if (turnResourceOwners.get(owner.threadId)?.generation === owner.generation) turnResourceOwners.delete(owner.threadId);
-  if (turnComputerResources.get(owner.threadId)?.owner.generation === owner.generation) turnComputerResources.delete(owner.threadId);
+  if (turnComputerResources.get(owner.threadId)?.owner.generation === owner.generation) { turnComputerResources.delete(owner.threadId); pcScreen.turnEnded(owner.threadId); }
   const teamTurn = teamComputerTurns.get(owner.threadId);
   if (teamTurn?.owner.generation === owner.generation) {
     stopScreenPoller(teamTurn.botId, owner.threadId);
@@ -5758,7 +5758,7 @@ async function mountHostComputer(owner: TurnOwner, botId: string, providerSuppor
   await bindTurnComputer(owner, "computer:host");
   autoVmClaims.set(owner.threadId, {
     owner, lazy: true, label: "this computer", onRejected,
-    claim: (call) => claimWithYourComputerConsent(askNow, () => askToUseYourComputer(approvalBus, store.bot(botId) ?? undefined, owner, call), () => bindTurnComputer(owner, "computer:host", true)),
+    claim: (call) => claimWithYourComputerConsent(askNow, () => askToUseYourComputer(approvalBus, store.bot(botId) ?? undefined, owner, call), () => bindTurnComputer(owner, "computer:host", true)).then(() => startLocalScreen(botId, owner.threadId)),
   });
   return gatedLocalComputer(cua, controlIntegration(botId, owner.threadId, owner.generation, "this computer"), journal);
 }
@@ -6729,8 +6729,8 @@ bus.subscribe((event: RuntimeEvent) => {
             finalScreenFrame(bot.id, event.threadId),
             new Promise<null>((resolve) => { timeout = setTimeout(() => resolve(null), SCREEN_SETTLE_TIMEOUT_MS); }),
           ]).then((frame) => {
-            if (frame && isCurrent()) {
-              store.insertMessageAfter(event.threadId, settleLeafId, { role: "bot", kind: "screen", png: frame.png, mime: frame.mime });
+            if (frame && isCurrent() && !(frame.place && sharedVm.snapshot(bot.id, event.threadId).held)) {
+              store.insertMessageAfter(event.threadId, settleLeafId, { role: "bot", kind: "screen", png: frame.png, mime: frame.mime, ...(frame.place ? { place: frame.place } : {}) });
             }
           }).catch(() => {}).finally(() => {
             clearTimeout(timeout);
@@ -7265,6 +7265,7 @@ const screenPollers = new Map<
     surface: "browser" | "computer";
     last: Frame | null;
     touched: boolean;
+    place?: "local";
   }
 >();
 
@@ -7277,7 +7278,7 @@ function startScreenPoller(
   botId: string,
   threadId: string,
   captures: { computer?: ScreenCapture; browser?: ScreenCapture },
-  { screenIsTheWork = false } = {},
+  { screenIsTheWork = false, minGapMs = SCREEN_MIN_GAP_MS, place }: { screenIsTheWork?: boolean; minGapMs?: number; place?: "local" } = {},
 ) {
   if (!captures.computer && !captures.browser) return;
   if (screenPollers.has(threadId)) return;
@@ -7303,12 +7304,13 @@ function startScreenPoller(
       held: sharedVm.snapshot(botId, threadId).held,
       revision: computerControlRevision.get(botId) ?? 0,
     }),
-    onFrame: (frame, surface) => { if (surface === "computer") rememberTurnFrame(turnComputerResources.get(threadId)?.resource, frame); broadcast({ kind: "screen", botId, threadId, surface, ...frame }); },
-    minGapMs: SCREEN_MIN_GAP_MS,
+    onFrame: (frame, surface) => { if (surface === "computer") rememberTurnFrame(turnComputerResources.get(threadId)?.resource, frame); broadcast({ kind: "screen", botId, threadId, surface, ...frame, ...(place ? { place } : {}) }); },
+    minGapMs,
   }), {
     timer: null as ReturnType<typeof setInterval> | null,
     botId,
     touched: screenIsTheWork,
+    place,
   });
   entry.timer = setInterval(() => void entry.capture(), SCREEN_POLL_MS);
   screenPollers.set(threadId, entry);
@@ -7332,6 +7334,26 @@ function stopScreenPoller(botId: string, threadId?: string) {
   }
 }
 
+/** This computer's picture for a turn that was allowed it: the turn's poller, at the local cadence. */
+function startLocalScreen(botId: string, threadId: string) {
+  if (!utilityParentPort || process.platform === "linux" || !threadBusy(botId, threadId)) return;
+  pcScreen.turnStarted(botId, threadId);
+  if (!screenPollers.has(threadId)) startScreenPoller(botId, threadId, { computer: pcScreen.capture }, { minGapMs: PC_MIN_GAP_MS, place: "local" });
+}
+const pcScreen = createPcScreen({
+  post: (message) => postDesktopPrivateMessage(message as unknown as DesktopPrivateMessage),
+  held: (botId, threadId) => sharedVm.snapshot(botId, threadId).held,
+  visible: () => [...sseClients].some((client) => client.screens && client.appWindow),
+  broadcast: (frame) => { if (frame.kind !== "pointer") return broadcast(frame); for (const client of sseClients) if (client.admin && client.screens) client.send("pointer", JSON.stringify(frame)); },
+  waiting: () => store.bots.flatMap((bot) => computerControl.pleas(sharedVm.keyFor(bot)).filter((ref) => ref.place === "local").map(({ botId, threadId }) => ({ botId, threadId }))),
+  working: (threadId) => { const card = store.activePath(threadId).findLast((row) => row.kind === "signin")?.signIn; return card?.place === "local" && card.done === true; },
+  poller: (threadId) => screenPollers.get(threadId),
+});
+if (utilityParentPort && process.platform !== "linux") pcScreen.start();
+/** A turn keeps its newest frame of this computer; older ones lose their picture. */
+const forgetOldLocalFrames = () => { for (const { threadId, messageId } of localScreenFramesBefore(Date.now() - PC_FRAME_RETENTION_MS)) store.patchMessage(threadId, messageId, { png: undefined, mime: undefined }); };
+setTimeout(forgetOldLocalFrames, 60_000).unref(); setInterval(forgetOldLocalFrames, 24 * 60 * 60 * 1000).unref();
+
 const settledScreenHashes = threadMaps.track(new Map<string, string>());
 
 function shownScreenHash(threadId: string): string | undefined {
@@ -7341,7 +7363,7 @@ function shownScreenHash(threadId: string): string | undefined {
   return shown?.png ? screenFrameHash(shown.png) : undefined;
 }
 
-async function finalScreenFrame(_botId: string, threadId: string): Promise<Frame | null> {
+async function finalScreenFrame(_botId: string, threadId: string): Promise<(Frame & { place?: "local" }) | null> {
   const entry = screenPollers.get(threadId);
   const owner = turnResourceOwners.get(threadId);
   if (!entry) return null;
@@ -7354,7 +7376,7 @@ async function finalScreenFrame(_botId: string, threadId: string): Promise<Frame
   const frame = entry.last;
   if (!frame || !settledFrameIsNews(shownScreenHash(threadId), frame.png)) return null;
   settledScreenHashes.set(threadId, screenFrameHash(frame.png));
-  return frame;
+  return { ...frame, ...(entry.place ? { place: entry.place } : {}) };
 }
 
 function threadTitleGate(bot: BotRecord, ownOnly = false): ThreadTitleGate {
@@ -8079,7 +8101,7 @@ async function beginTurn(
             onRejected: surfaceLazyClaimRejection("this computer"),
             claim: async (call) => {
               await claimWithYourComputerConsent(() => liveApprovalMode(bot, threadId, commsDepth > 0) !== "full", () => askToUseYourComputer(approvalBus, bot, resourceOwner, call), () => bindTurnComputer(resourceOwner, "computer:host", true));
-              pinAutoSurface("local"); recordTurnPlace(bot.id, threadId, "local");
+              pinAutoSurface("local"); recordTurnPlace(bot.id, threadId, "local"); startLocalScreen(bot.id, threadId);
             },
           });
           integrations.localComputer = gatedLocalComputer(cua, controlIntegration(bot.id, threadId, dispatchClaimId, "this computer"), savedSteps.journalMode(directRequestOwners.get(threadId)));
@@ -14335,7 +14357,9 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
         if (method === "GET") { savedSteps.gateChecked(internalCapability);
           const abort = new AbortController();
           res.once("close", () => { if (!res.writableEnded) abort.abort(); });
-          return json(res, 200, await computerCallGate(internalCapability, abort.signal, yourComputerCallFrom(url.searchParams)));
+          const gate = await computerCallGate(internalCapability, abort.signal, yourComputerCallFrom(url.searchParams)), point = callPoint(url.searchParams);
+          if (!gate.held && point && turnComputerResources.get(internalCapability.threadId)?.resource === "computer:host") pcScreen.botActed(botId, internalCapability.threadId, point);
+          return json(res, 200, gate);
         }
         return json(res, 405, { error: "method not allowed" });
       }

@@ -178,6 +178,35 @@ pixel: it adds no input route, binary or permission identity beside cua-driver.
 It replays only at Full access where the person picked this computer as the
 place, so a replay never skips the one-time question above.
 
+### Watching this computer: frames and pointers
+
+The person sees the bot's work on their own computer through the same live
+frames boats send, so Simple mode's Computer card, the panel's thumbnail and
+the full view draw it the same way. The server asks Electron main for a frame
+over the private utility-process port (`server/pc-screen.ts` →
+`electron/pc-screen-main.mjs`, `desktopCapturer`, JPEG, at most 1280 wide,
+Windows and macOS only; Linux keeps its portal preview) and broadcasts it as
+`{kind:"screen", place:"local"}`. It captures every second while a Computer
+card waits on the person or the bot works on after them and the window is
+visible, every 6s during any other turn that holds this computer, never twice
+within 500ms, and never while the person holds the control lease or before the
+one-time question above was answered: capture starts only in the claim that
+follows it. A turn that used this computer ends with one `kind:"screen"`
+message, as a boat's does.
+
+Pointers ride the same stream as `{kind:"pointer", who:"you"|"bot", x, y}`,
+fractions of the captured display. The person's cursor is sampled every 100ms
+and sent only when it moved; the bot's is the point of each gated tool call
+that carries one (`x`/`y` or `to_x`/`to_y`, in the driver's physical desktop
+pixels), recorded where the gate lets the call through. Pointer frames go only
+to the owner's viewers that asked for screens and skip the replay buffer.
+
+Frames never leave the machine: they are sent only to this server's own
+viewers and stored only in its database. The newest frame per turn is kept as
+that turn's screen message; local frames older than 7 days have their pixels
+deleted (checked a minute after start, then daily). The one-time question says
+so in one line.
+
 ## Browser use: three tiers
 
 1. **Default, zero setup: embedded browser.** `WebContentsView` inside the

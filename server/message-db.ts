@@ -649,6 +649,12 @@ export function deleteThreads(threadIds: readonly string[], beforeCommit?: () =>
   }); attachmentNameIndex.threadsDeleted(threadIds); // after the commit: a rolled-back batch's rows stay, and stay indexed
 }
 
+/** Frames of the person's own computer older than `before` that still hold a picture. */
+export function localScreenFramesBefore(before: number): Array<{ threadId: string; messageId: string }> {
+  return (prepared("SELECT thread_id AS threadId, id AS messageId FROM messages WHERE kind = 'screen' AND at < ? AND json_extract(json, '$.place') = 'local' AND json_extract(json, '$.png') IS NOT NULL")
+    .all(before) as Array<{ threadId: string; messageId: string }>);
+}
+
 /** Option-card rows whose card names one of `tools`, oldest first; the caller judges each card itself. */
 export function optionCardsForTools(tools: readonly string[]): Array<{ threadId: string; messageId: string }> {
   if (tools.length === 0) return [];
