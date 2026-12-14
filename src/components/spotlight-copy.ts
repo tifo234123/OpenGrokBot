@@ -39,13 +39,11 @@ export function spotlightFit({ view, originTop, column, copyHeight, bar, menu, a
 
 export const shift = (from: Box, to: Box) => `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${to.width ? from.width / to.width : 1})`;
 
-/** Puts a still copy of the bubble in `holder` and hides the bubble; the returned function shows it again and
- * resumes the media this paused. */
 export function liftCopy(bubble: HTMLElement, holder: HTMLElement): () => void {
   const copy = bubble.cloneNode(true) as HTMLElement;
   for (const node of [copy, ...copy.querySelectorAll("[id]")]) node.removeAttribute("id");
   copyCanvases(bubble, copy);
-  const resume = stillMedia(bubble, copy);
+  const resumeMedia = stillMedia(bubble, copy);
   carryScope(bubble, holder);
   for (const [name, value] of [["max-width", "none"], ["width", "100%"], ["margin", "0"], ["scale", "none"], ["visibility", "visible"]] as const) {
     copy.style.setProperty(name, value);
@@ -55,7 +53,7 @@ export function liftCopy(bubble: HTMLElement, holder: HTMLElement): () => void {
   bubble.style.visibility = "hidden";
   return () => {
     bubble.style.visibility = hidden;
-    resume();
+    resumeMedia();
   };
 }
 

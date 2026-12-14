@@ -365,7 +365,8 @@ Motion explains a change. It never decorates.
 - **300ms ceiling.** Only first-run onboarding may run longer, and the message
   spotlight, which keeps its measured beat: a held press shrinks the bubble
   to 97% over 170ms, the lift takes 270ms, and the return, while a picked
-  reaction's chip lands, takes 500ms. A streaming
+  reaction's chip lands, takes 500ms and holds nothing up: focus and the
+  pointer are back in the chat the moment a choice is made. A streaming
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.
