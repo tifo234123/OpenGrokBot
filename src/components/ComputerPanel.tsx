@@ -8,7 +8,7 @@ import { z } from "zod";
 import { waitForLocalVmReady } from "@/lib/local-vm-readiness";
 import { Columns2, Globe, Hand, Loader2, Maximize2, Monitor, Moon, Power, X } from "lucide-react";
 import { api, ApiError, currentTaskBot, type Bot, type BotSettingsSection, type ConfigStatus } from "@/state/store"; import { sameFields, useStoreActions, useStoreSelector } from "@/state/store-select";
-import { setAdvancedMode, useAdvancedMode } from "@/lib/interface-mode";
+import { setAdvancedMode, useAdvancedMode } from "@/lib/interface-mode"; import { PcThumbnail } from "./computer-card/PcThumbnail";
 import { SIMPLE_ONLY } from "@/lib/simple-only";
 import { ComputerFilesPane } from "./ComputerFilesPane";
 import { effectivePlace, isComputerPlace, personPin, placeLabelKey, placeOffered } from "@/lib/place";
@@ -777,7 +777,7 @@ export function ComputerPanel({
   // 15+), so repeated empty frames mean denied.
   const [localMisses, setLocalMisses] = useState(0);
   useEffect(() => {
-    if (panelView !== "computer" || phase !== "local" || !computerStatusCurrent || !window.ogb || isLinux || !pageVisible) return;
+    if (panelView !== "computer" || phase !== "local" || !computerStatusCurrent || !window.ogb || isLinux || !pageVisible || !advanced) return;
     let alive = true;
     setLocalMisses(0);
     const shoot = async () => {
@@ -795,7 +795,7 @@ export function ComputerPanel({
       alive = false;
       clearInterval(timer);
     };
-  }, [panelView, phase, computerStatusCurrent, isLinux, pageVisible, bot.busy, bot.id, bot.threadId]);
+  }, [panelView, phase, computerStatusCurrent, isLinux, pageVisible, bot.busy, bot.id, bot.threadId, advanced]);
 
   const frameSrc = !computerStatusCurrent ? null :
     phase === "vm"
@@ -1303,7 +1303,7 @@ export function ComputerPanel({
             )}
             {computerStatusCurrent && bot.computer === "cloud" && cloudBackend === "vps" && (phase === "ready" || phase === "starting") && !liveHere && <span className="text-[11px]">{t("computer.badge.vps")}</span>}
         </div>
-        <div className={cn("relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl bg-card", liveHere && "ring-2 ring-accent")}>
+        <div className={cn("relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl bg-card", liveHere && "ring-2 ring-accent", !advanced && phase === "local" && !isLinux && "contents")}>
           {liveHere && liveTarget ? (
             <Suspense fallback={<Loader2 size={18} className="animate-spin text-ink-secondary" />}>
               <LiveDesktop
@@ -1313,6 +1313,7 @@ export function ComputerPanel({
                 onUnreachable={() => { takeover.leave(); setError(new LocalizedPanelError("computer.err.openDesktop")); }}
               />
             </Suspense>
+          ) : !advanced && phase === "local" && !isLinux ? (<PcThumbnail botId={bot.id} threadId={bot.threadId} bot={bot} />
           ) : cloudPreviewReady || (bot.computer === "cloud" && phase === "starting") ? (
             <CloudScreenPreview
               key={`${bot.id}:${bot.threadId}:${bot.computer}:${cloudBackend}`}

@@ -65,7 +65,7 @@ export function createPcScreenMain({ desktopCapturer, screen, platform = process
       }
       if (message.type !== PC_FRAME_REQUEST) return false;
       void capture(message.hint).then(
-        (frame) => proc.postMessage({ type: PC_FRAME, requestId: message.requestId, ...(frame ?? {}) }),
+        (frame) => proc.postMessage({ type: PC_FRAME, requestId: message.requestId, ...frame }),
         (error) => { log(`pc screen capture failed: ${error?.message ?? error}`); proc.postMessage({ type: PC_FRAME, requestId: message.requestId }); },
       );
       return true;

@@ -6,5 +6,5 @@ import type { OptionCardData } from "../../shared/wire";
 export function yourComputerAsk(card: Pick<OptionCardData, "yourComputer"> | undefined, name: string): { line: string; detail: string } | undefined {
   if (!card?.yourComputer) return undefined;
   const { key, params } = yourComputerQuestion(card.yourComputer);
-  return { line: t(key, params), detail: t("approval.yourComputer.detail", { name }) };
+  return { line: t(key, params), detail: `${t("approval.yourComputer.detail", { name })} ${t("computer.pc.retention")}` };
 }

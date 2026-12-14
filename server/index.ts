@@ -7344,7 +7344,7 @@ const pcScreen = createPcScreen({
   post: (message) => postDesktopPrivateMessage(message as unknown as DesktopPrivateMessage),
   held: (botId, threadId) => sharedVm.snapshot(botId, threadId).held,
   visible: () => [...sseClients].some((client) => client.screens && client.appWindow),
-  broadcast: (frame) => broadcast(frame),
+  broadcast: (frame) => { if (frame.kind !== "pointer") return broadcast(frame); for (const client of sseClients) if (client.admin && client.screens) client.send("pointer", JSON.stringify(frame)); },
   waiting: () => store.bots.flatMap((bot) => computerControl.pleas(sharedVm.keyFor(bot)).filter((ref) => ref.place === "local").map(({ botId, threadId }) => ({ botId, threadId }))),
   working: (threadId) => { const card = store.activePath(threadId).findLast((row) => row.kind === "signin")?.signIn; return card?.place === "local" && card.done === true; },
   poller: (threadId) => screenPollers.get(threadId),

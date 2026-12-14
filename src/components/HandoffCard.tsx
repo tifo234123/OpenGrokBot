@@ -6,6 +6,7 @@ import type { Surface } from "../../shared/wire";
 import { cn } from "@/lib/cn";
 import { handoffEnd, handoffPlaceLabel, handoffSummary, handoffTitle, newestWaitingHandoff } from "@/lib/handoff";
 import { t } from "@/lib/i18n";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { answerSignIn, signInHostIsHere } from "@/lib/sign-in";
 import type { Bot, Message } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -14,6 +15,7 @@ import { ELEVATED_CARD } from "./elevated";
 import { CookieImportDialog } from "./browser/cookie-import";
 import { HandoffPreview } from "./HandoffPreview";
 import { HandoffSuggestion, useSignInImport, useSuggestedApp } from "./HandoffSuggestion";
+import { ComputerCardHost, useComputerBadge } from "./computer-card/ComputerCardHost";
 
 export const placeIcon = (place: Surface) => place === "browser" ? <Globe /> : <Monitor />;
 
@@ -64,6 +66,9 @@ export function HandoffCard({ botId, botName, color: _color, threadId, message, 
   const ref = { botId, threadId, messageId: message.id, place: card.place };
   const instruction = card.instruction ?? "";
   const placeLabel = handoffPlaceLabel(card.place);
+  const advanced = useAdvancedMode();
+  const badge = useComputerBadge(botId, threadId, message);
+  const preview = showPreview ?? (newest === null || newest === message.id);
 
   const answer = async (choice: "done" | "cancel") => {
     if (pending) return;
@@ -78,6 +83,10 @@ export function HandoffCard({ botId, botName, color: _color, threadId, message, 
       setPending(null);
     }
   };
+
+  if (!advanced && badge) {
+    return <ComputerCardHost botId={botId} threadId={threadId} message={message} badge={badge} showScreen={preview} />;
+  }
 
   if (end) {
     const error = localError ?? card.error;
@@ -94,7 +103,6 @@ export function HandoffCard({ botId, botName, color: _color, threadId, message, 
     if (card.place === "local") { setExplained(true); return; }
     dispatch({ type: "openSignIn", botId, messageId: message.id, url: card.url, site: card.site, place: card.place, expand: true, threadId });
   };
-  const preview = showPreview ?? (newest === null || newest === message.id);
   const minutesLeft = card.expiresAt ? Math.max(1, Math.ceil((card.expiresAt - Date.now()) / 60_000)) : null;
   const here = signInHostIsHere();
 
