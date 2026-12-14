@@ -555,6 +555,8 @@ export interface WireMessage extends ServerTextLine, HelperIntroField, SetupCard
   /** screen messages: a frame of the bot's computer (base64 image) */
   png?: string;
   mime?: string;
+  /** screen messages: `local` when the frame shows the person's own computer, whose old frames lose their picture. */
+  place?: "local";
   at: number;
   /** the message this one follows; null = thread root. */
   parentId?: string | null;
@@ -967,7 +969,9 @@ export type ServerFrame =
   /** An MCP server was added, changed or removed: a list of them is stale. `cli-login`: a terminal sign-in waits or was answered (admins only); `extension-login`: a MausBot sign-in does. */
   | { kind: "mcp.changed" } | { kind: "cli-login" } | { kind: "extension-login" }
   /** `surface` names what the frame shows: the bot's desktop (`computer`) or its built-in browser. */
-  | { kind: "screen"; botId: string; threadId: string; png: string; mime?: string; surface?: "browser" | "computer" }
+  | { kind: "screen"; botId: string; threadId: string; png: string; mime?: string; surface?: "browser" | "computer"; place?: "local" }
+  /** Where a pointer is on the person's own computer, as fractions of the shown frame: theirs (`you`) or the bot's, where it acted. */
+  | { kind: "pointer"; botId: string; threadId: string; who: "you" | "bot"; x: number; y: number; at: number }
   /** A bot's computer is being set up or woken for a turn; the chat shows
    * one progress line until its first screen frame. `place` names a cloud
    * computer (absent: a Local VM). */
