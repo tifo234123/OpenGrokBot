@@ -13,8 +13,8 @@ import { RefusedHandoffChip } from "./RefusedHandoffChip";
 import { TeammateChip } from "./TeammateChip";
 import { ThreadChip } from "./ThreadChip";
 import { ToolActivity } from "./ToolActivity";
-import { MessagedEventLines } from "./chat-rows/EventLine";
-import { handoffResult } from "@/lib/handoff-result";
+import { HandoffEventLine } from "./chat-rows/EventLine";
+import { handoffSide } from "@/lib/chat-events";
 import type { SubagentRecord } from "../../shared/subagents";
 
 export interface ChatRows {
@@ -57,6 +57,6 @@ const RoomHandoffChip = ({ message, comm, bots, dispatch, threadId }: { message:
 
 const SimpleRoomHandoff = ({ message, comm, bots, dispatch, entering }: { message: Message; comm: NonNullable<Message["comm"]>; bots: readonly Bot[]; dispatch: Dispatch<Action>; entering: boolean }) => {
   const store = useStoreRef();
-  return <MessagedEventLines bot={bots.find((bot) => bot.id === comm.withBotId)} name={comm.withName} color={comm.withColor} answered={Boolean(handoffResult(message))}
+  return <HandoffEventLine side={handoffSide(message)} bot={bots.find((bot) => bot.id === comm.withBotId)} name={comm.withName} color={comm.withColor}
     failed={message.tool?.ok === false} entering={entering} onOpen={() => openRoomThread(dispatch, comm, store.state().groups)} />;
 };

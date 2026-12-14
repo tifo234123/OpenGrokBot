@@ -48,6 +48,15 @@ describe("sidebar previews", () => {
     expect(botPreview(bot, [...visible, message({ kind: "digest", text: "[digest]" }), screen()], [], false)).toBe("I painted a sunset in JS Paint.");
   });
 
+  it("names a card the chat ends on when it has no title: a question by its words, the Computer card by its place", () => {
+    const question = (fields: object) => message({ kind: "options", card: { title: "", subtitle: "", options: ["Paste a summary here"], requestId: "q", requestType: "question", ...fields } } as Partial<Message>);
+    expect(botPreview(bot, [question({ subtitle: "Where should the first posts come from?" })], [], false)).toBe("Where should the first posts come from?");
+    expect(botPreview(bot, [question({ questionRequest: { version: 1, questions: [{ question: "Which day?", options: [] }] } })], [], false)).toBe("Which day?");
+    expect(botPreview(bot, [question({})], [], false)).toBe("Question");
+    const computer = message({ kind: "signin", signIn: { url: "", site: "", place: "vm", instruction: "Sign in", done: true } } as Partial<Message>);
+    expect(botPreview(bot, [computer], [], false)).toBe("Computer");
+  });
+
   it("shows nothing for a conversation that holds only screen frames", () => {
     expect(botPreview(bot, [screen(), screen()], [], false)).toBe("");
     expect(lastPreviewable([screen(), message({ kind: "compaction" })])).toBeUndefined();

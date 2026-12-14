@@ -5,7 +5,7 @@ import { automationNote, automationNoteTitle, knownWaits } from "@/lib/automatio
 import { peerLine } from "@/lib/peer-message";
 import { isReceipt } from "@/lib/receipts";
 import { activityPreview, botEngine, failedTurnCause, STATUS_MARKER } from "@/lib/failed-turn";
-import { newestWaitingHandoff } from "@/lib/handoff";
+import { handoffPlaceLabel, newestWaitingHandoff } from "@/lib/handoff";
 import { restingOnPerson } from "../../shared/person-wait";
 import { NEEDS_YOU_WINDOW_MS } from "../../shared/today";
 import { t } from "@/lib/i18n";
@@ -68,8 +68,10 @@ export function lastLine(bot: Bot, visible: Message[], instances: InstanceInfo[]
   if (last.kind === "options" && last.card) {
     // MausBot's intro by its first line, as each mode's intro says it.
     if (last.helperIntro) return t(advanced ? "helperIntro.title" : bot.chiefOfStaff ? "helperIntro.hello" : "helperIntro.hi.helper", { name: bot.name });
-    return (last.card.requestId && last.card.tool && !last.card.questionRequest && approvalCardOutcome(last.card)) || last.card.title;
+    return (last.card.requestId && last.card.tool && !last.card.questionRequest && approvalCardOutcome(last.card)) || last.card.title.trim()
+      || last.card.questionRequest?.questions[0]?.question.trim() || last.card.subtitle.trim() || t("notifications.status.question");
   }
+  if (last.kind === "signin" && last.signIn) return handoffPlaceLabel(last.signIn.place);
   if (last.kind === "activity" && last.tool) return activityPreview(last.tool, botEngine(bot, instances), last.dataResult, advanced);
   if (last.kind === "connector" && last.connector) return sidebarConnectorPreview(last.connector, t);
   if (last.kind === "routine.run" && last.routineRun) return automationRunPreview(last.routineRun);

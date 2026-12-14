@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { phraseAt, phraseHoldMs } from "@/lib/live-activity";
-import { PRESENCE_OUT_MS, TurnPresence } from "./TurnPresence";
+import { LABEL_HOLD_MS, PRESENCE_OUT_MS, TurnPresence } from "./TurnPresence";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -310,12 +310,16 @@ describe("Simple mode's mascot and dots", () => {
     expect(label()).toBe("Thinking");
     expect(host.querySelector(".thinking-shimmer"), "no shimmer").toBeNull();
 
+    act(() => void vi.advanceTimersByTime(LABEL_HOLD_MS));
     render({ simple: true, avatar, phrases: ["Digging around"], phase: "friendly:chat.friendly.digging" });
+    act(() => void vi.advanceTimersByTime(0));
     expect(morph()?.dataset.mascotDots, "a change mid-morph jumps to its end").toBe("face");
     expect(host.querySelector("[data-turn-mascot] [data-test-avatar]")).not.toBeNull();
     expect(label()).toBe("Digging around");
 
+    act(() => void vi.advanceTimersByTime(LABEL_HOLD_MS));
     render({ simple: true, typing: true, avatar, phrases: ["Digging around"], phase: "friendly:chat.friendly.digging" });
+    act(() => void vi.advanceTimersByTime(0));
     expect(morph()?.dataset.mascotDots).toBe("to-dots");
     expect(label()).toBe("Typing…");
   });
@@ -326,16 +330,46 @@ describe("Simple mode's mascot and dots", () => {
     expect(host.querySelector("[data-turn-row]")!.classList).toContain("gap-3");
   });
 
-  it("crossfades a new label in place over 250ms, opacity only", () => {
+  it("fades the old label out and then the new one in, within 250ms, opacity only", () => {
     render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic" });
+    act(() => void vi.advanceTimersByTime(LABEL_HOLD_MS));
     render({ simple: true, avatar, phrases: ["Wrapping up"], phase: "friendly:x" });
+    act(() => void vi.advanceTimersByTime(0));
     expect(host.querySelector("[data-turn-label-out]")?.textContent).toBe("Thinking");
     expect(host.querySelector("[data-turn-label]")!.classList).toContain("turn-label-in");
     act(() => void vi.advanceTimersByTime(250));
     expect(host.querySelector("[data-turn-label-out]")).toBeNull();
     const css = readFileSync("src/styles/turn-status.css", "utf8");
-    expect(css).toContain(".turn-label-in { animation: turn-label-in 250ms linear both; }");
+    expect(css).toContain(".turn-label-out { animation: turn-label-out 125ms ease-in both; }");
+    expect(css, "the new label waits out the old one's fade").toContain(".turn-label-in { animation: turn-label-in 125ms ease-out 125ms both; }");
     expect(css).toMatch(/@keyframes turn-label-in \{\s*from \{ opacity: 0; \}\s*\}/);
+  });
+
+  it("changes its label at most once a second", () => {
+    render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic" });
+    render({ simple: true, avatar, phrases: ["Digging around"], phase: "friendly:chat.friendly.digging" });
+    expect(label()).toBe("Thinking");
+    act(() => void vi.advanceTimersByTime(LABEL_HOLD_MS - 1));
+    expect(label()).toBe("Thinking");
+    act(() => void vi.advanceTimersByTime(1));
+    expect(label()).toBe("Digging around");
+    render({ simple: true, avatar, phrases: ["Writing some code"], phase: "friendly:chat.friendly.code" });
+    act(() => void vi.advanceTimersByTime(500));
+    expect(label()).toBe("Digging around");
+    act(() => void vi.advanceTimersByTime(500));
+    expect(label()).toBe("Writing some code");
+  });
+
+  it("keeps a named step up through the thinking between the turn's tool calls", () => {
+    render({ simple: true, avatar, phrases: ["Digging around"], phase: "friendly:chat.friendly.digging" });
+    act(() => void vi.advanceTimersByTime(LABEL_HOLD_MS));
+    render({ simple: true, avatar, phrases: ["Thinking"], phase: "friendly:generic" });
+    act(() => void vi.advanceTimersByTime(5 * LABEL_HOLD_MS));
+    expect(label()).toBe("Digging around");
+    expect(morph()?.dataset.mascotDots).toBe("face");
+    render({ simple: true, typing: true, avatar, phrases: ["Thinking"], phase: "friendly:generic" });
+    act(() => void vi.advanceTimersByTime(0));
+    expect(label()).toBe("Typing…");
   });
 
   it("gives its place to the answer at once", () => {
@@ -401,6 +435,7 @@ describe("the phrase rewriting itself", () => {
 
   it("crossfades to the new phrase in Simple mode, where it may wrap to a second line", () => {
     expect(rewrite(true)).toEqual([false, false]);
+    act(() => void vi.advanceTimersByTime(LABEL_HOLD_MS));
     const phrase = host.querySelector("[data-turn-now] [data-turn-label]")!;
     expect(phrase.classList).toContain("line-clamp-2");
     expect(phrase.classList).not.toContain("truncate");

@@ -11,8 +11,8 @@ import { BotAvatar } from "./Avatar";
 import { OpenExchangeContext } from "./HandoffExchange";
 import { HandoffReply } from "./HandoffReply";
 import { HandoffStatusChip } from "./HandoffStatusChip";
-import { MessagedEventLines } from "./chat-rows/EventLine";
-import { handoffResult } from "@/lib/handoff-result";
+import { HandoffEventLine } from "./chat-rows/EventLine";
+import { handoffSide } from "@/lib/chat-events";
 
 /** `simple`: a hand-off to a teammate reads as Simple mode's "Messaged" line, which opens the exchange read-only. */
 export function ThreadChip({ message, threadId, simple = false, entering = false }: { message: Message; threadId?: string; simple?: boolean; entering?: boolean }) {
@@ -22,9 +22,12 @@ export function ThreadChip({ message, threadId, simple = false, entering = false
   const ref = message.threadRef;
   const tool = message.tool;
   const askedById = message.askedBy?.botId;
-  const { bot, pictured } = useStoreSelector((state) => {
+  const side = handoffSide(message);
+  const { bot, pictured, owner } = useStoreSelector((state) => {
     const target = ref ? state.bots.find((candidate) => candidate.id === ref.botId) : undefined;
-    return { bot: target, pictured: askedById ? state.bots.find((candidate) => candidate.id === askedById) : target };
+    const owner = simple && side === "message-from" && threadId
+      ? state.bots.find((candidate) => candidate.threadId === threadId || (candidate.tasks ?? []).some((task) => task.threadId === threadId)) : undefined;
+    return { bot: target, pictured: askedById ? state.bots.find((candidate) => candidate.id === askedById) : target, owner };
   }, sameFields);
   if (!ref || !tool) return null;
   const direct = message.sentDirectly;
@@ -39,9 +42,15 @@ export function ThreadChip({ message, threadId, simple = false, entering = false
     ? { asker, helper: { botId: bot.id, name: bot.name, color: bot.color }, threadId: ref.threadId, ...(handoff ? { id: handoff.id, sentAt: message.at, ...(ended ? { endedAt: handoff.at } : {}) } : {}) }
     : null;
   const exchangeLabel = bot ? t("chat.handoffExchange.open", { name: bot.name }) : "";
-  if (simple && exchange) {
-    return <MessagedEventLines bot={bot} name={exchange.helper.name} color={bot?.color} answered={Boolean(handoffResult(message)) || ended}
-      failed={tool.ok === false} entering={entering} onOpen={() => openExchange?.(exchange)} />;
+  // The reply's row is written by the helper, so the asker is the bot whose chat this is.
+  const reply = simple && side === "message-from" && bot && owner && owner.id !== bot.id && workThread && openExchange
+    ? { asker: { botId: owner.id, name: owner.name, color: owner.color }, helper: { botId: bot.id, name: bot.name, color: bot.color }, threadId: ref.threadId,
+      ...(handoff ? { id: handoff.id, sentAt: message.at, ...(ended ? { endedAt: handoff.at } : {}) } : {}) }
+    : null;
+  if (simple && (exchange || reply)) {
+    const open = exchange ?? reply!;
+    return <HandoffEventLine side={side} bot={bot} name={open.helper.name} color={bot?.color}
+      failed={tool.ok === false} entering={entering} onOpen={() => openExchange?.(open)} />;
   }
   return (
     <HandoffReply message={message} threadId={threadId}>

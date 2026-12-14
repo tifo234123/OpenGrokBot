@@ -88,6 +88,18 @@ describe("the composer's context button", () => {
     expect(panel()).toBeNull();
   });
 
+  it("keeps the gauge in Simple mode until the chat fills enough to warn, and draws the ring in Advanced, naming the share in both", async () => {
+    await render({ bot: chat({ tokens: 6_000, window: 200_000 }) });
+    expect(trigger().getAttribute("aria-label")).toBe("Context 3%");
+    expect(trigger().getAttribute("title")).toBe("Context 3%");
+    expect(trigger().querySelector("svg")!.getAttribute("class")).toContain("lucide-gauge");
+    await render({ bot: chat({ tokens: 190_000, window: 200_000 }) });
+    expect(trigger().querySelector("svg")!.getAttribute("class")).not.toContain("lucide-gauge");
+    advancedMode();
+    await render({ bot: chat({ tokens: 6_000, window: 200_000 }) });
+    expect(trigger().querySelector("svg")!.getAttribute("class")).not.toContain("lucide-gauge");
+  });
+
   it("names the Start fresh chord on its menu row", async () => {
     const win = globalThis.window as unknown as { ogb?: { platform?: string } };
     win.ogb = { platform: "win32" };

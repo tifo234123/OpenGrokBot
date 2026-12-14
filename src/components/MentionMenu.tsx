@@ -63,7 +63,7 @@ export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHig
 }) {
   if (!motion.shown) return null;
   const sheet = cn("absolute bottom-full start-2 z-20 mb-2 max-h-72 w-72 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-hairline/40 bg-raised shadow-lg",
-    simple && "w-64 py-1", motion.className, className);
+    simple && "z-50 w-64 border-hairline bg-control py-1 shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_16px_40px_rgb(0_0_0/0.55),0_2px_8px_rgb(0_0_0/0.35)]", motion.className, className);
   const anchored = simple && anchorX !== undefined ? { insetInlineStart: anchorX } : undefined;
   if (!choices.length) {
     return unmatched ? <div role="status" data-mention-unmatched style={anchored} className={cn(sheet, "px-3 py-2.5 text-[13px] leading-[18px] text-ink-secondary")} {...motion.exitProps}>
@@ -111,7 +111,7 @@ export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHig
               name={choice.name}
               description={simple && !choices.some((other) => other !== choice && other.name === choice.name) ? undefined : description || undefined}
               kind={simple && choice.bot ? t("composer.mention.kindBot") : undefined}
-              className={simple ? "py-1.5" : undefined}
+              className={simple ? cn("py-1.5", i === highlight && "bg-ink/[0.08]") : undefined}
             />
           </Fragment>
         );

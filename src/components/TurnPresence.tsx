@@ -21,8 +21,33 @@ export const PRESENCE_OUT_MS = 300;
 const PRESENCE_ROW_HEIGHT = "h-9";
 const SIMPLE_ROW_HEIGHT = "h-[37px]";
 export const SIMPLE_MASCOT_PX = 37;
-/** Simple mode's label swap: the new words come up from nothing while the old ones go, in place. */
+/** Simple mode's label swap: the old words go out, then the new ones come up in place, never both legible at once. */
 export const LABEL_FADE_MS = 250;
+/** Simple mode's least time between two labels, so steps arriving in quick succession do not flicker. */
+export const LABEL_HOLD_MS = 1000;
+
+type LabelKind = "thinking" | "step" | "typing";
+interface HeldLabel { text: string; kind: LabelKind }
+
+/** Simple mode's label, changed at most once per `LABEL_HOLD_MS` while `live`; a named step stays up through the
+ * thinking between the turn's tool calls. */
+function useHeldLabel(next: HeldLabel, live: boolean): HeldLabel {
+  const [held, setHeld] = useState(() => ({ label: next, at: Date.now() }));
+  const want = live && held.label.kind === "step" && next.kind === "thinking" ? held.label : next;
+  const changed = want.text !== held.label.text || want.kind !== held.label.kind;
+  useEffect(() => {
+    if (!changed) return;
+    const take = () => setHeld({ label: { text: want.text, kind: want.kind }, at: Date.now() });
+    const wait = live ? held.at + LABEL_HOLD_MS - Date.now() : 0;
+    if (wait <= 0) {
+      take();
+      return;
+    }
+    const timer = setTimeout(take, wait);
+    return () => clearTimeout(timer);
+  }, [changed, want.text, want.kind, live, held.at]);
+  return live ? held.label : next;
+}
 
 export function useRotatingPhrase(
   phrases: readonly string[],
@@ -256,13 +281,17 @@ export function TurnPresence({
   const shown = mounted || visible;
   const { current, previous } = useRotatingPhrase(now ?? NOTHING, phase ?? now?.[0] ?? "", seed, !simple && shown && showWorking && now !== null);
   const typingNow = simple && typing && showWorking;
+  const simpleLabel = useHeldLabel({
+    text: typingNow ? t("chat.typing") : now ? (label ? `${label} · ${now[0]}` : now[0]!) : label ?? t("chat.typing"),
+    kind: typingNow ? "typing" : (phase ?? "") === GENERIC_PHASE ? "thinking" : "step",
+  }, simple && shown);
   // Simple mode hands the line's place straight to the reply.
   if (!shown || (simple && phaseNow === "answer")) return reserve ? <div aria-hidden="true" data-turn-tail="" className={cn(simple ? SIMPLE_ROW_HEIGHT : PRESENCE_ROW_HEIGHT, className)} /> : null;
-  const dotsNow = simple && showWorking && (typingNow || (phase ?? "") === GENERIC_PHASE);
+  const dotsNow = simple && showWorking && simpleLabel.kind !== "step";
   const status = showLine && simple ? (
     <span id={statusId} className="flex min-w-0 items-baseline gap-x-1.5 text-[15px] leading-[22px] text-ink-tertiary" data-turn-status>
-      <span className="turn-phrase relative grid min-w-0" title={hover} data-turn-now={now && !typingNow ? "" : undefined}>
-        <FadingLabel text={typingNow ? t("chat.typing") : now ? (label ? `${label} · ${now[0]}` : now[0]!) : label ?? t("chat.typing")} className="line-clamp-2 break-words" />
+      <span className="turn-phrase relative grid min-w-0" title={hover} data-turn-now={now && simpleLabel.kind !== "typing" ? "" : undefined}>
+        <FadingLabel text={simpleLabel.text} className="line-clamp-2 break-words" />
       </span>
       {now && quiet && <QuietPart quiet={quiet} />}
     </span>

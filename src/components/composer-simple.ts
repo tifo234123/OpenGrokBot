@@ -51,7 +51,7 @@ export function composerPlaceholder({ simple, approval, attaching, listening, re
   setupHint: string | null | undefined;
   /** The room feed's composer: every line starts a thread. */
   startsThread?: boolean;
-  /** A 1:1 chat's History: it takes the place of "Message {name}". */
+  /** A 1:1 chat's History: in Advanced it takes the place of "Message {name}"; Simple mode says only that it is off. */
   history?: "on" | "off";
 }): string {
   const plain = history ? t(history === "on" ? "composer.placeholder.historyOn" : "composer.placeholder.historyOff") : t("composer.placeholder.bot", { name: botName });
@@ -66,7 +66,8 @@ export function composerPlaceholder({ simple, approval, attaching, listening, re
     if (group && !group.dm && effectiveDefaultResponder(group, members).kind === "mentions") {
       return t("composer.placeholder.group", { name: groupDisplayName(group), hint: t("composer.hint.mentions") });
     }
-    return group ? t("composer.placeholder.bot", { name: groupDisplayName(group) }) : plain;
+    if (group) return t("composer.placeholder.bot", { name: groupDisplayName(group) });
+    return history === "off" ? t("composer.placeholder.historyOff") : t("composer.placeholder.bot", { name: botName });
   }
   if (busy && canSteer) {
     return queued

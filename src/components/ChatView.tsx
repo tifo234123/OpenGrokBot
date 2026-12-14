@@ -901,18 +901,18 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
       {/* z-[25]: above the room set-up card (z-20). */}
       <GlassBar edge="top" fade={!remoteClient} data-chathead-float={simpleHead ? "" : undefined} className="z-[25]">
       <div
-        {...headerDragProps} data-look="chat-header" data-chathead-tabs={headTabs ? (simpleHead ? "simple" : "advanced") : undefined} data-chathead-stacked={simpleHead && !headTabs ? "" : undefined}
+        {...headerDragProps} data-look="chat-header" data-chathead-tabs={headTabs ? (simpleHead ? "simple" : "advanced") : undefined} data-chathead-stacked={simpleHead && !headTabs && !phone ? "" : undefined} data-chathead-phone={simpleHead && !headTabs && phone ? "" : undefined}
         className={cn(
           // A container query never matches the container itself, so the row that wraps is the child below.
           "@container/chathead",
-          simpleHead ? "flex h-[60px] items-center border-b-[0.5px] border-edge px-4 max-md:h-auto max-md:border-b-0 max-md:pl-14 max-md:pr-3 max-md:py-2.5" : "px-5 py-3 pl-11 md:pl-5 max-md:pl-14 max-md:pr-3",
+          simpleHead ? "relative flex h-[60px] items-center border-b-[0.5px] border-edge px-4 max-md:h-auto max-md:border-b-0 max-md:pl-14 max-md:pr-3 max-md:py-2.5" : "px-5 py-3 pl-11 md:pl-5 max-md:pl-14 max-md:pr-3",
         )}
       >
-        <div data-chathead-row className={cn("flex items-center justify-between", phone ? "gap-2" : simpleHead ? "w-full gap-4" : cn("grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]", !headTabs && "gap-x-6"))}>{advanced && !inForkPanel && <ChatActivityControls key={bot.threadId} activity={activity} botId={bot.id} style={headerNoDragStyle} />}
+        <div data-chathead-row className={cn("flex items-center justify-between", phone ? cn("gap-2", simpleHead && "w-full") : simpleHead ? "w-full gap-4" : cn("grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]", !headTabs && "gap-x-6"))}>{advanced && !inForkPanel && <ChatActivityControls key={bot.threadId} activity={activity} botId={bot.id} style={headerNoDragStyle} />}
         <div data-chathead-identity className={cn("flex min-w-0 items-center gap-2", phone || simpleHead ? "flex-1" : "col-start-2 justify-center-safe", simpleHead && phone && "justify-center")} style={headerNoDragStyle}>{headTabs && <HeaderThreadTabs bot={bot} />}
           {simpleHead ? (
             <ChatHeadPill
-              bot={bot} switcher={!inForkPanel} memoryAlert={memoryAlert}
+              bot={bot} switcher={!inForkPanel} memoryAlert={memoryAlert} inline={phone}
               avatar={{ state: stateForBot({ ...bot, messages }), motion: headerMotion, motionKey: mascotMotion?.nonce ?? 0, animated: headerAnimated }}
               privacy={privateChat ? { kind: "private" } : ownHelper ? { kind: "ownHelper" } : sharedChat && team ? { kind: "shared", team: team.name, onlyPeopleAdded: bot.onlyPeopleAdded, department: sharedDepartmentName(bot), plusPeople: bot.departmentPlusPeople, sharedWith: currentTask?.sharedWith?.name } : null}
               onToggle={() => { const open = !state.settingsOpen, toggle = () => dispatch({ type: "toggleSettings", open, section: open && memoryAlert ? "memory" : undefined }); if (open) openBotPanelWithHero(toggle); else toggle(); }}
@@ -1011,19 +1011,19 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
             onJump={(messageId) => dispatch({ type: "focusMessage", threadId: bot.threadId, messageId })}
             onUnpin={remoteClient ? undefined : () => dispatch({ type: "updateTask", botId: bot.id, threadId: bot.threadId, patch: { pinnedMessageId: "" } })}
           />
-          {!phoneMenu && !isPlaceId(bot.id) && <button
+          {(!phoneMenu || simpleHead) && !isPlaceId(bot.id) && <button
             data-tour="computer"
             onClick={(event) => { if (!state.computerOpen) rememberComputerPanelOpen({ botId: bot.id, opener: event.currentTarget, tabs: event.detail === 0 }); dispatch({ type: "toggleComputer" }); }}
             className={cn(
               "relative",
-              simpleHead ? "flex size-8 items-center justify-center rounded-lg hover:bg-ink/[0.06]" : cn("flex size-9 items-center justify-center rounded-full", ELEVATED_FLOAT, ELEVATED_HOVER),
+              "flex size-9 items-center justify-center rounded-full", ELEVATED_FLOAT, ELEVATED_HOVER,
               state.computerOpen || (simpleHead && busy && place === "browser") ? "text-accent" : "text-ink-secondary hover:text-ink",
             )}
             title={t("chat.computer")} aria-label={busy && place === "browser" ? `${t("chat.computer")}, ${t("place.live")}` : t("chat.computer")}
           >
             <Monitor size={simpleHead ? 14 : 16} />{busy && place === "browser" && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 animate-pulse rounded-full bg-success" data-testid="computer-button-live" />}
           </button>}
-          {!isPlaceId(bot.id) && <HeaderShare bot={bot} />}{simpleHead && !phoneMenu && !inForkPanel && !isPlaceId(bot.id) && <ShareAsTemplateButton bot={bot} />}{simpleHead && !inForkPanel && !isPlaceId(bot.id) && <ChatHeadCall bot={bot} />}{!inForkPanel && <NewThreadHeaderButton botId={bot.id} />}{isPlaceId(bot.id) ? null : phoneMenu ? <ChatMoreMenu bot={bot} phoneHeader /> : (advanced || remoteClient) && <ChatHeaderMenu key={`menu:${bot.threadId}`} bot={bot} />}
+          {!isPlaceId(bot.id) && <HeaderShare bot={bot} />}{simpleHead && !phoneMenu && !inForkPanel && !isPlaceId(bot.id) && <ShareAsTemplateButton bot={bot} />}{simpleHead && !inForkPanel && !isPlaceId(bot.id) && <ChatHeadCall bot={bot} />}{!inForkPanel && !(simpleHead && phoneMenu) && <NewThreadHeaderButton botId={bot.id} />}{isPlaceId(bot.id) ? null : phoneMenu ? <ChatMoreMenu bot={bot} phoneHeader newThread={simpleHead} /> : (advanced || remoteClient) && <ChatHeaderMenu key={`menu:${bot.threadId}`} bot={bot} />}
         </div>
         </div>
       </div>
@@ -1141,7 +1141,7 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
 
       <div ref={composerDockRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] chat-column-dock">
       {skillBurger && advanced && <SkillBurgerSlot botId={bot.id} threadId={bot.threadId} busy={Boolean(bot.busy)} canWrite={mayWrite} messages={messages} liveTools={liveTools} transcriptKey={transcriptKey} />}
-      {showJumpToLatest && <div className="relative"><JumpToLatestButton glass={!advanced} onClick={jumpToLatest} className="pointer-events-auto bottom-2" /></div>}
+      {showJumpToLatest && <div className="relative"><JumpToLatestButton compact={!advanced} onClick={jumpToLatest} className={cn("pointer-events-auto", advanced ? "bottom-2" : "bottom-3")} /></div>}
       {atLatest && <BotExchangeLine />}<UpgradeCardSlot bot={bot} messages={messages} show={atLatest} />
       <CallSlot bot={bot} place="composer" />
       {canWrite === false ? (

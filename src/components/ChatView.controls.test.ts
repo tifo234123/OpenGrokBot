@@ -79,14 +79,14 @@ describe("the header's right side", () => {
     return { markup, controls: markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("role=\"log\"")) };
   };
 
-  it("keeps the bot's computer as a plain icon in Simple mode, with the model beside it and ⋯ left to the bot panel", () => {
+  it("gives the bot's computer the floating round button in Simple mode, with the model beside it and ⋯ left to the bot panel", () => {
     fixture.advanced = false;
     try {
       const { markup, controls } = header();
       expect(controls).toContain("data-test-model-control");
       const computer = controls.match(/<button[^>]*data-tour="computer"[^>]*>/)?.[0] ?? "";
-      expect(computer.split(" ")).toEqual(expect.arrayContaining(["rounded-lg", "size-8"]));
-      expect(computer).not.toContain("shadow-(--shadow-float)");
+      expect(computer.split(" ")).toEqual(expect.arrayContaining(["rounded-full", "size-9"]));
+      expect(computer).toContain("shadow-(--shadow-float)");
       expect(markup).not.toContain('data-testid="chat-more"');
       expect(fixture.menus.find((menu) => menu.ariaLabel === "More")).toBeUndefined();
       expect(markup).toContain("data-chathead-pill");
@@ -421,8 +421,8 @@ describe("thread control placement", () => {
     expect(css).not.toMatch(/:has\(\[data-chathead-stack\]\)/);
     const layout = css.slice(css.indexOf("/* Simple mode's floating head"), css.indexOf("/* Behind the composer"));
     const selectors = layout.match(/^\s*[.[][^{]*\{/gm)!.filter((selector) => !selector.includes("data-chathead-call"));
-    expect(selectors).toHaveLength(8);
-    for (const selector of selectors) expect(selector).toContain("[data-chathead-stacked]");
+    expect(selectors).toHaveLength(12);
+    for (const selector of selectors) expect(selector).toMatch(/\[data-chathead-(stacked|phone)\]/);
   });
 
   it("gives the editor its own line above the composer's footer of controls", () => {
