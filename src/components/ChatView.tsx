@@ -95,8 +95,7 @@ import { ChatHeaderMenu, ChatMoreMenu } from "./ChatMoreMenu"; import { sharedDe
 import { useChatFindRequests, useChatFindShortcut } from "@/lib/chat-find";
 import { CitationSelectionToolbar, SentCitations } from "./CitationUI";
 import { SpeakButton, speakReady } from "./SpeakButton";
-import { CallOverlay } from "./CallView";
-import { LiveCallBar } from "./LiveCallBar";
+import { CallSlot } from "./CallView";
 import { BotExchangeLine } from "./BotExchangeLine";
 import { LiveCallChip } from "./LiveCallPill";
 import { effectivePlace, type EffectivePlace } from "@/lib/place";
@@ -754,7 +753,7 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
   useChatFindShortcut(inForkPanel, state.forkPanelOpen, setFindOpen);
 
   const { messages: allMessages, activeLeafId } = bot;
-  const messages = useMemo(() => visibleMessages({ messages: allMessages, activeLeafId }), [allMessages, activeLeafId]), turnsCallRows = useTurnsCallRows(bot.threadId), chatMessages = useMemo(() => withTurnsCallRows(chatActivityMessages(messages, advanced, activity, bot.pinnedMessageId), turnsCallRows), [advanced, activity, messages, bot.pinnedMessageId, turnsCallRows]);
+  const messages = useMemo(() => visibleMessages({ messages: allMessages, activeLeafId }), [allMessages, activeLeafId]), turnsCallRows = useTurnsCallRows(advanced ? undefined : bot.threadId), chatMessages = useMemo(() => withTurnsCallRows(chatActivityMessages(messages, advanced, activity, bot.pinnedMessageId), turnsCallRows), [advanced, activity, messages, bot.pinnedMessageId, turnsCallRows]);
   const pinnedSignIns = useMemo(() => messages.filter(isPinnedSignIn).map((m) => ({ message: m, botId: bot.id, botName: bot.name, color: bot.color, threadId: bot.threadId })), [messages, bot.id, bot.name, bot.color, bot.threadId]);
   const pinnedSignInIds = useMemo(() => new Set(pinnedSignIns.map((card) => card.message.id)), [pinnedSignIns]);
   const lookups = useMemo(() => transcriptLookups(allMessages, messages), [allMessages, messages]);
@@ -1042,7 +1041,7 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
       <ChatErrorBanner message={state.error} onDismiss={() => dispatch({ type: "error", message: null })} />
       <ChatNotice notice={state.notice} />
       <UnreadContextOverlay messages={chatMessages} windowedMessages={windowedMessages} unreadMessageId={unreadDivider.messageId} scrollRef={scrollRef} visitKey={`${bot.id}:${bot.threadId}:${openedAt}`} onJump={(messageId) => dispatch({ type: "focusMessage", threadId: bot.threadId, messageId })} />
-      <PinnedSignInSlot cards={pinnedSignIns} /><LiveCallBar bot={bot} /><CallOverlay bot={bot} />
+      <PinnedSignInSlot cards={pinnedSignIns} /><CallSlot bot={bot} place="header" />
       {advanced && <ThreadGoals key={bot.threadId} thread={bot} botId={bot.id} canSwitchVersion={canWrite === true} inForkPanel={inForkPanel} />}
       </GlassBar>
 
@@ -1146,6 +1145,7 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
       {skillBurger && <SkillBurgerSlot botId={bot.id} threadId={bot.threadId} busy={Boolean(bot.busy)} canWrite={mayWrite} messages={messages} liveTools={liveTools} transcriptKey={transcriptKey} />}
       {showJumpToLatest && <div className="relative"><JumpToLatestButton onClick={jumpToLatest} className="pointer-events-auto bottom-2" /></div>}
       {atLatest && <BotExchangeLine />}<UpgradeCardSlot bot={bot} messages={messages} show={atLatest} />
+      <CallSlot bot={bot} place="composer" />
       {canWrite === false ? (
         <NewConversationInstead bot={bot} onNew={() => dispatch({ type: "newTask", botId: bot.id })} />
       ) : (

@@ -2,10 +2,10 @@
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Message } from "@/state/store";
-import { clearTurnsCallRowsForTest, recordTurnsCall } from "@/lib/turns-call-log";
+import { clearTurnsCallRowsForTest, joinTurnsCall, leaveTurnsCall, noteTurnsCallLine } from "@/lib/turns-call-log";
 import { CallRecordRow } from "./CallRecordRow";
 
 const at = 1_700_000_000_000;
@@ -106,8 +106,14 @@ describe("CallSheet", () => {
     expect(sheet()).toBeNull();
   });
 
-  it("opens a Take turns call kept on this device, marked so, with what the bot said aloud", () => {
-    recordTurnsCall({ botId: "kiwi", threadId: "t", startedAt: at - 30_000, endedAt: at, spoken: [{ at: at - 20_000, text: "Here are your two issues." }] });
+  it("opens a Take turns call kept on this device, marked so, with what each side said aloud", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(at);
+    joinTurnsCall("kiwi", "t", at - 30_000);
+    noteTurnsCallLine("kiwi", "you", "Which two issues?", at - 25_000);
+    noteTurnsCallLine("kiwi", "bot", "Here are your two issues.", at - 20_000);
+    leaveTurnsCall("kiwi", "t");
+    await Promise.resolve();
+    now.mockRestore();
     const local = msg("local-turns-kiwi-" + String(at - 30_000), { kind: "call" });
     flushSync(() => root.render(createElement(CallRecordRow, { message: local, transcript, botName: "Kiwi", threadId: "t", busy: false, hasMore: false })));
     const row = host.querySelector<HTMLElement>('[data-testid="call-record"]')!;
@@ -115,9 +121,11 @@ describe("CallSheet", () => {
     expect(row.textContent).toContain("Voice chat· 0:30· On this device only");
     openSheet();
     const text = sheet()!.textContent ?? "";
-    expect(text).toContain("Here are your two issues.");
+    expect(text.indexOf("Which two issues?")).toBeGreaterThan(-1);
+    expect(text.indexOf("Here are your two issues.")).toBeGreaterThan(text.indexOf("Which two issues?"));
+    expect(sheet()!.querySelector("[data-call-said]")!.textContent).toBe("Which two issues?");
     expect(text).not.toContain("MOCA-295");
-    expect(text).toContain("Kept in this window until the app reloads.");
+    expect(text).toContain("What you and Kiwi said aloud on this call. Kept in this window until the app reloads.");
     clearTurnsCallRowsForTest();
   });
 });

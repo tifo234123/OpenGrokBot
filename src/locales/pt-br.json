@@ -9646,6 +9646,8 @@
   "call.turns.releaseToSend": "Solte {keys} para enviar…",
   "call.turns.saySomething": "Diga alguma coisa…",
   "call.turns.tryMicrophone": "Tentar usar o microfone novamente",
+  "call.card.transcript": "Transcrição",
+  "call.card.you": "Você",
   "meeting.stage.label": "Reunião no {platform}",
   "meeting.stage.starting": "Preparando",
   "meeting.stage.joining": "Entrando",

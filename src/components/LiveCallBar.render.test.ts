@@ -80,10 +80,27 @@ describe("LiveCallBar", () => {
     configureLiveMedia({ getUserMedia: () => new Promise<MediaStream>(() => {}) });
     void startLiveCall({ botId: bot.id, threadId: bot.threadId });
     const markup = render(createElement(LiveCallBar, { bot }));
-    expect(markup).toContain("Live with Atlas · Connecting…");
+    expect(markup).toContain('aria-label="Live with Atlas"');
+    expect(markup).toMatch(/<p role="status"[^>]*class="sr-only">Connecting…<\/p>/);
+    expect(markup).toMatch(/<p[^>]*data-call-words="state"[^>]*>Connecting…<\/p>/);
+    expect(markup).not.toContain("Live with Atlas · ");
+    expect(markup).toContain("data-call-grabber");
     expect(markup).toContain('aria-label="Call settings"');
     expect(markup).toContain('aria-label="Mute"');
     expect(markup).toContain('aria-label="Hang up"');
+  });
+
+  it("is the card with its status line and transcript button in Advanced mode", () => {
+    mode.advanced = true;
+    vi.stubGlobal("window", { ogb: { speechStop: vi.fn(async () => {}) } });
+    configureLiveMedia({ getUserMedia: () => new Promise<MediaStream>(() => {}) });
+    void startLiveCall({ botId: bot.id, threadId: bot.threadId });
+    const markup = render(createElement(LiveCallBar, { bot }));
+    expect(markup).toContain('data-call-card="advanced"');
+    expect(markup).toMatch(/<p role="status" class="mt-1\.5 truncate[^"]*">Live with Atlas · Connecting…<\/p>/);
+    expect(markup).toContain('aria-label="Transcript"');
+    expect(markup).toContain('aria-label="Call settings"');
+    expect(markup).not.toContain("data-call-grabber");
   });
 
   it("takes clicks itself, inside the composer dock that lets them through", () => {

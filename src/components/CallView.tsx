@@ -24,7 +24,8 @@ import { pushToTalkKeys, usePushToTalk } from "@/lib/push-to-talk";
 import { BotAvatar } from "./Avatar";
 import { navigateThreadMenu } from "./BotProjects";
 import { LiveKeyNeeded } from "./LiveKeyNeeded";
-import { liveLineHeldElsewhere } from "./LiveCallBar";
+import { LiveCallBar, liveLineHeldElsewhere } from "./LiveCallBar";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { isRoutineApproval, isSkillApproval, pendingApprovals, spokenApprovalPrompt } from "./PendingApproval";
 import { titledCard } from "./ApprovalCard";
 import { callStarted } from "@/lib/product-events";
@@ -39,7 +40,7 @@ import { openBotSettings } from "./bot-panel/panel-link";
 import { MENU_SHEET } from "./menu-recipe";
 import { TurnsCallBar } from "./TurnsCallBar";
 import { TurnsCallSettings } from "./call/TurnsCallSettings";
-import { recordTurnsCall, type TurnsCallSpokenLine } from "@/lib/turns-call-log";
+import { joinTurnsCall, leaveTurnsCall, noteTurnsCallLine, turnsCallHeld, turnsCallStartedAt } from "@/lib/turns-call-log";
 import type { KeyId } from "./keys/key-catalog";
 
 type Phase = "listening" | "sending" | "working" | "speaking";
@@ -521,6 +522,13 @@ export function CallModeMenu({ id, mode, onChoose, onClose, placement = "header"
   );
 }
 
+/** A chat draws this twice: Simple mode's call sits under the header, Advanced mode's over the composer. */
+export function CallSlot({ bot, place }: { bot: Bot; place: "header" | "composer" }) {
+  const advanced = useAdvancedMode();
+  if (advanced !== (place === "composer")) return null;
+  return <><LiveCallBar bot={bot} /><CallOverlay bot={bot} /></>;
+}
+
 export function CallOverlay({ bot }: { bot: Bot }) {
   const active = useOnCall() === bot.id;
   const media = useLiveMedia();
@@ -559,8 +567,7 @@ function Call({ bot }: { bot: Bot }) {
       !message.card.dismissed,
   );
 
-  const [startedAt] = useState(() => Date.now());
-  const spokenLog = useRef<TurnsCallSpokenLine[]>([]);
+  const [startedAt] = useState(() => turnsCallStartedAt(bot.id) ?? Date.now());
   const spokenIds = useRef<Set<string>>(new Set());
   const earlier = useRef<ReadonlySet<string>>(new Set());
   const started = useRef(false);
@@ -617,8 +624,17 @@ function Call({ bot }: { bot: Bot }) {
       // mic.
       move("speaking");
       hush();
-      spokenLog.current.push({ at: Date.now(), text });
-      await speaker.speak(text, { botId: bot.id, voiceId: bot.voice, playbackRate: playbackRate.current });
+      let aloudAt = 0;
+      const spoken = speaker.speak(text, { botId: bot.id, voiceId: bot.voice, playbackRate: playbackRate.current });
+      const unwatch = speaker.subscribe((snapshot) => {
+        if (!aloudAt && snapshot.status === "speaking") aloudAt = Date.now();
+      });
+      try {
+        await spoken;
+      } finally {
+        unwatch();
+      }
+      if (aloudAt) noteTurnsCallLine(bot.id, "bot", text, aloudAt);
       return alive.current && currentCall() === bot.id && sayGeneration.current === mine;
     },
     [bot.id, bot.voice, hush, move],
@@ -635,15 +651,14 @@ function Call({ bot }: { bot: Bot }) {
   const threadId = bot.threadId;
   useEffect(() => {
     alive.current = true;
+    joinTurnsCall(bot.id, threadId, startedAt);
     return () => {
       alive.current = false;
       sayGeneration.current += 1;
+      if (speaker.isSpeaking()) speaker.stop();
+      leaveTurnsCall(bot.id, threadId, (kept) => !isNewChatThread(kept));
       // StrictMode remounts effects once in development; a microtask tells that probe from real navigation.
-      deferCallCleanup(bot.id, () => alive.current);
-      queueMicrotask(() => {
-        if (alive.current || !threadId || isNewChatThread(threadId)) return;
-        recordTurnsCall({ botId: bot.id, threadId, startedAt, endedAt: Date.now(), spoken: spokenLog.current });
-      });
+      deferCallCleanup(bot.id, () => alive.current || turnsCallHeld(bot.id, threadId));
     };
   }, [bot.id, threadId, startedAt]);
 
@@ -660,6 +675,7 @@ function Call({ bot }: { bot: Bot }) {
       if (line.partial !== false) return;
       const said = line.text.trim();
       if (!said) return listen();
+      noteTurnsCallLine(bot.id, "you", said);
 
       const open = askedApproval.current;
       if (open) {
@@ -849,6 +865,13 @@ function Call({ bot }: { bot: Bot }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [bot.id, stopReading]);
 
+  const silence = () => {
+    mutedRef.current = true;
+    sayGeneration.current += 1;
+    speaker.stop();
+    hush();
+  };
+
   const toggleMute = () => {
     const next = !mutedRef.current;
     mutedRef.current = next;
@@ -876,23 +899,27 @@ function Call({ bot }: { bot: Bot }) {
           ? t("call.turns.speaking")
           : t("chat.activity.working");
   const prompt = muted ? "" : pushToTalk ? t("call.turns.releaseToSend", { keys: pushToTalkKeys() }) : t("call.turns.saySomething");
+  const idle = phase === "listening" && !heard;
+  const advanced = useAdvancedMode();
 
   return (
     <TurnsCallBar
       callId={bot.id}
       label={t("call.turns.with", { name: bot.name })}
       keysHint={t("call.turns.keysHint", { keys: pushToTalkKeys() })}
-      avatar={<BotAvatar bot={bot} state={mascotState} size={36} />}
+      advanced={advanced}
+      avatar={<BotAvatar bot={bot} state={mascotState} size={advanced ? 28 : 36} />}
       screenAvatar={(idle) => idle ? <BotAvatar bot={bot} size={64} motion={idle.motion} motionKey={idle.motionKey} /> : <BotAvatar bot={bot} state={mascotState} size={64} />}
       startedAt={startedAt}
-      settings={(_close, hide) => <TurnsCallSettings onLeave={hide} />}
+      settings={({ leave }) => <TurnsCallSettings leave={leave} />}
       name={bot.name}
       tint={bot.color}
       phase={phase}
       status={status}
       lines={turnsCallLines(messages, earlier.current)}
       live={phase === "listening" ? heard : ""}
-      hint={phase === "listening" && !heard ? prompt : ""}
+      hint={idle ? prompt : ""}
+      holdHint={idle && !muted && !pushToTalk && bridge?.speechFinish ? t("call.turns.sayOrHold", { keys: pushToTalkKeys() }) : ""}
       level={level}
       muted={muted}
       reading={speaker.isSpeaking()}
@@ -901,6 +928,7 @@ function Call({ bot }: { bot: Bot }) {
       error={speech.error}
       onMute={toggleMute}
       onEnd={() => endCall(bot.id)}
+      onSilence={silence}
       onStopReading={stopReading}
       onRetry={listen}
     />

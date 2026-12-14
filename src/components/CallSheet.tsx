@@ -8,6 +8,7 @@ import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { callConversation, type CallConversationEntry, type CallRecordLine } from "@/lib/call-record";
 import { intlLocale, t } from "@/lib/i18n";
 import { activityStepLabel } from "@/lib/live-activity";
+import type { TurnsCallLine } from "@/lib/turns-call-log";
 import type { Message } from "@/state/store";
 import type { LiveSpokenLine } from "../../shared/wire";
 import { approvalCardOutcome, toolLabel } from "./ApprovalCard";
@@ -68,6 +69,7 @@ export function CallLineItem({ line, busy }: { line: CallRecordLine; busy: boole
 
 type Block =
   | Extract<CallConversationEntry, { kind: "said" | "answer" | "spoken" }>
+  | { kind: "heard"; id: string; text: string }
   | { kind: "lines"; id: string; lines: CallRecordLine[] };
 
 function blocksOf(entries: readonly CallConversationEntry[]): Block[] {
@@ -84,7 +86,6 @@ function blocksOf(entries: readonly CallConversationEntry[]): Block[] {
   return blocks;
 }
 
-/** What the sheet shows of one call: a Live call's record from the server, or a Take turns call this window kept. */
 export interface CallSheetRecord {
   /** Absent for a call kept on this device: no request in the chat names it. */
   callId?: string;
@@ -93,11 +94,16 @@ export interface CallSheetRecord {
   seconds: number;
   title?: string;
   spoken?: readonly LiveSpokenLine[];
+  /** Both sides of a call kept on this device; the sheet then shows these and nothing from the chat. */
+  lines?: readonly TurnsCallLine[];
+}
+
+function keptBlocks(lines: readonly TurnsCallLine[]): Block[] {
+  return lines.map((line, index) => ({ kind: line.who === "you" ? "heard" : "spoken", id: `kept-${index}`, text: line.text }));
 }
 
 export function CallSheet({ record, local = false, transcript, botName, threadId, busy, partial, onClose }: {
   record: CallSheetRecord;
-  /** Kept on this device only, not on the server. */
   local?: boolean;
   transcript: readonly Message[];
   botName: string;
@@ -109,8 +115,8 @@ export function CallSheet({ record, local = false, transcript, botName, threadId
   const dialog = useRef<HTMLDivElement>(null);
   useModalDialog(dialog, onClose);
   const call = record;
-  const { callId, spoken } = call;
-  const blocks = useMemo(() => blocksOf(callConversation(transcript, callId ?? "", spoken)), [transcript, callId, spoken]);
+  const { callId, spoken, lines } = call;
+  const blocks = useMemo(() => (lines ? keptBlocks(lines) : blocksOf(callConversation(transcript, callId ?? "", spoken))), [transcript, callId, spoken, lines]);
   const title = call.title?.trim() || t("chat.callRecord.voiceChat");
   const when = new Date(call.startedAt || call.endedAt).toLocaleString(intlLocale(), { dateStyle: "medium", timeStyle: "short" });
   return createPortal(
@@ -169,11 +175,11 @@ function SheetBlock({ block, busy, threadId }: { block: Block; busy: boolean; th
       </ul>
     );
   }
-  if (block.kind === "said") {
+  if (block.kind === "said" || block.kind === "heard") {
     return (
       <div className="flex justify-end">
-        <div className="w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl bg-bubble-user px-3.5 py-2 text-[14px] leading-relaxed text-ink">
-          {block.message.text}
+        <div data-call-said className="w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl bg-bubble-user px-3.5 py-2 text-[14px] leading-relaxed text-ink">
+          {block.kind === "said" ? block.message.text : block.text}
         </div>
       </div>
     );

@@ -6,8 +6,7 @@ import { openBotSettings } from "../bot-panel/panel-link";
 import { VoiceHearingSetting } from "../VoiceHearingSetting";
 import { VoicePlaybackRateSetting } from "../VoicePlaybackRateSetting";
 
-/** A Take turns call's settings: the bot's voice opens its voice page; speed and the language it hears change here. */
-export function TurnsCallSettings({ onLeave }: { onLeave: () => void }) {
+export function TurnsCallSettings({ leave }: { leave: (then: () => void) => void }) {
   const dispatch = useStoreDispatch();
   return (
     <div
@@ -19,10 +18,7 @@ export function TurnsCallSettings({ onLeave }: { onLeave: () => void }) {
       <button
         type="button"
         className="flex items-center justify-between gap-4 rounded-t-xl px-3 py-2.5 text-start hover:bg-ink/[0.06]"
-        onClick={() => {
-          onLeave();
-          openBotSettings(dispatch, "voice");
-        }}
+        onClick={() => leave(() => openBotSettings(dispatch, "voice"))}
       >
         <span className="text-[14px] font-medium leading-5">{t("call.screen.voice")}</span>
         <ChevronRight className="size-4 text-ink-tertiary rtl:-scale-x-100" aria-hidden="true" />

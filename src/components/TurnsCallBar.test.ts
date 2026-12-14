@@ -17,11 +17,36 @@ window.ogb = {
   onSpeechEnd: () => () => {},
 } as unknown as typeof window.ogb;
 
+const mode = vi.hoisted(() => ({ advanced: false }));
+vi.mock("@/lib/interface-mode", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/interface-mode")>(),
+  useAdvancedMode: () => mode.advanced,
+}));
+
 const { CallOverlay } = await import("./CallView");
 const { BotEditorStore, initialState, reducer } = await import("@/state/store");
 const { currentCall, endCall, startCall } = await import("@/lib/call");
 const { speaker } = await import("@/lib/tts");
 const { clearTurnsCallRowsForTest, localTurnsCall, useTurnsCallRows } = await import("@/lib/turns-call-log");
+
+const voice = speaker as unknown as { set(next: { status: "idle" | "speaking" }): void };
+const aloud = async () => {
+  await Promise.resolve();
+  voice.set({ status: "speaking" });
+  voice.set({ status: "idle" });
+};
+const settle = async () => {
+  for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
+};
+function keptRows(): readonly string[] {
+  let ids: readonly string[] = [];
+  function Rows() {
+    ids = useTurnsCallRows("thread-ada").map((row) => row.id);
+    return null;
+  }
+  flushSync(() => root.render(createElement(Rows)));
+  return ids;
+}
 
 const said = (id: string, text: string, role: "bot" | "user" = "bot"): Message => ({ id, role, kind: "text", text, at: 1 });
 const ada = (messages: Message[]): Bot => ({
@@ -56,15 +81,17 @@ afterEach(() => {
   container.remove();
   endCall();
   speak.mockRestore();
+  mode.advanced = false;
+  clearTurnsCallRowsForTest();
 });
 
-describe("a Take turns call as a bar over the composer", () => {
+describe("a Take turns call as a bar under the chat's header", () => {
   it("shows who, that it listens, and the words heard, with Mute and Hang up, and no full-screen cover", () => {
     show(ada([said("m1", "Hi")]));
     expect(bar()?.dataset.turnsCallBar).toBe("listening");
     expect(bar()?.getAttribute("aria-label")).toBe("Call with Ada");
     expect(bar()?.textContent).toContain("Listening");
-    expect(bar()?.textContent).toContain("Say something…");
+    expect(container.querySelector("[data-call-words]")?.textContent).toMatch(/^Say something, or hold .+ to talk$/);
     expect(container.querySelector(".backdrop-blur-sm")).toBeNull();
     expect(speechStart).toHaveBeenCalledTimes(1);
     flushSync(() => transcripts.forEach((cb) => cb({ text: "what's on today", partial: true })));
@@ -108,22 +135,92 @@ describe("a Take turns call as a bar over the composer", () => {
     menu.remove();
   });
 
-  it("leaves a row on this device when it ends, with what the bot said aloud", async () => {
-    await Promise.resolve();
-    clearTurnsCallRowsForTest();
+  it("leaves a row on this device when it ends, with what the person said and what the bot said aloud", async () => {
+    speak.mockImplementation(aloud);
     show(ada([said("m1", "Hi")]));
+    flushSync(() => transcripts.forEach((cb) => cb({ text: "what's on today", partial: false })));
     show(ada([said("m1", "Hi"), said("m2", "Here's today.")]));
+    await settle();
     flushSync(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
     flushSync(() => root.render(null));
-    await Promise.resolve();
-    let ids: readonly string[] = [];
-    function Rows() {
-      ids = useTurnsCallRows("thread-ada").map((row) => row.id);
-      return null;
-    }
-    flushSync(() => root.render(createElement(Rows)));
+    await settle();
+    const ids = keptRows();
     expect(ids).toHaveLength(1);
-    expect(localTurnsCall(ids[0]!)?.spoken.map((line) => line.text)).toEqual(["Here's today."]);
-    clearTurnsCallRowsForTest();
+    expect(localTurnsCall(ids[0]!)?.lines.map((line) => `${line.who}: ${line.text}`)).toEqual(["you: what's on today", "bot: Here's today."]);
+  });
+
+  it("keeps no line for a reply whose voice never started", async () => {
+    show(ada([said("m1", "Hi")]));
+    flushSync(() => transcripts.forEach((cb) => cb({ text: "hello", partial: false })));
+    show(ada([said("m1", "Hi"), said("m2", "Here's today.")]));
+    await settle();
+    expect(speak).toHaveBeenCalledTimes(1);
+    flushSync(() => root.render(null));
+    await settle();
+    const ids = keptRows();
+    expect(localTurnsCall(ids[0]!)?.lines.map((line) => line.who)).toEqual(["you"]);
+  });
+
+  it("leaves no row for a call where nothing was heard or said", async () => {
+    show(ada([said("m1", "Hi")]));
+    flushSync(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    flushSync(() => root.render(null));
+    await settle();
+    expect(keptRows()).toEqual([]);
+  });
+
+  it("hangs up and stops the microphone when the chat that shows it goes away", async () => {
+    show(ada([]));
+    speechStop.mockClear();
+    flushSync(() => root.render(null));
+    await settle();
+    expect(currentCall()).toBeNull();
+    expect(speechStop).toHaveBeenCalled();
+  });
+
+  it("stops the microphone the moment Hang up is pressed, and says so until the bar has left", () => {
+    vi.useFakeTimers();
+    try {
+      show(ada([]));
+      speechStop.mockClear();
+      speechStart.mockClear();
+      flushSync(() => button("Hang up")!.click());
+      expect(speechStop).toHaveBeenCalled();
+      expect(speak).not.toHaveBeenCalled();
+      expect(currentCall()).toBe("ada");
+      expect(container.querySelector("[data-call-words]")?.textContent).toBe("Hanging up…");
+      flushSync(() => vi.advanceTimersByTime(300));
+      expect(speechStart).not.toHaveBeenCalled();
+      expect(currentCall()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("a Take turns call in Advanced mode", () => {
+  it("is the card over the composer: its status in sight, the lines said, and the transcript button", () => {
+    mode.advanced = true;
+    show(ada([said("m1", "Hi")]));
+    show(ada([said("m1", "Hi"), said("m2", "What's on today?", "user"), said("m3", "Two meetings.")]));
+    const card = container.querySelector<HTMLElement>('[data-call-card="advanced"]')!;
+    expect(card.dataset.turnsCallBar).toBeDefined();
+    expect(card.className).toContain("call-card");
+    expect(card.querySelector("[data-call-grabber]")).toBeNull();
+    expect(card.querySelector('[role="status"]')!.className).not.toContain("sr-only");
+    expect([...card.querySelectorAll("[data-call-line]")].map((line) => line.textContent)).toEqual(["You: What's on today?", "Ada: Two meetings."]);
+    flushSync(() => button("Transcript")!.click());
+    expect(card.querySelectorAll("[data-call-line]")).toHaveLength(0);
+    expect(button("Transcript")!.getAttribute("aria-pressed")).toBe("false");
+    expect(button("Hang up")!.className).toBe("call-chip");
+  });
+
+  it("says Say something… while it listens, and hangs up at once", () => {
+    mode.advanced = true;
+    show(ada([]));
+    expect(bar()?.textContent).toContain("Listening");
+    expect(container.querySelector("[data-call-words]")?.textContent).toBe("Say something…");
+    flushSync(() => button("Hang up")!.click());
+    expect(currentCall()).toBeNull();
   });
 });

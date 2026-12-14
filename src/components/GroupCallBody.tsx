@@ -13,6 +13,7 @@ import { pushToTalkKeys, usePushToTalk } from "@/lib/push-to-talk";
 import type { Bot, Group, Message } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { t } from "@/lib/i18n";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { BotAvatar } from "./Avatar";
 import { callSpeechEndFix, callSpeechEndNote, speechBridge } from "@/lib/speech";
 import { callPauseMs } from "../../shared/live-call";
@@ -41,6 +42,7 @@ export default function GroupCall({ group, members }: { group: Group; members: B
   // One bridge for the whole call: a voice change mid-call must not stop or hear through another.
   const [bridge] = useState(() => speechBridge(config));
   const speech = useSpeech();
+  const advanced = useAdvancedMode();
   const initialPhase: Phase = group.working || group.busyBotId ? "working" : "listening";
   const [phase, setPhase] = useState<Phase>(initialPhase);
   const [heard, setHeard] = useState("");
@@ -461,6 +463,7 @@ export default function GroupCall({ group, members }: { group: Group; members: B
 
   return (
     <TurnsCallBar
+      advanced={advanced}
       callId={group.id}
       label={t("call.turns.with", { name: groupDisplayName(group) })}
       keysHint={t("call.group.keysHint", { keys: pushToTalkKeys() })}

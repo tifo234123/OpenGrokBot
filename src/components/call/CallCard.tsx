@@ -17,6 +17,13 @@ export interface CallCardControl {
   chord?: { text: string; aria: string };
 }
 
+export interface CallSettingsControls {
+  /** Closes the settings and returns to the call screen's gear. */
+  close: () => void;
+  /** Takes the call screen away at once, then runs `then`: for a setting that opens elsewhere in the app. */
+  leave: (then: () => void) => void;
+}
+
 export interface CallCardProps {
   label: string;
   /** The tooltip over the whole bar: the call's keys. */
@@ -28,7 +35,10 @@ export interface CallCardProps {
   /** The mascot on the full call screen; `idle` is set while the call is silent, for a mascot at rest that blinks now and
    * then. The bar's own avatar when absent. */
   screenAvatar?: (idle: CallIdleBeat | null) => ReactNode;
-  status: ReactNode;
+  /** What the call is doing, read out when it changes. Never a running clock. */
+  announce: string;
+  /** A state worth showing under the bar: connecting, working, muted. Empty while the call simply listens or speaks. */
+  state?: string;
   /** Epoch ms the call began, for the full screen's clock; null while it connects. */
   startedAt?: number | null;
   level: number | null;
@@ -39,9 +49,11 @@ export interface CallCardProps {
   live?: string;
   hint?: string;
   mute: CallCardControl & { onClick: () => void };
-  hangUp: CallCardControl & { onClick: () => void };
+  /** `silence` is for a hang-up that removes the bar: it stops the microphone and the voice at once, and `onClick` follows
+   * when the bar has left. Without it `onClick` runs at once and the bar stays until its owner takes it away. */
+  hangUp: CallCardControl & { onClick: () => void; silence?: () => void };
   /** The in-call settings, shown on the full screen under the clock. */
-  settings?: (closeSettings: () => void, hideScreen: () => void) => ReactNode;
+  settings?: (controls: CallSettingsControls) => ReactNode;
   /** Buttons before the standard ones, such as Stop reading. */
   leading?: ReactNode;
   /** Lines under the bar: notes and errors. */
@@ -65,21 +77,34 @@ type Screen = "closed" | "open" | "closing";
 /** A call as a glass bar under the chat's header: the bot's mascot, its voice as a line, and the call's round buttons.
  * Pulling its grabber down, clicking it or pressing the down arrow on it drops the full call screen over the chat. */
 export const CallCard = forwardRef<HTMLDivElement, CallCardProps>(function CallCard({
-  label, keysHint, tint, botName, avatar, screenAvatar, status, startedAt, level, speaking, muted, ending = false, lines, live = "",
-  hint = "", mute, hangUp, settings, leading, children, dataset,
+  label, keysHint, tint, botName, avatar, screenAvatar, announce, state = "", startedAt, level, speaking, muted, ending = false, lines,
+  live = "", hint = "", mute, hangUp, settings, leading, children, dataset,
 }, ref) {
   const style = tint ? ({ "--call-tint": `var(--identity-${tint})` } as CSSProperties) : undefined;
   const grabberRef = useRef<HTMLButtonElement>(null);
+  const gearRef = useRef<HTMLButtonElement>(null);
   const screenId = useId();
   const [screen, setScreen] = useState<Screen>("closed");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((timer) => clearTimeout(timer)), []);
+  const clearTimers = () => {
+    timers.current.forEach((timer) => clearTimeout(timer));
+    timers.current = [];
+  };
+  useEffect(() => clearTimers, []);
   const later = (ms: number, run: () => void) => {
     if (reducedMotion()) return run();
     timers.current.push(window.setTimeout(run, ms));
   };
+
+  const afterScreen = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (screen !== "closed") return;
+    const then = afterScreen.current;
+    afterScreen.current = null;
+    then?.();
+  }, [screen]);
 
   const openScreen = (withSettings = false) => {
     setSettingsOpen(withSettings && Boolean(settings));
@@ -93,12 +118,20 @@ export const CallCard = forwardRef<HTMLDivElement, CallCardProps>(function CallC
       grabberRef.current?.focus();
     });
   };
+  const leaveScreen = (then: () => void) => {
+    afterScreen.current = then;
+    clearTimers();
+    setScreen("closed");
+    setSettingsOpen(false);
+  };
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    gearRef.current?.focus();
+  };
   const endCall = () => {
     if (ending || leaving) return;
-    if (screen !== "closed") {
-      hangUp.onClick();
-      return;
-    }
+    if (!hangUp.silence || screen !== "closed") return hangUp.onClick();
+    hangUp.silence();
     setLeaving(true);
     later(BAR_OUT_MS, hangUp.onClick);
   };
@@ -121,7 +154,10 @@ export const CallCard = forwardRef<HTMLDivElement, CallCardProps>(function CallC
   };
   const endPull = () => { pull.current = null; };
 
+  const shownState = leaving ? t("call.live.hangingUp") : state;
+  const said = leaving ? t("call.live.hangingUp") : announce;
   const caption = live || [...lines].reverse().find((line) => line.who === "bot")?.text || "";
+  const words = leaving ? "" : live;
   const muteButton = (
     <button
       type="button"
@@ -204,10 +240,15 @@ export const CallCard = forwardRef<HTMLDivElement, CallCardProps>(function CallC
           }}
         />
       </div>
-      <p role="status" className="sr-only">{status}</p>
-      {live
-        ? <p dir="auto" data-call-words className="mt-1.5 truncate px-4 text-center text-[12px] leading-4 text-ink-secondary">{live}</p>
-        : hint && <p data-call-words className="sr-only">{hint}</p>}
+      {screen === "closed" && <p role="status" data-call-announce className="sr-only">{said}</p>}
+      <p
+        dir="auto"
+        data-call-words={words ? "heard" : shownState ? "state" : "hint"}
+        aria-hidden={!words && Boolean(shownState) ? true : undefined}
+        className={cn("mt-1.5 h-4 truncate px-4 text-center text-[12px] leading-4", words ? "text-ink-secondary" : "text-ink-tertiary")}
+      >
+        {words || shownState || hint}
+      </p>
       {children}
       {screen !== "closed" && (
         <Layer modal>
@@ -218,17 +259,20 @@ export const CallCard = forwardRef<HTMLDivElement, CallCardProps>(function CallC
           botName={botName}
           avatar={screenAvatar ?? (() => avatar)}
           quiet={!speaking && callWaveMode(level, speaking) === "quiet"}
-          status={status}
+          announce={said}
+          state={shownState}
           startedAt={startedAt}
           caption={caption}
           muted={muted}
-          ending={ending}
+          ending={ending || leaving}
           closing={screen === "closing"}
           settingsOpen={settingsOpen}
-          settings={settings?.(() => setSettingsOpen(false), hideScreen)}
+          settings={settings?.({ close: closeSettings, leave: leaveScreen })}
+          gearRef={gearRef}
           mute={mute}
           hangUp={hangUp}
           onHide={hideScreen}
+          onCloseSettings={closeSettings}
           onToggleSettings={settings ? () => setSettingsOpen((open) => !open) : undefined}
         />
         </Layer>

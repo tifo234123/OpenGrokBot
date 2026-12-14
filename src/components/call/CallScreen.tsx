@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { ChevronUp, Mic, MicOff, PhoneOff, Settings } from "lucide-react";
 
 import { formatCallDuration } from "../../../shared/live-call";
@@ -16,7 +16,6 @@ export interface CallIdleBeat {
 const BLINK_EVERY_MS = 2_000;
 const BLINK_SPREAD_MS = 2_000;
 
-/** A blink every two to four seconds while `active`; none with reduced motion. */
 function useIdleBeat(active: boolean): CallIdleBeat | null {
   const [beat, setBeat] = useState(0);
   useEffect(() => {
@@ -48,10 +47,9 @@ export function useCallClock(startedAt: number | null | undefined): string | nul
   return startedAt == null ? null : formatCallDuration(Math.max(0, Math.floor((now - startedAt) / 1000)));
 }
 
-/** The call over the whole chat: who, how long, the last thing the bot said, and the call's three round buttons. */
 export function CallScreen({
-  id, label, style, botName, avatar, quiet, status, startedAt, caption, muted, ending, closing, settingsOpen, settings, mute, hangUp,
-  children, onHide, onToggleSettings,
+  id, label, style, botName, avatar, quiet, announce, state, startedAt, caption, muted, ending, closing, settingsOpen, settings, gearRef, mute,
+  hangUp, children, onHide, onCloseSettings, onToggleSettings,
 }: {
   id: string;
   label: string;
@@ -59,7 +57,8 @@ export function CallScreen({
   botName: string;
   avatar: (idle: CallIdleBeat | null) => ReactNode;
   quiet: boolean;
-  status: ReactNode;
+  announce: string;
+  state: string;
   startedAt?: number | null;
   caption: string;
   muted: boolean;
@@ -67,10 +66,12 @@ export function CallScreen({
   closing: boolean;
   settingsOpen: boolean;
   settings?: ReactNode;
+  gearRef: RefObject<HTMLButtonElement | null>;
   mute: CallCardControl & { onClick: () => void };
   hangUp: CallCardControl & { onClick: () => void };
   children?: ReactNode;
   onHide: () => void;
+  onCloseSettings: () => void;
   onToggleSettings?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -78,6 +79,10 @@ export function CallScreen({
   const clock = useCallClock(startedAt);
   const idle = useIdleBeat(quiet && !closing);
   const settingsId = useId();
+  const closeSettingsFromOutside = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!settingsOpen || !(event.target instanceof Element) || event.target.closest("[data-call-settings], [data-call-gear]")) return;
+    onCloseSettings();
+  };
   return (
     <div
       ref={ref}
@@ -89,6 +94,7 @@ export function CallScreen({
       data-call-screen={closing ? "closing" : "open"}
       className="call-screen fixed inset-0 z-[60] flex flex-col bg-app text-ink outline-none"
       style={style}
+      onPointerDown={closeSettingsFromOutside}
     >
       <div className="flex shrink-0 p-4">
         <button type="button" data-call-hide aria-label={t("call.screen.hide")} title={t("call.screen.hide")} className="call-round" onClick={onHide}>
@@ -98,8 +104,9 @@ export function CallScreen({
       <div className="-mt-6 flex shrink-0 flex-col items-center px-6 text-center">
         <span data-call-screen-mascot={idle ? "idle" : "active"}>{avatar(idle)}</span>
         <h2 className="mt-4 max-w-full truncate text-[20px] font-semibold tracking-[-0.01em]">{botName}</h2>
-        {clock !== null && <p data-call-clock className="mt-1 text-[15px] tabular-nums text-ink-tertiary">{clock}</p>}
-        <p role="status" className="sr-only">{status}</p>
+        <p data-call-clock aria-hidden={clock === null ? true : undefined} className="mt-1 h-5 text-[15px] leading-5 tabular-nums text-ink-tertiary">{clock ?? state}</p>
+        <p data-call-state aria-hidden="true" className="mt-0.5 h-4 max-w-full truncate text-[12px] leading-4 text-ink-tertiary">{clock === null ? "" : state}</p>
+        <p role="status" data-call-announce className="sr-only">{announce}</p>
       </div>
       {settingsOpen && settings && (
         <div id={settingsId} data-call-settings className="mx-auto mt-6 flex w-full max-w-[30rem] justify-center px-4">{settings}</div>
@@ -128,6 +135,7 @@ export function CallScreen({
         {settings && onToggleSettings && (
           <button
             type="button"
+            ref={gearRef}
             data-size="lg"
             data-call-gear
             aria-label={t("call.live.settings")}
@@ -147,8 +155,7 @@ export function CallScreen({
           data-size="lg"
           disabled={ending}
           aria-label={hangUp.label}
-          aria-keyshortcuts={hangUp.chord?.aria}
-          title={title(hangUp)}
+          title={hangUp.label}
           className="call-round"
           onClick={hangUp.onClick}
         >
