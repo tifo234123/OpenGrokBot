@@ -8,7 +8,6 @@ import { SIMPLE_CONTROL } from "./composer-simple";
 export function ComposerMicButton({ recording, size, quiet, onToggle }: {
   recording: boolean;
   size: "size-8" | "size-9";
-  /** A bare glyph, as Advanced mode and the phone dock draw their controls, in place of Simple mode's tinted disc. */
   quiet: boolean;
   onToggle: () => void;
 }) {
