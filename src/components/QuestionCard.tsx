@@ -133,6 +133,9 @@ export function QuestionCard({
   const letteredCard = lettered && bareChoices(questions) && title !== null && !subtitle && card.questionRequest?.origin !== "output";
   const settled = Boolean(card.answered || card.expired || card.stopped);
   const settledPick = settled && letteredCard ? pickedChoice(card, questions) : -1;
+  if (letteredCard && card.dismissed && !card.answeredText && !card.stopped && !card.expired) {
+    return <div className="w-full max-w-[560px]"><LetteredQuestion ariaLabel={t("question.aria.card")} title={title ?? ""} choices={[]} chosen={null} dismissed accent={asker} /></div>;
+  }
   if (settled && settledPick < 0) return <SettledQuestion card={card} questions={questions} />;
 
   const draft = drafts[currentIndex] ?? EMPTY;
@@ -187,10 +190,7 @@ export function QuestionCard({
   const dismiss = card.questionRequest?.declinable && !sending ? () => dispatch({ type: "decideRequest", threadId, requestId: card.requestId!, behavior: "deny", onError: () => setFailed(true) }) : undefined;
 
   if (letteredCard) {
-    const reply = freeText && !settled ? (
-      <AskReply label={t("question.somethingElse")} placeholder={t("question.somethingElse")} color={asker?.color} value={draft.custom}
-        onChange={(value) => update(currentIndex, { custom: value })} onSend={typed} sending={sending && !sent?.label} maxLength={MAX_CUSTOM_ANSWER} />
-    ) : undefined;
+    const ownAnswer = freeText && !settled ? { onSend: typed, sending: sending && !sent?.label, maxLength: MAX_CUSTOM_ANSWER } : undefined;
     const labels = current.options.map((option) => option.label);
     return (
       <div className="w-full max-w-[560px]">
@@ -208,7 +208,7 @@ export function QuestionCard({
           }}
           onDismiss={dismiss}
           dismissLabel={t("question.decline")}
-          reply={reply}
+          ownAnswer={ownAnswer}
           quiet={typedPast}
         />
         {failed && !settled && <AskError>{t("ask.error")}</AskError>}

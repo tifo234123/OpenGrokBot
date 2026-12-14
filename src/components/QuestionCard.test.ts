@@ -177,7 +177,7 @@ describe("QuestionCard", () => {
 });
 
 describe("Simple mode's lettered question", () => {
-  it("leads with the bot that asks, then the question, one lettered choice per option, and Or reply below under it", () => {
+  it("leads with the bot that asks, then the question, one lettered choice per option, and a field for the person's own answer", () => {
     const html = render(asked(), { lettered: true });
     expect(html).toContain("Ledger asks");
     expect(html).toMatch(/data-lettered-title=""[^>]*>Should I apply the fix to the pricing page\?</);
@@ -185,9 +185,23 @@ describe("Simple mode's lettered question", () => {
     for (const choice of CHOICES) expect(html).toContain(`>${choice}</span>`);
     expect(html.match(/data-ask-choice=""/g)).toHaveLength(3);
     expect(html).not.toContain("aria-keyshortcuts");
-    expect(html).toContain(">Or reply below</button>");
+    expect(html).toContain("Or type your own — whatever’s on your mind.");
+    expect(html).toMatch(/<input[^>]*data-lettered-own=""[^>]*placeholder="Type your own answer"/);
+    expect(html).not.toContain("Or reply below");
     expect(html).not.toContain("Submit");
     expect(html).not.toContain("<textarea");
+  });
+
+  it("keeps a dismissed question beside a Dismissed pill, with no choices", () => {
+    const html = render(asked({ answered: "deny", dismissed: true }), { lettered: true });
+    expect(html).toMatch(/data-lettered-title=""[^>]*>Should I apply the fix to the pricing page\?</);
+    expect(html).toMatch(/data-dismissed-pill=""[^>]*>Dismissed</);
+    expect(html).not.toContain("data-ask-choice");
+  });
+
+  it("marks the chosen option of an answered card with a check", () => {
+    const html = render(asked({ answered: "answer", answeredText: CHOICES[0] }), { lettered: true });
+    expect(html).toMatch(/aria-checked="true"[\s\S]*?<svg[^>]*lucide-check/);
   });
 
   it("folds a pick to the asker, the question and that one choice, its letter filled", () => {

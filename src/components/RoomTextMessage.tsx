@@ -12,6 +12,7 @@ import { splitTranscriptCitations, type CitationAttachment } from "@/lib/citatio
 import { highlightCitationSource } from "@/lib/citations-dom";
 import { cn } from "@/lib/cn";
 import { formatTime, type Bot, type Message } from "@/state/store";
+import { BotAvatar } from "./Avatar";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { useStoreRef } from "@/state/store-ref";
 import { isLiveReply, streamedReply, useLiveRow } from "@/state/live-reply";
@@ -58,6 +59,8 @@ interface RoomTextMessageProps {
   /** Drawn again in a new language. */
   locale: string;
   localVoice: boolean;
+  /** Simple mode: the sender's face beside the first bubble of its run, under its name; the bubbles after it keep the face's room. */
+  face?: "show" | "space";
 }
 
 /** Members are drawn by name and look, and spoken in their voice. */
@@ -70,6 +73,10 @@ function sameRow(previous: RoomTextMessageProps, next: RoomTextMessageProps): bo
 
 /** One text message in a room: drawn again only when its own props or the store slices it shows change, or, while it
  * streams, its words. */
+const RoomFace = memo(function RoomFace({ bot, name, color }: { bot?: Bot; name: string; color: string }) {
+  return <BotAvatar bot={bot ?? { name, color: color as Bot["color"] }} state="happy" size={20} motion="none" motionKey={0} animated={false} />;
+}, (a, b) => a.name === b.name && a.color === b.color && (a.bot === b.bot || (a.bot !== undefined && b.bot !== undefined && sameDrawnBots([a.bot], [b.bot]))));
+
 export const RoomTextMessage = memo(function RoomTextMessage({
   groupId,
   threadId,
@@ -85,6 +92,7 @@ export const RoomTextMessage = memo(function RoomTextMessage({
   canReact,
   phone,
   localVoice,
+  face,
 }: RoomTextMessageProps) {
   const m = useLiveRow(threadId, row);
   const dispatch = useStoreDispatch(), store = useStoreRef();
@@ -148,6 +156,11 @@ export const RoomTextMessage = memo(function RoomTextMessage({
             <ReplyAction onReply={() => onReply(m)} />
             {Boolean(display.trim()) && <CopyButton text={display} className={messageActionClass} />}
           </MessageActions>
+        )}
+        {face && !user && (
+          <span aria-hidden="true" data-room-face={face} className="room-face-slot">
+            {face === "show" && m.from && <RoomFace bot={speakerBot} name={m.from.name} color={m.from.color} />}
+          </span>
         )}
         <div
           data-chat-bubble={simple ? "simple" : ""} data-look={user ? "user-bubble" : "bot-bubble"}

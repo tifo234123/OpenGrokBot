@@ -13,6 +13,8 @@ import { RefusedHandoffChip } from "./RefusedHandoffChip";
 import { TeammateChip } from "./TeammateChip";
 import { ThreadChip } from "./ThreadChip";
 import { ToolActivity } from "./ToolActivity";
+import { MessagedEventLines } from "./chat-rows/EventLine";
+import { handoffResult } from "@/lib/handoff-result";
 import type { SubagentRecord } from "../../shared/subagents";
 
 export interface ChatRows {
@@ -41,13 +43,20 @@ export function useChatRows(): ChatRows {
 }
 
 export const ActivityChip = memo(function ActivityChip({ message, place = "auto", subagents = [] }: { message: Message; place?: EffectivePlace; subagents?: readonly SubagentRecord[] }) {
-  const { bots, dispatch, threadId } = useChatRows(), liveTools = use(LiveToolsContext);
+  const { bots, dispatch, threadId, simple, openedAt } = useChatRows(), liveTools = use(LiveToolsContext);
   const tool = message.tool;
   if (!tool) return null;
-  if (message.threadRef) return <ThreadChip message={message} threadId={threadId} />; if (message.relay) return <TeammateChip message={message} />; if (message.handoffRefused) return <RefusedHandoffChip message={message} />; if (message.checkBack) return <CheckBackLine line={message.checkBack} />;
+  if (message.threadRef) return <ThreadChip message={message} threadId={threadId} simple={simple} entering={message.at >= openedAt} />; if (message.relay) return <TeammateChip message={message} />; if (message.handoffRefused) return <RefusedHandoffChip message={message} />; if (message.checkBack) return <CheckBackLine line={message.checkBack} />;
   const comm = message.comm;
+  if (comm && simple) return <SimpleRoomHandoff message={message} comm={comm} bots={bots} dispatch={dispatch} entering={message.at >= openedAt} />;
   if (comm) return <RoomHandoffChip message={message} comm={comm} bots={bots} dispatch={dispatch} threadId={threadId} />;
   return <ToolActivity tool={tool} live={liveTools.has(message.id)} place={toolPlace(tool.name, place)} source={{ threadId, messageId: message.id }} subagents={subagents} />;
 });
 
 const RoomHandoffChip = ({ message, comm, bots, dispatch, threadId }: { message: Message; comm: NonNullable<Message["comm"]>; bots: readonly Bot[]; dispatch: Dispatch<Action>; threadId: string }) => { const store = useStoreRef(); return <HandoffChip message={message} bots={bots} threadId={threadId} title={t("chat.openConversationWith", { name: comm.withName })} onClick={() => openRoomThread(dispatch, comm, store.state().groups)} />; };
+
+const SimpleRoomHandoff = ({ message, comm, bots, dispatch, entering }: { message: Message; comm: NonNullable<Message["comm"]>; bots: readonly Bot[]; dispatch: Dispatch<Action>; entering: boolean }) => {
+  const store = useStoreRef();
+  return <MessagedEventLines bot={bots.find((bot) => bot.id === comm.withBotId)} name={comm.withName} color={comm.withColor} answered={Boolean(handoffResult(message))}
+    failed={message.tool?.ok === false} entering={entering} onOpen={() => openRoomThread(dispatch, comm, store.state().groups)} />;
+};

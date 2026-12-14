@@ -1,6 +1,7 @@
 // A teammate's hand-off, read in place of the asker's chat: the two bots' exchange, live, with no message box.
 import { createContext, Fragment, use, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronLeft } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, Lock } from "lucide-react";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { BotAvatar, InitialsAvatar } from "./Avatar";
 import { BotExchangeStatus } from "./BotExchangeLine";
 import { ChatMarkdown } from "./ChatMarkdown";
@@ -75,6 +76,7 @@ export function HandoffExchangeView({ exchange: { asker, helper, threadId, id, e
   const bots = useStoreSelector((state) => state.bots);
   const { dragProps, noDragStyle } = useCaptionChrome();
   const remoteClient = window.ogb?.remoteClient?.active === true;
+  const simple = !useAdvancedMode();
 
   useEffect(() => {
     let current = true;
@@ -152,7 +154,7 @@ export function HandoffExchangeView({ exchange: { asker, helper, threadId, id, e
                   <Face speaker={asker} bot={botOf(asker)} />
                   <span dir="auto" className="min-w-0 truncate text-[14px] font-medium leading-5">{asker.name}</span>
                 </button>
-                <ArrowLeftRight size={14} aria-hidden="true" className="shrink-0 text-ink-tertiary" />
+                {simple ? <ChevronLeft size={14} aria-hidden="true" className="shrink-0 text-ink-tertiary rtl:-scale-x-100" /> : <ArrowLeftRight size={14} aria-hidden="true" className="shrink-0 text-ink-tertiary" />}
                 <span className="flex min-w-0 items-center gap-2 py-[4.5px] pl-1">
                   <Face speaker={helper} bot={botOf(helper)} />
                   <span dir="auto" className="min-w-0 truncate text-[14px] font-medium leading-5">{helper.name}</span>
@@ -181,7 +183,8 @@ export function HandoffExchangeView({ exchange: { asker, helper, threadId, id, e
                 <Fragment key={row.id}>
                   {day && <DaySeparator at={row.at} today={today} simple />}
                   <div data-mid={row.id} data-side={row.side} className={cn("flex w-full flex-col", person ? "items-end" : "items-start", above && SIMPLE_STACKED)}>
-                    {!above && !person && (
+                    {!above && !person && simple && <div dir="auto" data-view-only-sender className="view-only-sender">{row.speaker.name}</div>}
+                    {!above && !person && !simple && (
                       <div className="mb-1"><ClusterLabel bot={botOf(row.speaker)} name={row.speaker.name} color={row.speaker.color ?? ""} /></div>
                     )}
                     <div
@@ -215,7 +218,17 @@ export function HandoffExchangeView({ exchange: { asker, helper, threadId, id, e
             )}
           </div>
         </div>
-        {id && <GlassBar edge="bottom" fade={!remoteClient} className="z-[25]"><BotExchangeStatus id={id} /></GlassBar>}
+        {(id || simple) && (
+          <GlassBar edge="bottom" fade={!remoteClient} className="z-[25]">
+            {id && <BotExchangeStatus id={id} />}
+            {simple && (
+              <div data-view-only-footer className="view-only-footer">
+                <span className="flex items-center gap-1.5"><Lock size={14} aria-hidden="true" />{t("chat.viewOnly.notice")}</span>
+                <button type="button" data-view-only-close onClick={onBack} className="ui-button ui-button-sm ui-button-pill">{t("chat.viewOnly.close")}</button>
+              </div>
+            )}
+          </GlassBar>
+        )}
       </GlassScrollFrame>
     </main>
   );

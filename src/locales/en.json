@@ -14295,5 +14295,19 @@
   "skills.modal.close": "Close",
   "skills.modal.loading": "Loading the skill…",
   "skills.modal.missing": "This skill isn't on this bot anymore.",
-  "skills.modal.readOnly": "This skill comes from outside the app, so it's read-only here."
+  "skills.modal.readOnly": "This skill comes from outside the app, so it's read-only here.",
+  "chat.event.createdRoutine": "Created routine",
+  "chat.event.updatedRoutine": "Updated routine",
+  "chat.event.pausedRoutine": "Paused routine",
+  "chat.event.resumedRoutine": "Resumed routine",
+  "chat.event.deletedRoutine": "Deleted routine",
+  "chat.event.renamedTo": "Renamed to",
+  "chat.event.messaged": "Messaged",
+  "chat.event.messageFrom": "Message from",
+  "chat.viewOnly.notice": "This chat is view-only",
+  "chat.viewOnly.close": "Close chat",
+  "question.typeYourOwn": "Or type your own — whatever’s on your mind.",
+  "question.typeYourAnswer": "Type your own answer",
+  "question.dismissed": "Dismissed",
+  "composer.mention.kindBot": "Bot"
 }

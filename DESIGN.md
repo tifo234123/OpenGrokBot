@@ -565,6 +565,23 @@ Motion explains a change. It never decorates.
   eyes follow, it blinks). Every change blends in over about 300ms, and it
   settles and stops when the reason ends.
 - **Simple mode's right panel**, by the owner's call (decisions D17 and U2, U6 of the parity plan), measured from the reference app where the recording shows it: a routine or Settings opens in the computer panel in place of the bot view with `panel-in` (240ms, the movement curve), and Back brings the bot view in from the start edge over the same 240ms, the push reversed (the reference app's timing is not measurable, so the token stands). The profile panel's selected tab is a filled pill that slides to the tab picked over 200ms. A routine run that is still going shows a gear turning once a second, linear, for as long as the run lasts; the reference app shows it spinning without a measurable speed. All three hold still with reduced motion.
+- **Chat rows, Simple mode only, by the owner's call** (matching the reference app, decisions D12 and U6;
+  `src/styles/chat-events.css`). A change a bot made beside the conversation is one centred line of
+  14 / 20px `ink-tertiary` words with no pill: "Created routine", a 14px clock and the routine's name;
+  "Renamed to" and the name; "Messaged" and "Message from" with the bot's 16px face, which open the
+  exchange read-only (a "This chat is view-only" footer with Close chat). Undo on such a line shows on
+  hover, focus and touch. The unread divider's "New" stays in capitals, as the reference app draws it.
+  A Simple question card says "Or type your own — whatever’s on your mind." under its question and
+  takes the person's own words in a field inside the card ("Type your own answer"); an answered card
+  dims to its pick in a bordered row with a check, and the row and the field use a 10px radius, the
+  reference app's, between the field and card steps. A dismissed card keeps its question beside a
+  "Dismissed" pill. Reply sits beside the bubble with React and More, both sides. A tagged bot in the
+  person's words is a chip with its 14px face drawn over the @ and its name thickened by a text
+  stroke rather than a heavier weight, so the composer's caret still lines up; in a room a tag is the
+  name in the bot's colour at 600 with no chip. A room names the sender in its colour above its first
+  bubble and puts its 20px face beside that bubble instead of beside the name. Event lines arrive with
+  their message (`animate-msg-in`), the tooltip over "Messaged" fades in 120ms after a 500ms hold, and
+  none of this moves with reduced motion.
 - **Respect reduced motion.** Pair every transition with
   `motion-reduce:transition-none` and every animation with
   `motion-reduce:animate-none`, or gate it in CSS on

@@ -28,6 +28,8 @@ interface ClusterLabelProps {
   to?: readonly RoomAddressee[];
   /** Drawn again in a new language. */
   locale?: string;
+  /** Simple mode's room: the name alone in the bot's colour, lined up with its bubble; the face sits beside the bubble. */
+  bare?: boolean;
 }
 
 const sameAddressees = (a: readonly RoomAddressee[] = [], b: readonly RoomAddressee[] = []) =>
@@ -35,14 +37,14 @@ const sameAddressees = (a: readonly RoomAddressee[] = [], b: readonly RoomAddres
 
 /** Drawn again only when what it shows changes: a bot's status, words or turn leave it as it is. */
 function sameLabel(a: ClusterLabelProps, b: ClusterLabelProps): boolean {
-  return a.name === b.name && a.color === b.color && a.locale === b.locale && sameAddressees(a.to, b.to)
+  return a.name === b.name && a.color === b.color && a.locale === b.locale && a.bare === b.bare && sameAddressees(a.to, b.to)
     && (a.bot === b.bot || (a.bot !== undefined && b.bot !== undefined && sameDrawnBots([a.bot], [b.bot])));
 }
 
-export const ClusterLabel = memo(function ClusterLabel({ bot, name, color, to = [] }: ClusterLabelProps) {
+export const ClusterLabel = memo(function ClusterLabel({ bot, name, color, to = [], bare = false }: ClusterLabelProps) {
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-0.5">
-      <BotAvatar
+    <div data-room-sender={bare ? "" : undefined} className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-0.5", bare ? "room-sender" : "mt-1.5 pl-0.5")}>
+      {!bare && <BotAvatar
         bot={bot ?? { name, color: color as Bot["color"] }}
         state={normalizeState(bot?.mascotExpression) ?? "happy"}
         size={20}
@@ -50,7 +52,7 @@ export const ClusterLabel = memo(function ClusterLabel({ bot, name, color, to = 
         motionKey={0}
         animated={false}
         readable={isPaletteColor(color)}
-      />
+      />}
       <Name name={name} color={color} />
       {to.length > 0 && (
         <>

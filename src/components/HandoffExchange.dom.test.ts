@@ -145,6 +145,27 @@ describe("a teammate's hand-off line", () => {
     expect(exchange()!.textContent).not.toContain("Elsewhere");
   });
 
+  it("reads as view-only in Simple mode, names each bot over its words, and Close chat goes back", async () => {
+    await openLoaded();
+    expect(Array.from(exchange()!.querySelectorAll("[data-view-only-sender]")).map((label) => label.textContent)).toEqual(["Maestro", "Ferramenteiro"]);
+    expect(exchange()!.querySelector("[data-view-only-footer]")!.textContent).toBe("This chat is view-onlyClose chat");
+    flushSync(() => exchange()!.querySelector<HTMLButtonElement>("[data-view-only-close]")!.click());
+    expect(chatShown()).toBe(true);
+  });
+
+  it("is a Messaged line in Simple mode's chat, which opens the same exchange", async () => {
+    fixture.load.mockResolvedValue({ messages: [ask, answer], activeLeafId: "m2" });
+    flushSync(() => root.render(createElement(HandoffExchangeHost, {
+      bot: maestro, children: createElement("main", { "data-chat": "" }, createElement(ThreadChip, { message: sent(), threadId: maestro.threadId, simple: true })),
+    })));
+    const line = host.querySelector<HTMLElement>('[data-event-line="messaged"]')!;
+    expect(line.textContent).toBe("MessagedFerramenteiroFerramenteiro");
+    flushSync(() => line.querySelector("button")!.click());
+    await settle();
+    expect(fixture.load).toHaveBeenCalledWith("help-1");
+    expect(chatShown()).toBe(false);
+  });
+
   it("keeps the newest line in sight as lines come in, unless the person scrolled up", async () => {
     await openLoaded();
     const list = exchange()!.querySelector<HTMLElement>(".glass-scroller")!;

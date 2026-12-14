@@ -11,8 +11,11 @@ import { BotAvatar } from "./Avatar";
 import { OpenExchangeContext } from "./HandoffExchange";
 import { HandoffReply } from "./HandoffReply";
 import { HandoffStatusChip } from "./HandoffStatusChip";
+import { MessagedEventLines } from "./chat-rows/EventLine";
+import { handoffResult } from "@/lib/handoff-result";
 
-export function ThreadChip({ message, threadId }: { message: Message; threadId?: string }) {
+/** `simple`: a hand-off to a teammate reads as Simple mode's "Messaged" line, which opens the exchange read-only. */
+export function ThreadChip({ message, threadId, simple = false, entering = false }: { message: Message; threadId?: string; simple?: boolean; entering?: boolean }) {
   const store = useStoreRef();
   const showThreads = useShowThreads();
   const openExchange = use(OpenExchangeContext);
@@ -36,6 +39,10 @@ export function ThreadChip({ message, threadId }: { message: Message; threadId?:
     ? { asker, helper: { botId: bot.id, name: bot.name, color: bot.color }, threadId: ref.threadId, ...(handoff ? { id: handoff.id, sentAt: message.at, ...(ended ? { endedAt: handoff.at } : {}) } : {}) }
     : null;
   const exchangeLabel = bot ? t("chat.handoffExchange.open", { name: bot.name }) : "";
+  if (simple && exchange) {
+    return <MessagedEventLines bot={bot} name={exchange.helper.name} color={bot?.color} answered={Boolean(handoffResult(message)) || ended}
+      failed={tool.ok === false} entering={entering} onOpen={() => openExchange?.(exchange)} />;
+  }
   return (
     <HandoffReply message={message} threadId={threadId}>
       <span className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1">

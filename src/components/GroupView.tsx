@@ -123,9 +123,9 @@ const subagentsOf = (messages: readonly Message[], step: Message) => {
 };
 
 /** A text message's speaker; one still streaming names whom it @-mentions as its words arrive. */
-function TextSpeakerLabel({ threadId, message, bot, members, transcript, teammates, locale }: { threadId: string; message: Message; bot?: Bot; members: Bot[]; transcript: Message[]; teammates: Parameters<typeof roomAddressees>[3]; locale: string }) {
+function TextSpeakerLabel({ threadId, message, bot, members, transcript, teammates, locale, bare }: { threadId: string; message: Message; bot?: Bot; members: Bot[]; transcript: Message[]; teammates: Parameters<typeof roomAddressees>[3]; locale: string; bare: boolean }) {
   const m = useLiveRow(threadId, message);
-  return m.from ? <ClusterLabel bot={bot} name={m.from.name} color={m.from.color} to={roomAddressees(m, members, transcript, teammates)} locale={locale} /> : null;
+  return m.from ? <ClusterLabel bot={bot} name={m.from.name} color={m.from.color} to={roomAddressees(m, members, transcript, teammates)} locale={locale} bare={bare} /> : null;
 }
 
 export const Transcript = memo(function Transcript({
@@ -155,7 +155,7 @@ export const Transcript = memo(function Transcript({
   const phone = useMediaQuery(PHONE_LAYOUT);
   const showThreads = useShowThreads();
   const showToolCalls = showToolCallsEnabled(config);
-  const canReact = useCanReact(group.threadId); const teammatePeers = useTeammates().peers;
+  const canReact = useCanReact(group.threadId); const teammatePeers = useTeammates().peers; const simple = !useAdvancedMode();
   const memberOf = (id?: string) => members.find((b) => b.id === id), speakingNow = roomThreadSpeakerId(group, group.threadId);
   const messages = useLiveTranscriptLayout(group.threadId, saved, transcript, useMemo(() => roomLiveSpeaker(members, speakingNow), [members, speakingNow]));
   const folds = useMemo(() => roomTurnFolds(messages), [messages, locale]);
@@ -193,8 +193,8 @@ export const Transcript = memo(function Transcript({
   }, [dispatch, group.id, group.threadId, retryRequest, roomBusy]);
   const focusedId = focus && !focus.consumed && focus.threadId === group.threadId ? focus.messageId : null;
   const byId = useMemo(() => new Map(transcript.map((message) => [message.id, message])), [transcript]);
-  const textRow = (message: Message, emerging: boolean, eager: boolean) => (
-    <RoomTextMessage groupId={group.id} threadId={group.threadId} dm={Boolean(group.dm)} pinned={group.pinnedMessageId === message.id} working={roomBusy}
+  const textRow = (message: Message, emerging: boolean, eager: boolean, face?: "show" | "space") => (
+    <RoomTextMessage face={simple ? face : undefined} groupId={group.id} threadId={group.threadId} dm={Boolean(group.dm)} pinned={group.pinnedMessageId === message.id} working={roomBusy}
       message={message} members={members} replyTarget={message.replyToId ? byId.get(message.replyToId) : undefined}
       emerging={emerging} eager={eager} onReply={onReply} canReact={canReact} phone={phone} locale={locale} localVoice={localVoice} />
   );
@@ -205,7 +205,7 @@ export const Transcript = memo(function Transcript({
   const dividerAbove = (rows: readonly Message[]) => {
     if (!unreadIds || dividerPlaced || !rows.some((row) => unreadIds.has(row.id))) return null;
     dividerPlaced = true;
-    return <NewMessagesDivider fading={unreadDividerFading} />;
+    return <NewMessagesDivider fading={unreadDividerFading} simple={simple} />;
   };
   return (
     <>
@@ -300,7 +300,7 @@ export const Transcript = memo(function Transcript({
             showToolCalls ? <DigestChip message={m} /> : null
           ) : (m.kind === "app" || m.kind === "widget") && m.from ? <RoomRichRow message={m} from={m.from} threadId={group.threadId} groupId={group.id} /> : m.template ? <LazyTemplateChatCard message={m} /> : m.publishedPage ? <PublishedPageCard message={m} /> : m.kind === "text" && (m.text || m.attachments?.length || isLiveReply(m)) ? (
             !user && isPureLeakedSystemHarnessMessage(m.text) && !m.attachments?.length ? null : (
-              textRow(m, m.id === emergingId, m.id === newestMessageId || m.id === newestUserMessageId)
+              textRow(m, m.id === emergingId, m.id === newestMessageId || m.id === newestUserMessageId, m.from && !user ? (botTextShowsSpeaker(items, i) ? "show" : "space") : undefined)
             )
           ) : null;
         if (!row) return divider && <div key={rowKeys.get(m.id) ?? m.id} className="contents">{divider}</div>;
@@ -314,7 +314,7 @@ export const Transcript = memo(function Transcript({
             )}
             {divider}
             {m.from && m.kind === "text" && botTextShowsSpeaker(items, i) ? (
-              <div data-sender-arriving={m.id === emergingId || undefined}><TextSpeakerLabel threadId={group.threadId} message={m} bot={memberOf(m.from.botId)} members={members} transcript={transcript} teammates={teammatePeers} locale={locale} /></div>
+              <div data-sender-arriving={m.id === emergingId || undefined}><TextSpeakerLabel threadId={group.threadId} message={m} bot={memberOf(m.from.botId)} members={members} transcript={transcript} teammates={teammatePeers} locale={locale} bare={simple} /></div>
             ) : m.from && !user && m.kind !== "text" && newCluster && !(m.kind === "activity" && m.comm) && !laterTextOwns(items, i, m.from.botId, m.at) && (
               <ClusterLabel bot={memberOf(m.from.botId)} name={m.from.name} color={m.from.color} locale={locale} />
             )}
@@ -521,6 +521,7 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
         <div
           ref={transcriptRef}
           className="glass-scroller-content chat-column relative flex w-full flex-col gap-3"
+          data-room-simple={advancedMode ? undefined : ""}
           style={{ paddingBottom: composerDock.pad }}
           role="log"
           aria-live="off"

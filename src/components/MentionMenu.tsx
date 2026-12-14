@@ -47,7 +47,7 @@ export function teammateChoices(people: readonly TeamPerson[]): MentionChoice[] 
 }
 
 /** The composer's @ list, shared by every composer that tags bots. `unmatched`: the name typed when nothing matches it. */
-export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHighlight, className, unmatched }: {
+export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHighlight, className, unmatched, simple = false, anchorX }: {
   listRef: RefObject<HTMLDivElement | null>;
   motion: MenuMotion;
   choices: MentionChoice[];
@@ -56,11 +56,17 @@ export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHig
   onHighlight: (index: number) => void;
   className?: string;
   unmatched?: string | null;
+  /** Simple mode: a small list over the caret, each bot's row ending in a grey "Bot". */
+  simple?: boolean;
+  /** Where the typed @ sits, in px from the list's containing block's start edge. */
+  anchorX?: number;
 }) {
   if (!motion.shown) return null;
-  const sheet = cn("absolute bottom-full start-2 z-20 mb-2 max-h-72 w-72 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-hairline/40 bg-raised shadow-lg", motion.className, className);
+  const sheet = cn("absolute bottom-full start-2 z-20 mb-2 max-h-72 w-72 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-hairline/40 bg-raised shadow-lg",
+    simple && "w-64 py-1", motion.className, className);
+  const anchored = simple && anchorX !== undefined ? { insetInlineStart: anchorX } : undefined;
   if (!choices.length) {
-    return unmatched ? <div role="status" data-mention-unmatched className={cn(sheet, "px-3 py-2.5 text-[13px] leading-[18px] text-ink-secondary")} {...motion.exitProps}>
+    return unmatched ? <div role="status" data-mention-unmatched style={anchored} className={cn(sheet, "px-3 py-2.5 text-[13px] leading-[18px] text-ink-secondary")} {...motion.exitProps}>
       {t("composer.mention.noMatch", { name: unmatched })}
     </div> : null;
   }
@@ -70,6 +76,8 @@ export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHig
       ref={listRef}
       role="listbox"
       aria-label={t("composer.mention.aria")}
+      data-mention-menu={simple ? "simple" : undefined}
+      style={anchored}
       className={sheet} {...motion.exitProps}
     >
       {choices.map((choice, i) => {
@@ -101,7 +109,9 @@ export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHig
                 </span>
               )}
               name={choice.name}
-              description={description || undefined}
+              description={simple && !choices.some((other) => other !== choice && other.name === choice.name) ? undefined : description || undefined}
+              kind={simple && choice.bot ? t("composer.mention.kindBot") : undefined}
+              className={simple ? "py-1.5" : undefined}
             />
           </Fragment>
         );
