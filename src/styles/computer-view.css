@@ -1,0 +1,141 @@
+/* The bot's computer, full screen in Simple mode. The page stays black in every skin so the desktop reads as a screen,
+   and its glass is tinted white over that black rather than taken from the skin. */
+.computer-screen {
+  --computer-black: #000;
+  --computer-text: #fff;
+  --computer-pointer-blue: #3964cc;
+  --computer-text-secondary: color-mix(in srgb, var(--computer-text) 60%, transparent);
+  --computer-text-tertiary: color-mix(in srgb, var(--computer-text) 42%, transparent);
+  --computer-glass: color-mix(in srgb, var(--computer-text) 10%, transparent);
+  --computer-glass-hover: color-mix(in srgb, var(--computer-text) 16%, transparent);
+  --computer-glass-edge: color-mix(in srgb, var(--computer-text) 9%, transparent);
+  --computer-halo-blue: color-mix(in srgb, var(--computer-pointer-blue) 38%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  background: var(--computer-black);
+  color: var(--computer-text);
+  outline: none;
+}
+
+.computer-glass {
+  background: var(--computer-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--computer-glass-edge);
+  box-shadow: inset 0 1px 0 var(--computer-glass), 0 8px 24px -12px color-mix(in srgb, var(--computer-black) 60%, transparent);
+  color: var(--computer-text);
+  transition: background-color 120ms ease-out, opacity 120ms ease-out;
+}
+.computer-glass:is(button):hover:not(:disabled) { background: var(--computer-glass-hover); }
+.computer-glass:is(button):disabled { opacity: 0.5; }
+.computer-glass:is(button):focus-visible { outline: 2px solid var(--computer-text); outline-offset: 2px; }
+
+.computer-round-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+}
+.computer-round-button[data-size="small"] { width: 38px; height: 38px; }
+
+.computer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.computer-stage {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--computer-black);
+}
+
+.computer-menu {
+  position: absolute;
+  z-index: 2;
+  min-width: 240px;
+}
+.computer-menu[data-side="below-end"] { right: 0; top: calc(100% + 8px); }
+.computer-menu[data-side="above-start"] { left: 0; bottom: calc(100% + 8px); }
+
+.computer-help {
+  display: flex;
+  width: min(560px, 100%);
+  max-height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  outline: none;
+}
+.computer-screen .computer-help:focus-visible { outline: none; box-shadow: none; }
+
+.computer-action-dot {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.computer-action-dot::after,
+.computer-action-dot-halo {
+  position: absolute;
+  border-radius: 9999px;
+  content: "";
+}
+.computer-action-dot::after {
+  left: calc(-2.3px * var(--computer-dot-scale, 1));
+  top: calc(-2.3px * var(--computer-dot-scale, 1));
+  width: calc(4.6px * var(--computer-dot-scale, 1));
+  height: calc(4.6px * var(--computer-dot-scale, 1));
+  background: var(--computer-pointer-blue);
+}
+.computer-action-dot-halo {
+  left: calc(-5.5px * var(--computer-dot-scale, 1));
+  top: calc(-5.5px * var(--computer-dot-scale, 1));
+  width: calc(11px * var(--computer-dot-scale, 1));
+  height: calc(11px * var(--computer-dot-scale, 1));
+  background: var(--computer-halo-blue);
+  opacity: 0;
+  animation: computer-action-halo 3s ease-out infinite;
+}
+@keyframes computer-action-halo {
+  0% { opacity: 1; transform: scale(0.55); }
+  16.667% { opacity: 0; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.computer-trackpad-arrow {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--computer-black) 35%, transparent));
+}
+.computer-trackpad-arrow path {
+  fill: var(--computer-black);
+  stroke: var(--computer-text);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .computer-glass { transition: none; }
+  .computer-action-dot-halo { animation: none; opacity: 0.6; transform: scale(0.8); }
+}
+:root[data-reduced-motion="true"] .computer-glass { transition: none; }
+:root[data-reduced-motion="true"] .computer-action-dot-halo { animation: none; opacity: 0.6; transform: scale(0.8); }

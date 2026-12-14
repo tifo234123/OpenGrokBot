@@ -1307,7 +1307,7 @@ export function ComputerPanel({
           {liveHere && liveTarget ? (
             <Suspense fallback={<Loader2 size={18} className="animate-spin text-ink-secondary" />}>
               <LiveDesktop
-                target={liveTarget} threadId={bot.threadId} name={bot.name} poster={frameSrc} botId={bot.id}
+                target={liveTarget} threadId={bot.threadId} name={bot.name} poster={frameSrc} botId={bot.id} bot={bot}
                 expanded={takeover.expanded} onExpandedChange={takeover.setExpanded}
                 onHandBack={() => void handBack()} handingBack={takeover.handingBack}
                 onUnreachable={() => { takeover.leave(); setError(new LocalizedPanelError("computer.err.openDesktop")); }}
@@ -1575,7 +1575,7 @@ export function ComputerPanel({
                 {t("computer.takeControl")}
               </button>
             )}
-            <FullScreenButton held={control.held} frame={frameSrc} name={bot.name} onTakeControl={(expand) => void takeControl(expand)}
+            <FullScreenButton held={control.held} frame={frameSrc} name={bot.name} bot={bot} onTakeControl={(expand) => void takeControl(expand)}
               disabled={control.held && takeBlocked} takeDisabled={controlPending || takeBlocked} error={errorText} />
           </div>
         )}
@@ -1604,7 +1604,7 @@ export function ComputerPanel({
                 {t("computer.takeControl")}
               </button>
             )}
-            <FullScreenButton held={control.held} frame={frameSrc} name={bot.name} onTakeControl={(expand) => void takeControl(expand)}
+            <FullScreenButton held={control.held} frame={frameSrc} name={bot.name} bot={bot} onTakeControl={(expand) => void takeControl(expand)}
               disabled={control.held && takeBlocked} takeDisabled={controlPending || takeBlocked} error={errorText} />
             {cloudPreviewReady && canManageCloud && (cloudBackend === "vps" || boatState !== "archived") && (
               <button
@@ -1633,7 +1633,7 @@ export function ComputerPanel({
                 {t("computer.takeControl")}
               </button>
             )}
-            <FullScreenButton held={control.held} frame={frameSrc} name={bot.name} onTakeControl={(expand) => void takeControl(expand)}
+            <FullScreenButton held={control.held} frame={frameSrc} name={bot.name} bot={bot} onTakeControl={(expand) => void takeControl(expand)}
               disabled={control.held && takeBlocked} takeDisabled={controlPending || takeBlocked} error={errorText} />
             {canManageCloud && (cloudBackend === "vps" || boatState !== "archived") && (
               <button

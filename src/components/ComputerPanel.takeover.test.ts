@@ -368,7 +368,8 @@ describe("taking control of a Local VM", () => {
     trigger.focus();
     await press("Full screen");
     const watch = document.querySelector<HTMLElement>("[data-watch-full-screen]")!;
-    const [exit, take] = [...watch.querySelectorAll("button")];
+    const buttons = [...watch.querySelectorAll("button")];
+    const [exit, take] = [buttons[0], buttons.at(-1)];
     expect(document.activeElement).toBe(exit);
     exit!.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
     expect(document.activeElement, "Shift+Tab from Exit must stay in full screen").toBe(take);

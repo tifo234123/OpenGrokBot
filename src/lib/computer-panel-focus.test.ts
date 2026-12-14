@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  askComputerFullScreen,
+  askComputerPanelView,
   focusComputerPanelEntry,
   releaseComputerPanelFocus,
   rememberComputerPanelOpen,
+  takeComputerFullScreen,
   takeComputerPanelTabFocus,
 } from "./computer-panel-focus";
 
@@ -151,5 +154,23 @@ describe("computer panel close hand-off", () => {
     root.querySelector<HTMLElement>("#close")!.focus();
     releaseComputerPanelFocus(root, "scout");
     expect(focusedId()).toBe("composer");
+  });
+});
+
+describe("asking for the computer full screen", () => {
+  it("is taken once, by the bot it was asked for", () => {
+    askComputerFullScreen("scout");
+    expect(takeComputerFullScreen("other")).toBe(false);
+    expect(takeComputerFullScreen("scout")).toBe(true);
+    expect(takeComputerFullScreen("scout")).toBe(false);
+  });
+
+  it("is withdrawn by a later open of a panel", () => {
+    askComputerFullScreen("scout");
+    rememberComputerPanelOpen({ botId: "scout", opener: null, tabs: false });
+    expect(takeComputerFullScreen("scout")).toBe(false);
+    askComputerFullScreen("scout");
+    askComputerPanelView("other", "computer");
+    expect(takeComputerFullScreen("scout")).toBe(false);
   });
 });

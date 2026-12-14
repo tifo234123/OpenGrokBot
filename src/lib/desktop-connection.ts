@@ -119,14 +119,21 @@ function isPasteKey(event: KeyboardEvent): boolean {
 
 /** `held` is the modifier the person holds that noVNC already sent down: Ctrl stays down for their own release; a Mac's
  * ⌘ is let go once Ctrl is down, so the desktop sees Ctrl+V and not a lone ⌘ tap. */
-function pasteOnDesktop(client: RFB, text: string, held: string | null): void {
-  if (client.viewOnly) return;
+function pasteOnDesktop(client: RFB, text: string, held: string | null): boolean {
+  if (client.viewOnly) return false;
   if (text) client.clipboardPasteFrom(text);
   const ctrl = held?.startsWith("Control") ? held : "ControlLeft";
   client.sendKey(ctrl === "ControlRight" ? XK_CONTROL_R : XK_CONTROL_L, ctrl, true);
   if (held && held in MAC_COMMAND_KEYSYMS) client.sendKey(MAC_COMMAND_KEYSYMS[held]!, held, false);
   client.sendKey(XK_V, "KeyV");
   if (ctrl !== held) client.sendKey(XK_CONTROL_L, ctrl, false);
+  return true;
+}
+
+/** Puts `text` on the desktop's clipboard and presses Ctrl+V there, as the local paste shortcut does. False when the
+ * connection only watches and nothing was pasted. */
+export function pasteTextOnDesktop(client: RFB, text: string): boolean {
+  return pasteOnDesktop(client, text, null);
 }
 
 /** Explicit text entry works with phone keyboards without reading the clipboard; non-Latin text uses Unicode keysyms. */
