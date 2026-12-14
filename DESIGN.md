@@ -197,8 +197,11 @@ element's job and never a pixel value:
 | Window panes | 0 | |
 
 - **No in-between values** (`rounded-[10px]`, `rounded-[14px]`). Pick the step
-  for the element's job. One exception: Simple mode's Add agent card is a
-  floating sheet with a 40px radius, and its name field has a 14px radius.
+  for the element's job. Two exceptions: Simple mode's Add agent card is a
+  floating sheet with a 40px radius, and its name field has a 14px radius; and
+  the message spotlight's menu (see
+  [section 8](#8-surfaces-and-depth)) is 28px, to sit as one shape with the
+  lifted bubble and its round reaction bar.
 - **A nested shape is smaller than its container.** A card (12) in a dialog
   (14) is right; a 12px card inside a 12px menu is not.
 
@@ -350,7 +353,10 @@ element's job and never a pixel value:
   drawn alike: no fill of their own, a 1px hairline and a faint tint. One
   reply is one bubble.
 - **Scrims** (`ui-scrim`) dim the app behind a modal dialog; nothing else
-  dims the app.
+  dims the app. One exception: Simple mode's **message spotlight** (a
+  long-press, right-click or the context-menu key on a message) blurs and
+  darkens the chat behind the lifted message, with the bot's colour glowing
+  through, because the message is still in its place and goes back to it.
 
 ## 9. Components
 
@@ -386,11 +392,16 @@ Motion explains a change. It never decorates.
   240ms), so the chat rewraps once instead of on every frame and nothing in
   the panel rewraps. Words leaving a control fade, drift a few pixels and soften
   rather than being cut off; they never wrap mid-way.
-- **300ms ceiling.** Only first-run onboarding may run longer, and two
-  sequences on Simple mode's Add agent card: its preview morphs to a new shape
+- **300ms ceiling.** Only first-run onboarding may run longer, and these:
+  two sequences on Simple mode's Add agent card (its preview morphs to a new shape
   in 230ms, then tilts and opens its eyes 700ms after the pick, about 800ms in
   all; and the card folds into its compact layout on one 570ms curve while the
-  name is typed. A streaming reply's first words show the frame they arrive; each block after them fades
+  name is typed); and the message
+  spotlight, which keeps its measured beat: a held press shrinks the bubble
+  to 97% over 170ms, the lift takes 270ms, and the return, while a picked
+  reaction's chip lands, takes 500ms and holds nothing up: focus and the
+  pointer are back in the chat the moment a choice is made. A streaming
+  reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.
   One exception: a working turn's mascot sprouts from a dot (20%) under the
@@ -474,6 +485,9 @@ on. Simple is the default for new installs.
 
 - **Simple mode shows what a person needs to talk to bots and get work done.**
   Tokens, usage, inspectors, raw logs and developer tools belong in Advanced.
+  One exception: the message spotlight's **Copy request ID** copies a reply's
+  turn id for a support request; it puts the id on the clipboard, never on
+  screen.
 - **Advanced adds; it doesn't rearrange.** The same thing sits in the same
   place in both modes. Advanced may show more rows or more detail.
   One exception: where Advanced already shows something in place (a bot's

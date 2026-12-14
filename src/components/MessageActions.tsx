@@ -32,8 +32,8 @@ export const ChatBusyContext = createContext(false);
 
 export const MESSAGE_ROW = "data-message-row";
 
-const INTERACTIVE = "a, button, input, textarea, select, summary, label, [role=button], [contenteditable=true]";
-const OWN_MENU_MEDIA = "img, video, audio";
+export const INTERACTIVE = "a, button, input, textarea, select, summary, label, [role=button], [contenteditable=true]";
+export const OWN_MENU_MEDIA = "img, video, audio";
 const LONG_PRESS_MS = 450;
 const MENU_VIEW_MARGIN = 8;
 
@@ -73,6 +73,7 @@ export function MessageActions({
   className,
   menu: items = [],
   contextItems = [],
+  pointerMenu = true,
   children,
 }: {
   side: "user" | "bot";
@@ -81,6 +82,8 @@ export function MessageActions({
   menu?: MessageMenuItem[];
   /** Added before `menu` when a right-click on the bubble opens it, for the actions that are inline buttons otherwise. */
   contextItems?: MessageMenuItem[];
+  /** False where the row opens its own menu on right-click and long-press (Simple mode's message spotlight). */
+  pointerMenu?: boolean;
   children?: ReactNode;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -110,7 +113,9 @@ export function MessageActions({
   armedRef.current = drawn;
   const handOff = useRef(false);
   const canPointRef = useRef(false);
-  canPointRef.current = !streaming && items.length + contextItems.length > 0;
+  canPointRef.current = pointerMenu && !streaming && items.length + contextItems.length > 0;
+  const longPressRef = useRef(pointerMenu);
+  longPressRef.current = pointerMenu;
 
   useEffect(() => {
     const row = rootRef.current?.closest<HTMLElement>(`[${MESSAGE_ROW}]`) ?? rootRef.current;
@@ -136,7 +141,7 @@ export function MessageActions({
     const down = (event: PointerEvent) => {
       if (event.pointerType !== "touch" || inside(event.target)) return;
       if (press) clearTimeout(press.timer);
-      press = { x: event.clientX, y: event.clientY, at: Date.now(), timer: setTimeout(() => setTapped(true), LONG_PRESS_MS) };
+      press = { x: event.clientX, y: event.clientY, at: Date.now(), timer: setTimeout(() => { if (longPressRef.current) setTapped(true); }, LONG_PRESS_MS) };
     };
     const move = (event: PointerEvent) => {
       if (!press || event.pointerType !== "touch") return;
