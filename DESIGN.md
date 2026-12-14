@@ -185,8 +185,8 @@ element's job and never a pixel value:
 | Window panes | 0 | |
 
 - **No in-between values** (`rounded-[10px]`, `rounded-[14px]`). Pick the step
-  for the element's job. One exception: the Add agent card is a floating sheet
-  with a 40px radius, and its name field a 54px field at 14px.
+  for the element's job. One exception: Simple mode's Add agent card is a
+  floating sheet with a 40px radius, and its name field has a 14px radius.
 - **A nested shape is smaller than its container.** A card (12) in a dialog
   (14) is right; a 12px card inside a 12px menu is not.
 
@@ -200,9 +200,9 @@ element's job and never a pixel value:
   icon.
 - **Labels line up with their heading.** Put shortcut letters, counts and
   chevrons at the end of a row, not before the label.
-- **Control heights: 24, 28, 32 or 36px** (the Add agent card's name field is
-  54px and its Create pill 46px, the size of the sheet they sit in). Menu rows are 30px (32px in the
-  composer's menu). The chat header's controls and the sidebar's top buttons
+- **Control heights: 24, 28, 32 or 36px** (Simple mode's Add agent card is the
+  one exception: its name field is 54px and its Create pill 46px). Menu rows
+  are 30px (32px in the composer's menu). The chat header's controls and the sidebar's top buttons
   are 36px; beside the thread tabs band both are 32px, on the same centre
   line. On touch screens, targets grow to 40–44px with the `touch:`
   variant.
@@ -359,11 +359,11 @@ Motion explains a change. It never decorates.
   240ms), so the chat rewraps once instead of on every frame and nothing in
   the panel rewraps. Words leaving a control fade, drift a few pixels and soften
   rather than being cut off; they never wrap mid-way.
-- **300ms ceiling.** Only first-run onboarding may run longer, and the Add
-  agent card: its preview morphs to a new shape in 230ms, then tilts and opens
-  its eyes, about 800ms in all, and it folds into its compact layout on one
-  570ms curve while the name is typed. A streaming
-  reply's first words show the frame they arrive; each block after them fades
+- **300ms ceiling.** Only first-run onboarding may run longer, and two
+  sequences on Simple mode's Add agent card: its preview morphs to a new shape
+  in 230ms, then tilts and opens its eyes 700ms after the pick, about 800ms in
+  all; and the card folds into its compact layout on one 570ms curve while the
+  name is typed. A streaming reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.
   One exception: a working turn's mascot sprouts from a dot (20%) under the
@@ -377,9 +377,9 @@ Motion explains a change. It never decorates.
   add your own press scale.
 - **No loops** except a live status that is really live (a bot working).
   Never animate something just to draw the eye.
-- **Mascots hold still at rest** (except the Add agent card's preview, which
-  idles while the card is open: the bot is being made). A mascot moves while its bot is doing
-  something, for a beat that explains a change, and under the pointer (its
+- **Mascots hold still at rest** (except the preview on Simple mode's Add
+  agent card, which idles while the card is open: the bot is being made). A
+  mascot moves while its bot is doing something, for a beat that explains a change, and under the pointer (its
   eyes follow, it blinks). Every change blends in over about 300ms, and it
   settles and stops when the reason ends.
 - **Respect reduced motion.** Pair every transition with

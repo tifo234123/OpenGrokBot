@@ -118,6 +118,12 @@ describe("mascotBody", () => {
     });
   });
 
+  it.each(["puff", "bloom", "clover", "wedge", "gem", "lozenge", "spark"])("accepts the glossy body %s", (mascotBody) => {
+    for (const strict of [true, false]) {
+      expect(parseBotProfilePatch({ mascotBody } as never, strict)).toEqual({ ok: true, patch: { mascotBody } });
+    }
+  });
+
   it("maps an unknown body to a readable message", () => {
     expect(parseBotProfilePatch({ mascotBody: "hexagram" } as never, true)).toEqual({
       ok: false,
