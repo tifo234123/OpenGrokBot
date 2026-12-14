@@ -1641,7 +1641,7 @@ describe("the drill-in pages", () => {
       skill("summarise", true),
     ];
     const rendered = body("skills");
-    expect(row(rendered, "skill:weekly-report").props).toMatchObject({ title: "Weekly report", hint: "Runs as /weekly-report", label: "Scout can use Weekly report" });
+    expect(row(rendered, "skill:weekly-report").props).toMatchObject({ title: "Weekly report", hint: "Runs as /weekly-report", label: "Use Weekly report" });
     expect(row(rendered, "skill:summarise").props).toMatchObject({ title: "summarise", hint: "summarise helper" });
   });
 
