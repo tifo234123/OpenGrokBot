@@ -1,5 +1,10 @@
-[data-look="chat"] :is(textarea, input, [contenteditable="true"]) {
-  caret-color: var(--bot-accent, auto);
+/* The bot's colour as a mark on the app's ground, where its fill alone promises no contrast: half ink, so a yellow
+   bot on a light skin and a black one on a dark skin both show. */
+[data-look="chat"] {
+  --bot-accent-mark: color-mix(in srgb, var(--bot-accent, var(--color-ink)) 50%, var(--color-ink));
+}
+[data-look="chat"]:has([data-simple-rows]) :is(textarea, input, [contenteditable="true"]) {
+  caret-color: var(--bot-accent-mark);
 }
 
 /* Glass for the floating controls over the transcript: a translucent raised fill, a blur of what scrolls under it and a
@@ -38,7 +43,7 @@
 
 /* Simple mode's floating head: the mascot stands over the bot's name in a glass capsule, centred over the transcript once
    the chat is wide enough to keep it clear of the controls, which sit level with the mascot as glass circles. */
-[data-chathead-float] [data-look="chat-header"]:has([data-chathead-stack]) {
+[data-chathead-float] [data-look="chat-header"][data-chathead-stacked] {
   position: relative;
   height: auto;
   min-height: 92px;
@@ -46,7 +51,7 @@
   padding-block: 10px 8px;
   border-bottom-color: transparent;
 }
-[data-chathead-float] [data-chathead-row]:has([data-chathead-stack]) > [data-chathead-controls] {
+[data-chathead-float] [data-chathead-stacked] > [data-chathead-row] > [data-chathead-controls] {
   margin-top: 2px;
 }
 [data-chathead-call] [data-call-button="panel"] {
@@ -63,21 +68,21 @@
   background-color: color-mix(in srgb, var(--color-raised-hover) 82%, transparent);
 }
 @container chathead (min-width: 56rem) {
-  [data-chathead-float] [data-chathead-row]:has([data-chathead-stack]) {
+  [data-chathead-float] [data-chathead-stacked] > [data-chathead-row] {
     justify-content: flex-end;
   }
-  [data-chathead-float] [data-chathead-identity]:has([data-chathead-stack]) {
+  [data-chathead-float] [data-chathead-stacked] [data-chathead-identity] {
     position: absolute;
     inset-inline: 0;
     top: 10px;
     justify-content: center;
   }
-  [data-chathead-float] [data-chathead-identity] > [data-chathead-pill-slot]:has([data-chathead-stack]) {
+  [data-chathead-float] [data-chathead-stacked] [data-chathead-identity] > [data-chathead-pill-slot] {
     max-width: 30cqi;
   }
 }
 /* What scrolls under the head blurs as it fades, most at the window's top edge. */
-.glass-bar[data-chathead-float]:has([data-chathead-stack])::after {
+.glass-bar[data-chathead-float]:has(> [data-chathead-stacked])::after {
   content: "";
   position: absolute;
   inset: 0 0 -16px;
@@ -89,12 +94,12 @@
   mask-image: linear-gradient(to bottom, #000 40%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-bar[data-chathead-float]:has([data-chathead-stack])::after {
+  .glass-bar[data-chathead-float]:has(> [data-chathead-stacked])::after {
     content: none;
   }
 }
 @media (min-width: 768px) {
-  [data-look="chat"]:has([data-chathead-stack]) .glass-scroller[data-top-fade] {
+  [data-look="chat"]:has([data-chathead-stacked]) .glass-scroller[data-top-fade] {
     --top-fade: 92px;
   }
 }
@@ -137,7 +142,7 @@
 }
 .turn-sheen-quick .thinking-sheen > span::before { animation-name: sheen-letters-quick; }
 
-/* The bot writing: three dots in its colour, a wave of light running across them, one dot every 0.3 s. */
+/* The bot writing: three dots in its colour's mark, a wave of light running across them, one dot every 0.3 s. */
 @keyframes typing-dot {
   0%, 100% { opacity: 0.35; }
   33% { opacity: 1; }
@@ -155,7 +160,7 @@
   width: 5px;
   height: 5px;
   border-radius: 999px;
-  background-color: var(--bot-accent, var(--color-ink-tertiary));
+  background-color: var(--bot-accent-mark, var(--color-ink-tertiary));
   opacity: 0.35;
   animation: typing-dot 0.9s linear infinite;
 }

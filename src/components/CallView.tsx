@@ -55,6 +55,14 @@ function liveStartOf(botId: string): { request: number; waiting: number } {
   return pending;
 }
 
+/** The button a target's Live call was last asked from. A chat can show several (Simple mode's head and its composer),
+ * and the key prompt that start may raise opens under that one alone. */
+const liveStartAskedFrom = new Map<string, CallButtonPlacement>();
+function releaseStartPrompt(targetId: string, placement: CallButtonPlacement): void {
+  if (liveStartAskedFrom.get(targetId) === placement) liveStartAskedFrom.delete(targetId);
+  dismissStartPrompt(targetId);
+}
+
 /** `fill` (Simple composer): a round button in that colour with its glyph in `ink`, and no chevron; the + menu picks the
  * call mode. */
 /** `inverse` (phone composer): a round ink-coloured button with an app-coloured glyph: white on Midnight, dark on Meadow. */
@@ -157,7 +165,7 @@ export function CallTargetButton({
   }), sameFields);
   const helpMotion = useMenuMotion(Boolean(unavailable && helpOpen));
   const [menuOpen, setMenuOpen] = useState(false);
-  const startPrompt = canLive && !active && media.needsKey && media.botId === targetId;
+  const startPrompt = canLive && !active && media.needsKey && media.botId === targetId && (liveStartAskedFrom.get(targetId) ?? placement) === placement;
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const chevronRef = useRef<HTMLButtonElement>(null);
@@ -198,10 +206,10 @@ export function CallTargetButton({
   const closePopovers = useCallback(() => {
     setHelpOpen(false);
     setMenuOpen(false);
-    dismissStartPrompt(targetId);
-  }, [targetId]);
+    releaseStartPrompt(targetId, placement);
+  }, [targetId, placement]);
 
-  useEffect(() => () => dismissStartPrompt(targetId), [targetId]);
+  useEffect(() => () => releaseStartPrompt(targetId, placement), [targetId, placement]);
 
   // A Live call from a blank chat starts once its conversation is made and its held settings are saved; a later start
   // or a Turns call cancels it, and pressing Live again meanwhile waits for that same start.
@@ -219,6 +227,7 @@ export function CallTargetButton({
     if (next === "live" && pending.waiting && pending.waiting === pending.request) return;
     const request = ++pending.request;
     if (next === "live" && liveThreadId !== undefined) {
+      liveStartAskedFrom.set(targetId, placement);
       onStart("live");
       const live = async (thread: string) => {
         const saved = await flushBotPatches?.(targetId);

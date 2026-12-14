@@ -76,10 +76,8 @@ describe("conversational replies", () => {
     expect(bubbles).toHaveLength(3);
     expect(bubbles.every((el) => !el.classList.contains("reply-bubble-in"))).toBe(true);
     for (const el of bubbles) expect([...el.classList]).toEqual(expect.arrayContaining(["bg-card", "rounded-[22px]", "px-3.5", "text-[15px]", "leading-[22px]", "min-w-9"]));
-    // Each bubble in the run keeps a 6px tail at its bottom start corner; the top corners stay round.
     for (const el of bubbles) {
-      expect([...el.classList]).toContain("rounded-es-[6px]");
-      expect([...el.classList]).not.toContain("rounded-ss-[6px]");
+      expect([...el.classList].filter((name) => /^rounded-(?:ss|se|es|ee|s|e|t|b)-/.test(name)), "every corner round: no tail in a run").toEqual([]);
       expect([...el.classList]).toContain("bubble-finish");
     }
     expect(document.querySelector("[data-conversational-reply]")!.classList).toContain("gap-1");

@@ -27,6 +27,8 @@ const { CallButton, CallTargetButton } = await import("./CallView");
 const { requestCallStart } = await import("@/lib/call-start-request");
 const { currentCall, endCall } = await import("@/lib/call");
 const { setCallMode } = await import("@/lib/call-mode");
+const { configureLiveMedia, resetLiveMedia } = await import("@/lib/live-call-media");
+const { ApiError } = await import("@/state/store");
 
 const atlas: Bot = {
   id: "atlas", threadId: "thread-atlas", name: "Atlas", title: "", description: "", notifications: true, color: "green",
@@ -47,6 +49,7 @@ afterEach(() => {
   flushSync(() => root.unmount());
   host.remove();
   endCall();
+  resetLiveMedia();
   composerStarts.mockReset();
   track.mockReset();
   delete window.ogb;
@@ -87,5 +90,30 @@ describe("the bot panel's Call button", () => {
     expect(composerStarts).toHaveBeenCalledExactlyOnceWith("turns");
     expect(track.mock.calls.filter(([event]) => event === "call_started")).toEqual([]);
     expect(currentCall()).toBe("atlas");
+  });
+
+  it("opens the Live key prompt under the button that was pressed, not under both", async () => {
+    const mic = { enabled: true, stop: vi.fn() };
+    configureLiveMedia({
+      getUserMedia: async () => ({ getTracks: () => [mic], getAudioTracks: () => [mic] }) as unknown as MediaStream,
+      createPeer: () => ({
+        iceGatheringState: "complete", localDescription: { sdp: "v=0" }, addTrack() {}, createDataChannel: () => ({ close() {} }),
+        createOffer: async () => ({ type: "offer", sdp: "v=0" }), setLocalDescription: async () => {}, close() {},
+      }) as unknown as RTCPeerConnection,
+      request: async () => { throw new ApiError("Live calls use your own OpenAI key.", 409, { needsKey: true }); },
+      stopRemote: () => {},
+    });
+    setCallMode("live");
+    flushSync(() => root.render(createElement("div", null,
+      createElement(CallButton, { bot: atlas, placement: "panel" }),
+      createElement(CallButton, { bot: atlas, placement: "composer" }),
+    )));
+    const prompts = () => [...host.querySelectorAll("[data-call-root]")].filter((one) => one.textContent?.includes("OpenAI key")).map((one) => one.getAttribute("data-call-root"));
+    flushSync(() => panelButton().click());
+    await vi.waitFor(() => expect(prompts()).toEqual(["panel"]));
+    flushSync(() => panelButton().click());
+    await vi.waitFor(() => expect(prompts()).toEqual([]));
+    flushSync(() => host.querySelector<HTMLButtonElement>('[data-call-button="composer"]')!.click());
+    await vi.waitFor(() => expect(prompts()).toEqual(["composer"]));
   });
 });

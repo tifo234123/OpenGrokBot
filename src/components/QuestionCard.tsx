@@ -54,9 +54,15 @@ export function answersInOneTap(questions: readonly AskQuestion[]): boolean {
   return questions.length === 1 && !questions[0]!.multiSelect && questions[0]!.options.length > 0;
 }
 
-/** One question answered with one tap, its choices bare labels: drawn as a lettered card that folds to the pick. */
-function lettered(questions: readonly AskQuestion[]): boolean {
+function bareChoices(questions: readonly AskQuestion[]): boolean {
   return answersInOneTap(questions) && questions[0]!.options.every((option) => !option.description);
+}
+
+/** The choice a settled card was answered with; -1 once stopped, expired, closed, or answered in the person's own words. */
+function pickedChoice(card: NonNullable<Message["card"]>, questions: readonly AskQuestion[]): number {
+  if (card.stopped || card.expired || card.answered === "unavailable" || !card.answeredText) return -1;
+  const picked = settledQuestionLine(questions, card.answeredText).value;
+  return questions[0]!.options.findIndex((option) => option.label === picked);
 }
 
 function answersOf(draft: Draft): string[] {
@@ -95,12 +101,15 @@ export function QuestionCard({
   asker,
   message,
   typedPast = false,
+  lettered = false,
 }: {
   threadId: string;
   asker?: Asker;
   message: Message;
   /** The person has written in the chat since: the choices recede, and still answer. */
   typedPast?: boolean;
+  /** Simple mode's chat: one question of bare choices is a lettered card that folds to the pick and stays that card. */
+  lettered?: boolean;
 }) {
   const dispatch = useStoreDispatch();
   const origin = useInboxOrigin(message);
@@ -114,10 +123,18 @@ export function QuestionCard({
 
   if (!card?.requestId || !questions.length) return null;
   if (decidedByBot(card)) return <DecidedQuestion threadId={threadId} asker={asker} card={card} questions={questions} />;
-  if (card.answered || card.expired || card.stopped) return <SettledQuestion card={card} questions={questions} asker={asker} />;
 
   const currentIndex = Math.min(active, questions.length - 1);
   const current = questions[currentIndex]!;
+  const single = questions.length === 1;
+  const title = single && current.question.length <= TITLE_MAX ? current.question : single && current.header ? current.header : null;
+  // An MCP form card names the server that asks and why; a native question already says that in its question.
+  const subtitle = card.tool?.startsWith("mcp") === true && card.subtitle && card.subtitle !== questions[0]!.question && card.subtitle !== title ? card.subtitle : undefined;
+  const letteredCard = lettered && bareChoices(questions) && title !== null && !subtitle && card.questionRequest?.origin !== "output";
+  const settled = Boolean(card.answered || card.expired || card.stopped);
+  const settledPick = settled && letteredCard ? pickedChoice(card, questions) : -1;
+  if (settled && settledPick < 0) return <SettledQuestion card={card} questions={questions} />;
+
   const draft = drafts[currentIndex] ?? EMPTY;
   const oneTap = answersInOneTap(questions);
   const answered = questions.map((_, index) => answersOf(drafts[index] ?? EMPTY).length > 0);
@@ -126,10 +143,6 @@ export function QuestionCard({
   const sending = sent !== null && !failed;
   const multi = Boolean(current.multiSelect);
   const freeText = current.custom !== false;
-  const single = questions.length === 1;
-  const title = single && current.question.length <= TITLE_MAX ? current.question : single && current.header ? current.header : null;
-  // An MCP form card names the server that asks and why; a native question already says that in its question.
-  const subtitle = card.tool?.startsWith("mcp") === true && card.subtitle && card.subtitle !== questions[0]!.question && card.subtitle !== title ? card.subtitle : undefined;
   const update = (index: number, next: Partial<Draft>) =>
     setDrafts((previous) => ({ ...previous, [index]: { ...(previous[index] ?? EMPTY), ...next } }));
 
@@ -173,8 +186,8 @@ export function QuestionCard({
   const needsSubmit = !oneTap || multi || questions.length > 1;
   const dismiss = card.questionRequest?.declinable && !sending ? () => dispatch({ type: "decideRequest", threadId, requestId: card.requestId!, behavior: "deny", onError: () => setFailed(true) }) : undefined;
 
-  if (lettered(questions) && title && !subtitle && card.questionRequest?.origin !== "output") {
-    const reply = freeText ? (
+  if (letteredCard) {
+    const reply = freeText && !settled ? (
       <AskReply label={t("question.somethingElse")} placeholder={t("question.somethingElse")} color={asker?.color} value={draft.custom}
         onChange={(value) => update(currentIndex, { custom: value })} onSend={typed} sending={sending && !sent?.label} maxLength={MAX_CUSTOM_ANSWER} />
     ) : undefined;
@@ -185,7 +198,7 @@ export function QuestionCard({
           ariaLabel={t("question.aria.card")}
           title={title}
           choices={labels}
-          chosen={sending && sent?.label !== undefined ? pickedIndex : null}
+          chosen={settled ? settledPick : sending && sent?.label !== undefined ? pickedIndex : null}
           accent={asker}
           header={header}
           onPick={(index) => {
@@ -198,7 +211,7 @@ export function QuestionCard({
           reply={reply}
           quiet={typedPast}
         />
-        {failed && <AskError>{t("ask.error")}</AskError>}
+        {failed && !settled && <AskError>{t("ask.error")}</AskError>}
       </div>
     );
   }
@@ -314,7 +327,7 @@ function DecidedQuestion({ threadId, asker, card, questions }: { threadId: strin
   );
 }
 
-function SettledQuestion({ card, questions, asker }: { card: NonNullable<Message["card"]>; questions: readonly AskQuestion[]; asker?: Asker }) {
+function SettledQuestion({ card, questions }: { card: NonNullable<Message["card"]>; questions: readonly AskQuestion[] }) {
   const [open, setOpen] = useState(false);
   if (card.stopped) return <AskSettledLine tone="stopped" ariaLabel={t("question.aria.card")}>{t("ask.settled.stopped")}</AskSettledLine>;
   if (card.expired) return <AskSettledLine tone="expired" ariaLabel={t("question.aria.card")}>{t("ask.settled.expired")}</AskSettledLine>;
@@ -326,9 +339,6 @@ function SettledQuestion({ card, questions, asker }: { card: NonNullable<Message
   const full = answer ? answerWithoutPreamble(answer) : "";
   const choices = questions.length === 1 ? questions[0]!.options.map((option) => option.label) : [];
   const many = questions.length > 1;
-  if (!many && lettered(questions) && choices.includes(line.value) && questions[0]!.question.length <= TITLE_MAX) {
-    return <LetteredQuestion ariaLabel={t("question.aria.card")} title={questions[0]!.question} choices={choices} chosen={choices.indexOf(line.value)} accent={asker} />;
-  }
   return (
     <AskSettledLine
       ariaLabel={t("question.aria.card")}

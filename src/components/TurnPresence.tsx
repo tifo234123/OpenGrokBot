@@ -50,7 +50,6 @@ export function useRotatingPhrase(
 }
 
 const SHEEN_PERIOD_MS = 2000;
-/** Simple mode's status line sweeps once a second: a 0.6 s pass, then a rest (`.turn-sheen-quick`). */
 const QUICK_SHEEN_PERIOD_MS = 1000;
 
 export function ShimmerPhrase({ text, className, quick = false }: { text: string; className?: string; quick?: boolean }) {

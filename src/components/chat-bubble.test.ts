@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TranscriptItem } from "@/lib/activity-runs";
 import type { Message } from "@/state/store";
-import { BOT_BUBBLE_FINISH, joinedCorners, plainBotBubble, SIMPLE_BOT_BUBBLE, SIMPLE_BUBBLE_MAX, SIMPLE_STACKED, SIMPLE_USER_BUBBLE, simpleRowLayout } from "./chat-bubble";
+import { BOT_BUBBLE_FINISH, plainBotBubble, SIMPLE_BOT_BUBBLE, SIMPLE_BUBBLE_MAX, SIMPLE_STACKED, SIMPLE_USER_BUBBLE, simpleRowLayout } from "./chat-bubble";
 
 describe("simple row layout around routine messages", () => {
   it("never tucks an automation row under the bot message or card above it and keeps bubble joins broken", () => {
@@ -23,16 +23,12 @@ describe("simple row layout around routine messages", () => {
 });
 
 describe("a run of one sender's bubbles", () => {
-  it("gives each bubble in the run a 6px tail at its bottom corner on its own side, and keeps the top corners round", () => {
-    for (const join of [{ above: false, below: true }, { above: true, below: true }, { above: true, below: false }]) {
-      expect(joinedCorners("start", join)).toBe("rounded-es-[6px]");
-      expect(joinedCorners("end", join)).toBe("rounded-ee-[6px]");
+  it("keeps every corner of both bubbles round, with no tail", () => {
+    for (const bubble of [SIMPLE_BOT_BUBBLE, SIMPLE_USER_BUBBLE]) {
+      expect(bubble.split(" ").filter((name) => name.startsWith("rounded-"))).toHaveLength(1);
     }
-  });
-
-  it("leaves a lone bubble round all over", () => {
-    expect(joinedCorners("start", { above: false, below: false })).toBe("");
-    expect(joinedCorners("end", { above: false, below: false })).toBe("");
+    expect(SIMPLE_BOT_BUBBLE.split(" ")).toContain("rounded-[22px]");
+    expect(SIMPLE_USER_BUBBLE.split(" ")).toContain("rounded-[20px]");
   });
 
   it("pulls a bubble in the same run up from the 16px between senders to 8px", () => {

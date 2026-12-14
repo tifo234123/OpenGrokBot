@@ -35,11 +35,14 @@ export function OptionCard({
   threadId,
   message,
   groupId,
+  lettered = false,
 }: {
   botId: string;
   threadId?: string;
   message: Message;
   groupId?: string;
+  /** Simple mode's chat: choices are lettered rows that fold to the pick. */
+  lettered?: boolean;
 }) {
   const [custom, setCustom] = useState("");
   const card = message.card;
@@ -81,7 +84,7 @@ export function OptionCard({
     ? () => dispatch({ type: "dismissCard", botId, threadId, messageId: message.id, groupId })
     : undefined;
 
-  const letteredLook = options.length > 0 && !card.mcpRequest;
+  const letteredLook = lettered && options.length > 0 && !card.mcpRequest;
   const accent = botColor && { color: botColor, mascotBodyColor: botBody };
   if (card.requestId && card.answered) {
     const closed = !card.answeredText && (card.answered === "deny" || card.answered === "unavailable");
@@ -118,8 +121,8 @@ export function OptionCard({
         choices={labels}
         chosen={answeredIndex >= 0 ? answeredIndex : null}
         accent={accent || undefined}
-        onPick={(index) => answer(options[index]!)}
-        onDismiss={dismiss}
+        onPick={card.answered ? undefined : (index) => answer(options[index]!)}
+        onDismiss={card.answered ? undefined : dismiss}
         dismissLabel={t("onboarding.card.dismiss")}
         reply={reply}
         quiet={quiet}

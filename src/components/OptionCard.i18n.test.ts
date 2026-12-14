@@ -86,6 +86,6 @@ describe("MCP option cards", () => {
     delete card.card!.mcpRequest;
     setLocale("pt-br");
     render(card);
-    expect(buttons().map((button) => button.querySelector('[dir="auto"]')?.textContent)).toEqual(["Change", "Cancel"]);
+    expect(buttons().map((button) => button.textContent)).toEqual(["Change", "Cancel"]);
   });
 });

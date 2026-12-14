@@ -8,7 +8,7 @@ import { DaySeparator } from "./DaySeparator";
 import { ClusterLabel } from "./RoomClusterLabel";
 import { ChatBackdrop, GlassBar, GlassScrollFrame } from "./GlassScrollFrame";
 import { ELEVATED_FLOAT, ELEVATED_HOVER, ELEVATED_TINT } from "./elevated";
-import { joinedCorners, SIMPLE_BOT_BUBBLE, SIMPLE_BUBBLE_MAX, SIMPLE_STACKED, SIMPLE_USER_BUBBLE } from "./chat-bubble";
+import { SIMPLE_BOT_BUBBLE, SIMPLE_BUBBLE_MAX, SIMPLE_STACKED, SIMPLE_USER_BUBBLE } from "./chat-bubble";
 import { useCaptionChrome } from "@/components/DesktopCapabilities";
 import { exchangeLines } from "@/lib/bot-exchanges";
 import { cn } from "@/lib/cn";
@@ -173,10 +173,9 @@ export function HandoffExchangeView({ exchange: { asker, helper, threadId, id, e
           <div role="log" aria-live="polite" aria-label={label} data-simple-rows=""
             className="glass-scroller-content chat-column relative flex w-full flex-col gap-4 pb-8">
             {rows.map((row, index) => {
-              const previous = rows[index - 1], next = rows[index + 1];
+              const previous = rows[index - 1];
               const day = !previous || localDay(row.at) !== localDay(previous.at);
               const above = Boolean(previous) && !day && sameSpeaker(previous!, row);
-              const below = Boolean(next) && localDay(next!.at) === localDay(row.at) && sameSpeaker(next!, row);
               const person = row.side === "person";
               return (
                 <Fragment key={row.id}>
@@ -189,8 +188,7 @@ export function HandoffExchangeView({ exchange: { asker, helper, threadId, id, e
                       data-chat-bubble="simple" data-look={person ? "user-bubble" : "bot-bubble"}
                       title={new Date(row.at).toLocaleString(intlLocale())}
                       className={cn("chat-text w-fit", SIMPLE_BUBBLE_MAX,
-                        person ? cn(SIMPLE_USER_BUBBLE, "whitespace-pre-wrap [overflow-wrap:anywhere] text-ink") : SIMPLE_BOT_BUBBLE,
-                        joinedCorners(person ? "end" : "start", { above, below }))}
+                        person ? cn(SIMPLE_USER_BUBBLE, "whitespace-pre-wrap [overflow-wrap:anywhere] text-ink") : SIMPLE_BOT_BUBBLE)}
                     >
                       {person ? row.text : <ChatMarkdown text={row.text} />}
                     </div>

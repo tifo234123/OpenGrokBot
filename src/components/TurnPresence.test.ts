@@ -297,6 +297,44 @@ describe("TurnPresence's room", () => {
   });
 });
 
+describe("the bot writing its reply", () => {
+  const dots = () => host.querySelector("[data-typing-dots]");
+  const avatar = createElement("i", { "data-test-avatar": "" });
+
+  it("puts three dots in the mascot's place and says Typing, in Simple mode", () => {
+    render({ simple: true, typing: true, avatar, phrases: thinking, phase: "think" });
+    expect(dots()?.children).toHaveLength(3);
+    expect(dots()?.getAttribute("aria-hidden")).toBe("true");
+    expect(host.querySelector("[data-turn-mascot]")).toBeNull();
+    expect(host.querySelector("[data-test-avatar]")).toBeNull();
+    expect(visibleText()).toEqual(["Typing…"]);
+    expect(host.querySelector("[data-turn-now]"), "a typing line is no step to rotate").toBeNull();
+
+    render({ simple: true, typing: false, avatar, phrases: thinking, phase: "think" });
+    expect(dots()).toBeNull();
+    expect(host.querySelector("[data-turn-mascot] [data-test-avatar]")).not.toBeNull();
+    expect(visibleText()).toEqual(["Thinking"]);
+  });
+
+  it("keeps the mascot and its phrase in Advanced mode, and once the answer is landing", () => {
+    render({ typing: true, avatar, label: "Working", phrases: thinking, phase: "think" });
+    expect(dots()).toBeNull();
+    expect(host.querySelector("[data-turn-mascot] [data-test-avatar]")).not.toBeNull();
+    expect(visibleText()).toEqual(["Thinking"]);
+
+    render({ simple: true, typing: true, avatar, phrases: thinking, phase: "think", answering: true });
+    expect(dots()).toBeNull();
+  });
+
+  it("draws the dots and the caret in the bot's colour mixed toward ink, which shows on any ground", () => {
+    const css = readFileSync("src/styles/chat-thread.css", "utf8");
+    expect(css).toMatch(/\[data-look="chat"\] \{\s*--bot-accent-mark: color-mix\(in srgb, var\(--bot-accent, var\(--color-ink\)\) 50%, var\(--color-ink\)\);/);
+    expect(css.match(/\.typing-dots > span \{[^}]*\}/)![0]).toContain("background-color: var(--bot-accent-mark, var(--color-ink-tertiary));");
+    expect(css).toMatch(/\[data-look="chat"\]:has\(\[data-simple-rows\]\) :is\(textarea, input, \[contenteditable="true"\]\) \{\s*caret-color: var\(--bot-accent-mark\);/);
+    expect(css.replace(/--bot-accent-mark: [^;]*;/, ""), "the fill alone is never a foreground").not.toMatch(/(?<!background-)color: var\(--bot-accent[,)]/);
+  });
+});
+
 describe("the live step's glyph", () => {
   it("leads the phrase with the step's kind and morphs in when the kind changes", () => {
     render({ label: "Working", phrases: ["Searching the web"], phase: "web", activity: "web" });

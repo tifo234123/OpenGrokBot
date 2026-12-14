@@ -49,7 +49,7 @@ describe("user bubble tone", () => {
     const tone = userBubbleTone(color);
     expect(contrastRatio(tone.ink, tone.background)).toBeGreaterThanOrEqual(4.5);
     const flat = userBubbleStyle(color, { flat: true }) as Record<string, unknown>;
-    expect(flat.backgroundColor).toBe(`var(--bot-accent, ${tone.background})`);
+    expect(flat.backgroundColor).toBe(tone.background);
     expect(flat.backgroundImage).toBe("none");
     expect((userBubbleStyle(color) as Record<string, unknown>).backgroundImage).toBe(tone.gradient);
   });

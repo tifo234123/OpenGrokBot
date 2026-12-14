@@ -183,7 +183,7 @@ element's job and never a pixel value:
 | Fields, controls | 8px | `rounded-lg` |
 | Cards, menus, popovers, sidebar rows and pinned bots | 12px | `rounded-xl` |
 | Dialogs | 14px | `.ui-modal` |
-| Bubbles, cards in the transcript | 18px; a bubble in a run of its sender's bubbles keeps a 6px tail at its bottom corner on its own side (`joinedCorners`) | `rounded-4xl` |
+| Bubbles, cards in the transcript | 18px | `rounded-4xl` |
 | Simple mode's message bubbles | the bot's 22px, the person's 20px, every corner round in a run | `SIMPLE_BOT_BUBBLE`, `SIMPLE_USER_BUBBLE` |
 | Composer | 22px (18px once it wraps, and always in Advanced mode, whose field sits above a footer row) | set by the composer |
 | Window panes | 0 | |
@@ -306,10 +306,14 @@ element's job and never a pixel value:
   header; the floating controls already carry their own lift. Advanced keeps
   its band, fading out over its bottom 12px on a phone.
   The bot's 48px mascot stands over its name in a 32px glass capsule
-  (`.chathead-glass`), centred once the chat is wide enough, and the header's
-  round buttons are the same glass. From a 768px window the fade runs over
-  92px, and what scrolls under the header, and under the composer, also blurs
-  toward the window's edge; reduced transparency drops the blur.
+  (`.chathead-glass`), centred once the chat is wide enough. Of the header's
+  controls only the round call button is that glass; the rest stay plain
+  icons. Simple mode's jump-to-latest button is the same glass, a 28px circle
+  with a chevron (40px on touch); Advanced chats, rooms and the room feed keep
+  the 36px raised circle with an arrow. With thread tabs on, the header is the
+  plain 48px tab band and none of this applies. From a 768px window the fade
+  runs over 92px, and what scrolls under the header, and under the composer,
+  also blurs toward the window's edge; reduced transparency drops the blur.
 - **The composer is cut into the transcript.** Plain canvas starts at the
   composer's middle, so a message scrolling under it runs on into the corners
   around the composer's top half and meets its curve; the composer's lower half
@@ -382,7 +386,9 @@ Motion explains a change. It never decorates.
 - **No loops** except a live status that is really live (a bot working).
   In Simple mode that is three 5px dots in the bot's colour while it writes,
   lit one after another every 0.3s, and a sheen that crosses the status phrase
-  in 0.6s once a second.
+  in 0.6s once a second. The dots, like the composer's caret there, draw the
+  bot's colour mixed half toward ink (`--bot-accent-mark`): the fill alone
+  (`--bot-accent`) is only for a surface that carries `--bot-accent-ink`.
   Never animate something just to draw the eye.
 - **Mascots hold still at rest.** A mascot moves while its bot is doing
   something, for a beat that explains a change, and under the pointer (its

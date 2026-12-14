@@ -74,35 +74,35 @@ describe("OptionCard", () => {
     const card = msg({ id: "quiz", kind: "options", card: { title: "Pick one", subtitle: "", options: ["A thing"] } });
     const markup = renderToStaticMarkup(createElement(StoreProvider, null, createElement(OptionCard, { botId: "atlas", message: card })));
     expect(markup).toContain(`aria-label="${t("onboarding.card.dismiss")}"`);
-    expect(markup).toContain(">Or reply below</button>");
+    expect(markup).toContain('<textarea dir="auto"');
   });
 
   const render = (card: Message["card"]) => renderToStaticMarkup(
     createElement(StoreProvider, null, createElement(OptionCard, { botId: "atlas", message: msg({ id: "ask", kind: "options", card }) })),
   );
 
-  it("waits in a lettered card, its title then its question, one lettered choice each and no letter keys", () => {
+  it("waits in the shared ask card, its title then its question, one button per choice and no letter keys", () => {
     const markup = render({ title: "Pick a region", subtitle: "Where should the bucket live?", options: ["us-east-1", "eu-west-1"], requestId: "r1" });
     expect(markup).toContain('data-ask-card="pending"');
     expect(markup).toContain("Pick a region");
     expect(markup).toContain("Where should the bucket live?");
     expect(markup.match(/data-ask-choice=""/g)).toHaveLength(2);
     expect(markup).not.toContain("aria-keyshortcuts");
-    expect(markup).toContain(">Or reply below</button>");
+    expect(markup).toContain('placeholder="Something else…"');
   });
 
   it("offers a closed set of choices with no free-text box", () => {
     const offer = { title: "Claude is out of quota", subtitle: "Continue this conversation with another AI?", options: ["Codex", "Not now"], requestId: "r1" };
-    expect(render(offer)).toContain(">Or reply below</button>");
+    // an open question keeps its box; the same card marked fixedOptions drops it
+    expect(render(offer)).toContain("<textarea");
     const markup = render({ ...offer, fixedOptions: true });
     expect(markup).toContain('data-ask-card="pending"');
     expect(markup).toContain("Codex");
     expect(markup).toContain("Not now");
     expect(markup).not.toContain("<textarea");
-    expect(markup).not.toContain("Or reply below");
   });
 
-  it("folds an answered live ask to its title and what was picked", () => {
+  it("folds an answered live ask into one line with what was picked", () => {
     const markup = render({ title: "Pick a region", subtitle: "Where?", options: ["us-east-1", "eu-west-1"], requestId: "r1", answered: "eu-west-1" });
     expect(markup).toContain('data-ask-card="settled"');
     expect(markup).toContain("eu-west-1");
@@ -114,6 +114,60 @@ describe("OptionCard", () => {
     const markup = render({ title: "Pick a region", subtitle: "Where?", options: ["us-east-1"], requestId: "r1", answered: "unavailable" });
     expect(markup).toContain(t("question.status.closed"));
     expect(markup).not.toContain(t("question.status.answered"));
+  });
+});
+
+describe("Simple mode's lettered option card", () => {
+  const render = (card: Message["card"], kind: Message["kind"] = "options") => renderToStaticMarkup(
+    createElement(StoreProvider, null, createElement(OptionCard, { botId: "atlas", lettered: true, message: msg({ id: "ask", kind, card }) })),
+  );
+  const region = { title: "Pick a region", subtitle: "Where should the bucket live?", options: ["us-east-1", "eu-west-1"] };
+
+  it("waits with its title, its question, one lettered choice each, a dismiss control and Or reply below", () => {
+    const markup = render({ ...region, requestId: "r1" });
+    expect(markup).toContain('data-ask-card="pending"');
+    expect(markup).toContain('data-lettered=""');
+    expect(markup).toContain("Pick a region");
+    expect(markup).toContain("Where should the bucket live?");
+    expect(markup.match(/data-lettered-badge=""[^>]*>[AB]</g)).toHaveLength(2);
+    expect(markup.match(/data-ask-choice=""/g)).toHaveLength(2);
+    expect(markup).not.toMatch(/<button[^>]*data-ask-choice=""[^>]*disabled=""/);
+    expect(markup).not.toContain("aria-keyshortcuts");
+    expect(markup).toContain(`aria-label="${t("onboarding.card.dismiss")}"`);
+    expect(markup).toContain(">Or reply below</button>");
+    expect(markup).not.toContain("<textarea");
+  });
+
+  it("offers a closed set of choices with no Or reply below", () => {
+    const markup = render({ ...region, requestId: "r1", fixedOptions: true });
+    expect(markup).toContain('data-lettered=""');
+    expect(markup).not.toContain("Or reply below");
+  });
+
+  it("folds an answered live ask to its title and what was picked", () => {
+    const markup = render({ ...region, requestId: "r1", answered: "eu-west-1" });
+    expect(markup).toContain('data-ask-card="settled"');
+    expect(markup).toMatch(/data-lettered-badge="" data-on="true"[^>]*>B</);
+    expect(markup).not.toContain("us-east-1");
+    expect(markup).not.toContain("Or reply below");
+  });
+
+  it.each([
+    ["one of its choices", "eu-west-1"],
+    ["words that match no choice", "somewhere colder"],
+  ])("is closed once answered with %s: no choice answers again, nothing dismisses it and nothing more is asked", (_name, answered) => {
+    const markup = render({ ...region, answered }, "text");
+    expect(markup).toContain('data-lettered=""');
+    const choices = markup.match(/<button[^>]*data-ask-choice=""[^>]*>/g) ?? [];
+    expect(choices.length).toBeGreaterThan(0);
+    for (const choice of choices) expect(choice).toContain('disabled=""');
+    expect(markup).not.toContain(`aria-label="${t("onboarding.card.dismiss")}"`);
+    expect(markup).not.toContain("Or reply below");
+    expect(markup).not.toContain("<textarea");
+  });
+
+  it("keeps a card with no choices in the plain card", () => {
+    expect(render({ title: "Say more", subtitle: "", options: [] })).not.toContain("data-lettered");
   });
 });
 

@@ -42,12 +42,6 @@ export interface BubbleJoin {
   below: boolean;
 }
 
-/** A bubble in a run of its sender's bubbles keeps a tail: its bottom corner on its own side tightens to 6px
- * (18 18 18 6 for a bot, mirrored for the person), and its top corners stay round. A lone bubble stays round. */
-export function joinedCorners(side: "start" | "end", join: BubbleJoin): string {
-  return cn((join.above || join.below) && (side === "start" ? "rounded-es-[6px]" : "rounded-ee-[6px]"));
-}
-
 /** Which bubble group a transcript row belongs to in Simple mode: this bot's words, the person's own words, or none. */
 export function bubbleGroup(message: Message, botId: string): "bot" | "user" | null {
   if (message.kind !== "text" || message.publishedPage || message.template || message.automation || message.helperFollowup) return null;
