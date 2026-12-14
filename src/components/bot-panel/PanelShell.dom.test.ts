@@ -681,7 +681,7 @@ describe("leaving a page with unsaved typing", () => {
     expect(dialogCloses).not.toHaveBeenCalled();
   });
 
-  it("reopens a draft kept when the panel went without asking, from the pill, an outside click or the phone's back, for its bot only", async () => {
+  it("reopens a draft kept when the panel went without the person leaving it, for its bot only, and not over a link", async () => {
     fixture.drafts.set("scout", { name: "triage", instructions: "Sort the inbox" });
     render(null);
     await settle();
@@ -692,6 +692,18 @@ describe("leaving a page with unsaved typing", () => {
     await settle();
     expect([page(), tab()]).toEqual([null, "details"]);
 
+    flushSync(() => root.unmount());
+    root = createRoot(host);
+    openBotSettings(fixture.dispatch, "access", { page: "apps" });
+    render("access");
+    await settle();
+    expect(page()).toBe("apps");
+    expect(alert()).toBeNull();
+    expect(fixture.drafts.has("scout")).toBe(true);
+
+    flushSync(() => root.unmount());
+    root = createRoot(host);
+    openBotSettings(vi.fn(), "overview");
     render(null);
     await settle();
     expect(page()).toBe("newSkill");

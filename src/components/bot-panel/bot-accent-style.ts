@@ -10,6 +10,5 @@ const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 export function botAccentStyle(bot: Pick<Bot, "color" | "mascotBodyColor">): CSSProperties {
   if (bot.mascotBodyColor && HEX.test(bot.mascotBodyColor)) return { "--bot-accent": bot.mascotBodyColor } as CSSProperties;
   if (bot.color === "silver" || bot.color === "chrome") return {};
-  const named = (MAUS_COLORS as Record<string, string | undefined>)[bot.color];
-  return named ? { "--bot-accent": named } as CSSProperties : {};
+  return Object.hasOwn(MAUS_COLORS, bot.color) ? { "--bot-accent": MAUS_COLORS[bot.color] } as CSSProperties : {};
 }

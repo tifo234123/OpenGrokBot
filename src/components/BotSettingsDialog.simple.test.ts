@@ -163,6 +163,7 @@ const { EffortRow, ModelPicker } = await import("./ModelPicker");
 const { ThreadModelsLine } = await import("./ThreadModelsLine");
 const { ModelSection } = await import("./bot-settings/ModelSection");
 const { RoutineEditor } = await import("./RoutinesPage");
+const { RoutineList } = await import("./routines/RoutineList");
 const { SignedInSites } = await import("./SignedInSites");
 const { AvatarImageGenerator } = await import("./AvatarImageGenerator");
 const { AvatarFraming } = await import("./avatar-editing");
@@ -684,6 +685,14 @@ describe("the avatar editor", () => {
     expect(patch).toHaveBeenLastCalledWith({ mascotBody: "star", avatarCrop: "mascot" });
   });
 
+  it("keeps Reset beside the tabs, not among them", () => {
+    const tablist = find(editor(makeBot()), "role", "tablist");
+    const inTabs = nodes(tablist.props.children);
+    expect(inTabs.map((node) => node.props.role)).toEqual(["tab", "tab", "tab"]);
+    expect(has({ nodes: inTabs }, "data-avatar-reset")).toBe(false);
+    expect(has(editor(makeBot()), "data-avatar-reset")).toBe(true);
+  });
+
   it("resets the mascot as the Advanced card does", () => {
     click(find(editor(makeBot()), "data-avatar-reset"));
     expect(patch).toHaveBeenLastCalledWith({ avatarCrop: "mascot", color: "green", mascotExpression: null, mascotBody: "cursor", mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null });
@@ -793,7 +802,9 @@ describe("the profile's rows", () => {
       .map((marker) => rendered.html.indexOf(marker));
     expect(order.every((index) => index > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    for (const gone of ['data-panel-row="model"', 'data-panel-page="memory"', 'data-panel-page="folder"', 'data-panel-edit="soul"', 'data-panel-page="apps"']) {
+    for (const gone of ['data-panel-row="model"', 'data-panel-row="thinking"', 'data-panel-page="memory"', 'data-panel-page="folder"',
+      'data-panel-edit="soul"', 'data-panel-row="approval"', 'data-panel-row="goal"', 'data-panel-row="call-mode"', 'data-panel-page="apps"',
+      'data-panel-card="conversation"', "data-panel-item=", 'data-panel-card="routines"']) {
       expect(rendered.html, gone).not.toContain(gone);
     }
     expect(switches(rendered.html)).toBe(1);
@@ -818,6 +829,15 @@ describe("the profile's rows", () => {
     expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "toggleComputer", open: true });
   });
 
+  it("names the Computer row by what it shows, state included, with no label over it", () => {
+    const rendered = botTab(makeBot({ name: "Harsette - Orchestrator", busy: true }));
+    expect(find(rendered, "data-panel-action", "open-computer").props["aria-label"]).toBeUndefined();
+    const [, tag, inside] = rendered.html.match(/<button([^>]*data-panel-action="open-computer"[^>]*)>(.*?)<\/button>/)!;
+    expect(tag).not.toContain("aria-label");
+    expect(inside!.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).toBe("Computer Working");
+    expect(inside!.match(/<svg[^>]*>/g)!.every((icon) => icon.includes('aria-hidden="true"'))).toBe(true);
+  });
+
   it("holds the closing panel for the computer only when the computer is not already open", () => {
     const row = () => find(botTab(makeBot()), "data-panel-action", "open-computer");
     fixture.holdPanel.mockClear();
@@ -837,6 +857,23 @@ describe("the profile's rows", () => {
     expect(rowValue(botTab(makeBot()), "skills")).toBe(1);
     fixture.skills.loading = true;
     expect(rowValue(botTab(makeBot()), "skills")).toBeUndefined();
+  });
+
+  it("says routines could not be loaded or read instead of 0 active, and counts the ones it still holds", () => {
+    for (const failing of [{ routinesLoadState: "error" }, { routinesLoadState: "ready", config: { routinesUnreadable: true } }]) {
+      fixture.derived.botRoutines = [];
+      fixture.storeState = { ...fixture.storeState, ...failing };
+      const failed = botTab(makeBot());
+      expect(failed.html).toContain('<span data-panel-routines-failed="">Couldn&#x27;t load</span>');
+      expect(failed.html).not.toContain("0 active");
+      click(find(failed, "data-panel-page", "routines"));
+      expect(onOpen).toHaveBeenLastCalledWith("routines");
+      fixture.derived.botRoutines = [routine()];
+      expect(rowValue(botTab(makeBot()), "routines")).toBe("1 active");
+    }
+    fixture.derived.botRoutines = [];
+    fixture.storeState = { ...fixture.storeState, routinesLoadState: "ready", config: {} };
+    expect(rowValue(botTab(makeBot()), "routines")).toBe("0 active");
   });
 
   it("switches this bot's notifications in the bot's colour, asking the system for permission only when turning them on", async () => {
@@ -1568,6 +1605,44 @@ describe("the drill-in pages", () => {
     expect(editorOf(rendered)).toBeUndefined();
     const adding = capture(() => RoutinesPage({ bot: makeBot(), derived: derived(), adding: true, onAdding: () => {} }));
     expect(editorOf(adding)!.props).toMatchObject({ lockedBotId: "scout", routine: undefined });
+  });
+
+  it("pauses and resumes a routine from its switch, and opens its editor from its row", () => {
+    const morning = routine();
+    fixture.storeState = { ...fixture.storeState, routineRuns: [] };
+    fixture.derived.botRoutines = [morning];
+    const list = () => ofType(body("routines"), RoutineList)!.props as { onToggle: (routine: Routine) => void; onOpen: (routine: Routine) => void };
+    list().onToggle(morning);
+    expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "updateRoutine", routineId: "r1", patch: { enabled: false } });
+    list().onToggle({ ...morning, enabled: false });
+    expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "updateRoutine", routineId: "r1", patch: { enabled: true } });
+    expect(editorOf(body("routines"))).toBeUndefined();
+    list().onOpen(morning);
+    expect(editorOf(body("routines"))!.props).toMatchObject({ lockedBotId: "scout", routine: morning });
+  });
+
+  it("shows why routines are missing instead of the empty page when they failed to load or could not be read", () => {
+    fixture.storeState = { ...fixture.storeState, routineRuns: [], routinesLoadState: "error" };
+    const failed = body("routines");
+    expect(has(failed, "data-panel-routines-empty", "")).toBe(false);
+    expect(failed.html).not.toContain("Routines are recurring tasks");
+    expect(failed.html).toContain("Couldn&#x27;t refresh routines.");
+    expect(ofType(failed, RoutineList)!.props).toMatchObject({ error: true });
+    fixture.storeState = { ...fixture.storeState, routinesLoadState: "ready", config: { routinesUnreadable: true } };
+    const unreadable = body("routines");
+    expect(has(unreadable, "data-panel-routines-empty", "")).toBe(false);
+    expect(unreadable.html).toContain("Your saved routines could not be read");
+    expect(ofType(unreadable, RoutineList)!.props).toMatchObject({ unreadable: true });
+  });
+
+  it("names a skill written here by the name the person typed, with its command under it, and any other skill by its own name", () => {
+    fixture.skills.skills = [
+      { name: "weekly-report", description: "Weekly report", enabled: true, source: "written:bot settings", warnings: [] },
+      skill("summarise", true),
+    ];
+    const rendered = body("skills");
+    expect(row(rendered, "skill:weekly-report").props).toMatchObject({ title: "Weekly report", hint: "Runs as /weekly-report", label: "Scout can use Weekly report" });
+    expect(row(rendered, "skill:summarise").props).toMatchObject({ title: "summarise", hint: "summarise helper" });
   });
 
   it("says what routines are while the bot has none, without opening the editor on its own", () => {

@@ -28,7 +28,7 @@ vi.mock("../VoicePlaybackRateSetting", () => ({ VoicePlaybackRateSetting: () => 
 vi.mock("../VoiceHearingSetting", () => ({ VoiceHearingSetting: () => createElement("div", { "data-stub-hearing": true }) }));
 vi.mock("./AvatarEditorCard", () => ({ AvatarEditorCard: (props: { inline?: boolean }) => createElement("div", { "data-stub-avatar-editor": String(props.inline) }) }));
 
-const { AddSkillMenu, EditBotPage, NewSkillPage, SlackPage, dropSkillDraft, keptSkillDraft, skillSlug } = await import("./profile-pages");
+const { AddSkillMenu, EditBotPage, NewSkillPage, SlackPage, dropSkillDraft, keptSkillDraft, skillSlug, typedSkillName } = await import("./profile-pages");
 const { UnsavedChangesProvider } = await import("./leave-guard");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -173,6 +173,60 @@ describe("NewSkillPage", () => {
     expect(keptSkillDraft("scout")).toBeUndefined();
   });
 
+  it("heads the editor with a tile, New skill and what skills are for", async () => {
+    await draw();
+    const intro = q("[data-new-skill-intro]")!;
+    expect(intro.querySelector('span[aria-hidden="true"] svg')).not.toBeNull();
+    expect(intro.querySelector("h4")!.textContent).toBe("New skill");
+    expect(intro.querySelector("p")!.textContent).toBe("Skills teach Scout how to handle tasks you repeat");
+    expect(intro.compareDocumentPosition(q("[data-new-skill-name]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says why a save failed, stays on the page with the draft, and saves on the next try", async () => {
+    fixture.api.mockReset().mockRejectedValueOnce(new Error("The skill could not be stored")).mockResolvedValue({});
+    const { report, onBack } = await draw();
+    await type(q<HTMLInputElement>("[data-new-skill-name]"), "Weekly report");
+    await type(q<HTMLTextAreaElement>("[data-new-skill-instructions]"), "Sum up the week");
+    const submit = () => act(async () => { q("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    await submit();
+    expect(q('[role="alert"]')!.textContent).toBe("The skill could not be stored");
+    expect(onBack).not.toHaveBeenCalled();
+    expect(report).toHaveBeenLastCalledWith(true);
+    expect(keptSkillDraft("scout")).toEqual({ name: "Weekly report", instructions: "Sum up the week" });
+    const add = q<HTMLButtonElement>('[data-panel-action="save-skill"]')!;
+    expect(add.disabled).toBe(false);
+    expect(add.textContent).toBe("Add skill");
+
+    await submit();
+    expect(fixture.api).toHaveBeenCalledTimes(2);
+    expect(q('[role="alert"]')).toBeNull();
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(keptSkillDraft("scout")).toBeUndefined();
+  });
+
+  it("holds no unsaved edits while the save is on its way", async () => {
+    let land!: () => void;
+    fixture.api.mockReset().mockReturnValue(new Promise((resolve) => { land = () => resolve({}); }));
+    const { report, onBack } = await draw();
+    await type(q<HTMLInputElement>("[data-new-skill-name]"), "Weekly report");
+    await type(q<HTMLTextAreaElement>("[data-new-skill-instructions]"), "Sum up the week");
+    expect(report).toHaveBeenLastCalledWith(true);
+    await act(async () => { q("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    expect(report).toHaveBeenLastCalledWith(false);
+    expect(q<HTMLButtonElement>('[data-panel-action="save-skill"]')!.textContent).toBe("Saving…");
+    expect(onBack).not.toHaveBeenCalled();
+    await act(async () => { land(); });
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it("reads the typed name of a skill written here back from what it stored, and of no other skill", () => {
+    const written = { name: "weekly-report", description: "Weekly report", source: "written:bot settings" };
+    expect(typedSkillName(written)).toBe("Weekly report");
+    expect(typedSkillName({ ...written, description: "Sums up the week every Friday" })).toBeNull();
+    expect(typedSkillName({ ...written, description: "weekly-report" })).toBeNull();
+    expect(typedSkillName({ ...written, source: "https://example.test/skills/weekly-report" })).toBeNull();
+  });
+
   it("says when the name is taken and keeps Add skill off", async () => {
     fixture.skills = [{ name: "weekly-report" }];
     await draw();
@@ -195,6 +249,35 @@ describe("NewSkillPage", () => {
 });
 
 describe("AddSkillMenu", () => {
+  it("moves focus to its first row on open, between rows with the arrows, Home and End, and back to the button on Escape", async () => {
+    const pool = [{ name: "triage", description: "" }, { name: "recap", description: "" }];
+    await render(createElement(AddSkillMenu, { pool, working: false, onWrite: vi.fn(), onAdd: vi.fn() }));
+    const button = q('[data-panel-action="add-skill"]')!;
+    const focused = () => document.activeElement?.getAttribute("data-add-skill");
+    await click(button);
+    expect(focused()).toBe("write");
+    const keys = [["ArrowDown", "triage"], ["ArrowDown", "recap"], ["ArrowDown", "write"], ["ArrowUp", "recap"], ["Home", "write"], ["End", "recap"]] as const;
+    for (const [key, lands] of keys) {
+      const event = await press(document.activeElement, key);
+      expect(event.defaultPrevented, key).toBe(true);
+      expect(focused(), key).toBe(lands);
+    }
+    await press(document.activeElement, "Escape");
+    expect(q('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("skips a row that cannot be picked, and Tab closes the menu and moves on", async () => {
+    await render(createElement(AddSkillMenu, { pool: [], working: false, onWrite: vi.fn(), onAdd: vi.fn() }));
+    await click(q('[data-panel-action="add-skill"]'));
+    expect(document.activeElement?.getAttribute("data-add-skill")).toBe("write");
+    await press(document.activeElement, "ArrowDown");
+    expect(document.activeElement?.getAttribute("data-add-skill")).toBe("write");
+    const tab = await press(document.activeElement, "Tab");
+    expect(tab.defaultPrevented).toBe(false);
+    expect(q('[role="menu"]')).toBeNull();
+  });
+
   it("offers writing a new skill, and a disabled row for your own skills while there are none", async () => {
     const onWrite = vi.fn();
     await render(createElement(AddSkillMenu, { pool: [], working: false, onWrite, onAdd: vi.fn(), pill: true }));
