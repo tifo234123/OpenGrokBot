@@ -41,7 +41,26 @@ export function revealCaret(input: HTMLTextAreaElement): void {
   else if (input.scrollTop > highest) input.scrollTop = highest;
 }
 
-export function MentionTextarea({ inputRef, peers, everyone = false, wrapperClassName, ghost, maxLines = MAX_LINES, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+/** How far `index` of the field's text sits from the field's start edge, in px, measured as the field lays it out. */
+export function caretInset(input: HTMLTextAreaElement, index: number): number {
+  const style = getComputedStyle(input);
+  const doc = input.ownerDocument;
+  const probe = doc.createElement("div");
+  for (const property of TEXT_LAYOUT) probe.style.setProperty(property, style.getPropertyValue(property));
+  Object.assign(probe.style, { position: "absolute", top: "0", left: "0", visibility: "hidden", boxSizing: "border-box",
+    width: `${input.clientWidth}px`, whiteSpace: "pre-wrap", overflowWrap: "break-word", direction: style.direction });
+  probe.textContent = input.value.slice(0, index);
+  const mark = probe.appendChild(doc.createElement("span"));
+  mark.textContent = "\u200b";
+  doc.body.appendChild(probe);
+  const inset = style.direction === "rtl" ? probe.clientWidth - mark.offsetLeft : mark.offsetLeft;
+  probe.remove();
+  return inset - input.scrollLeft;
+}
+
+export function MentionTextarea({ inputRef, peers, everyone = false, faces = false, wrapperClassName, ghost, maxLines = MAX_LINES, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  /** Simple mode: tagged bots show as chips with their face (MentionText). */
+  faces?: boolean;
   wrapperClassName?: string;
   /** How many lines the field grows to before it scrolls. */
   maxLines?: number;
@@ -130,7 +149,7 @@ export function MentionTextarea({ inputRef, peers, everyone = false, wrapperClas
   }, [inputRef, relayout]);
   return <div data-composing={composing || undefined} data-ghost={ghostShown ? "" : undefined} className={cn("mention-editor relative min-w-0 flex-1 self-center", wrapperClassName)}>
     <div ref={mirrorRef} dir={props.dir} aria-hidden="true" className="mention-editor-mirror pointer-events-none absolute inset-0 overflow-hidden">
-      <MentionText text={String(props.value ?? "")} peers={peers} everyone={everyone} />{"\n"}
+      <MentionText text={String(props.value ?? "")} peers={peers} everyone={everyone} faces={faces} />{"\n"}
     </div>
     {ghostShown ? <div ref={ghostRef} dir={props.dir} className="mention-editor-ghost pointer-events-none absolute inset-0 overflow-hidden">{ghost}</div> : null}
     <textarea {...props} ref={inputRef}

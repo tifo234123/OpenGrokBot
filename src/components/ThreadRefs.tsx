@@ -148,13 +148,13 @@ export function threadLinkFromProps(props: Record<string, unknown>): { target: T
   };
 }
 
-export function ThreadRefText({ text, peers, everyone = false }: {
-  text: string; peers?: readonly MentionPeer[]; everyone?: boolean;
+export function ThreadRefText({ text, peers, everyone = false, faces = false }: {
+  text: string; peers?: readonly MentionPeer[]; everyone?: boolean; faces?: boolean;
 }) {
   const { threads, currentBotId } = useThreadRefs();
   const spans = useMemo(() => splitThreadRefsForDisplay(text, threads, currentBotId), [text, threads, currentBotId]);
   const plain = (run: string, key: number) =>
-    peers ? <MentionText key={key} text={run} peers={peers} everyone={everyone} /> : <Fragment key={key}>{run}</Fragment>;
+    peers ? <MentionText key={key} text={run} peers={peers} everyone={everyone} faces={faces} /> : <Fragment key={key}>{run}</Fragment>;
   if (!spans.some((span) => span.ref)) return plain(text, 0);
   return (
     <>

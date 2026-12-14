@@ -1,0 +1,231 @@
+/* Simple mode's chat rows around the messages: event lines, the unread divider, hover actions, question cards,
+   mention chips and group senders. Sizes and timings are measured from the reference app the owner asked us to
+   match (DESIGN.md §10, "Chat rows"). */
+
+.event-line {
+  --event-ink: var(--color-ink-tertiary);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 100%;
+  padding-inline: 16px;
+  color: var(--event-ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.event-line[data-failed] { --event-ink: var(--color-danger); }
+.event-line-body,
+.event-line-link {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+}
+.event-line-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+.event-line-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.event-line-link {
+  position: relative;
+  border-radius: 6px;
+  cursor: pointer;
+  color: inherit;
+}
+.event-line-link:hover .event-line-name { text-decoration: underline; text-underline-offset: 3px; }
+.event-line-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* The platform's tooltip delay, then a 120ms fade. */
+.event-line-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 30;
+  translate: -50% 0;
+  max-width: 240px;
+  overflow: hidden;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-menu);
+  box-shadow: var(--shadow-menu, 0 4px 16px rgb(0 0 0 / 0.3));
+  color: var(--color-ink);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out 0ms;
+}
+.event-line-link:hover .event-line-tip { opacity: 1; transition-delay: 500ms; }
+.event-line-link:focus-visible .event-line-tip { opacity: 1; }
+
+/* Undo hangs off the end of the line so the words stay centred, as they are without it. */
+.event-line-anchor { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+.event-line-undo {
+  position: absolute;
+  inset-inline-start: calc(100% + 8px);
+  top: 0;
+  white-space: nowrap;
+  border-radius: 6px;
+  padding: 0 4px;
+  color: var(--color-accent-text);
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.event-line:hover .event-line-undo,
+.event-line:focus-within .event-line-undo,
+.event-line-undo:disabled { opacity: 1; }
+@media (hover: none), (pointer: coarse) {
+  .event-line-undo { opacity: 1; }
+}
+
+/* The unread divider: a short blue label between two plain hairlines. */
+[data-unread-divider][data-simple] .unread-rule { height: 1px; flex: 1; background: color-mix(in srgb, var(--color-accent) 70%, transparent); }
+[data-unread-divider][data-simple] .unread-label {
+  color: var(--color-accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Hover actions fade in over 120ms, colour and opacity only. */
+[data-simple-rows] [data-testid="message-actions"] { transition-duration: 120ms; }
+
+/* A question card in Simple mode: the free answer is a field inside the card, an answered card dims to its pick
+   in a bordered row with a check, and a dismissed one keeps its question beside a quiet pill. */
+.lettered-card[data-simple-card] .lettered-badge {
+  border-radius: 5px;
+  background-color: color-mix(in srgb, var(--color-ink) 8%, var(--color-card));
+  box-shadow: none;
+  color: var(--color-ink-tertiary);
+}
+.lettered-card[data-simple-card] .lettered-badge[data-on] {
+  background-color: color-mix(in srgb, var(--color-ink) 8%, var(--color-card));
+  color: var(--color-ink-tertiary);
+}
+.lettered-card[data-simple-card][data-chosen] { color: var(--color-ink-tertiary); }
+.lettered-card[data-simple-card][data-chosen] [data-ask-choice][aria-checked="true"] {
+  margin-inline: 0;
+  width: 100%;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  color: var(--color-ink-tertiary);
+}
+.lettered-input {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  padding: 8px 12px;
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 20px;
+  outline: none;
+  transition: box-shadow 120ms ease-out;
+}
+.lettered-input::placeholder { color: var(--color-ink-tertiary); }
+.lettered-input:focus { box-shadow: inset 0 0 0 1px var(--color-ink-tertiary); }
+.dismissed-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  padding-inline: 10px;
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.dismissed-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+/* A bot tagged in the person's own words: the bot's face over the @ and its name on a lighter rounded chip. The
+   face covers the @ glyph and the name is thickened with a stroke, so the composer's caret still lines up. */
+.mention-highlight.mention-highlight[data-chip] {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  border-radius: 5px;
+  text-decoration: none;
+  -webkit-text-stroke: 0.35px currentColor;
+}
+.mention-at {
+  position: relative;
+  color: transparent;
+}
+.mention-at > .mention-face {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: inline-flex;
+}
+/* In a room a tag is the bot's face and its name in the bot's colour, with no chip. */
+[data-room-simple] .mention-highlight:not(.mention-you):not(.mention-person) {
+  background: none;
+  color: color-mix(in srgb, var(--mention-color) 70%, var(--color-ink));
+  text-decoration: none;
+  -webkit-text-stroke: 0;
+  font-weight: 600;
+}
+
+/* A room's bot bubble: the sender's name in its colour above, a small face outside the bubble at its lower start. */
+.room-sender {
+  padding-inline-start: 28px;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.room-face-slot {
+  display: flex;
+  width: 20px;
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+/* The read-only exchange between two bots. */
+.view-only-sender {
+  margin-bottom: 2px;
+  padding-inline: 4px;
+  color: var(--color-ink-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.view-only-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px 16px;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-line-tip, .event-line-undo, .lettered-input { transition: none; }
+}
+:root[data-reduced-motion="true"] :is(.event-line-tip, .event-line-undo, .lettered-input) { transition: none; }

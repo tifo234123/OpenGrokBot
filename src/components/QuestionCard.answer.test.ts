@@ -30,8 +30,8 @@ function mount(message: Message, props: { lettered?: boolean } = {}) {
 const button = (label: string) => Array.from(host.querySelectorAll("button")).find((element) => element.textContent?.trim() === label);
 const choice = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("[data-ask-choice]")).find((element) => element.textContent?.trim() === label)!;
 
-function type(field: HTMLTextAreaElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+function type(field: HTMLTextAreaElement | HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype, "value")!.set!;
   act(() => {
     setter.call(field, value);
     field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -126,12 +126,10 @@ describe("Simple mode's lettered question", () => {
     expect(dispatch.mock.calls[1]![0].message).toContain("A: Free");
   });
 
-  it("opens a field with the caret in it behind Or reply below, and settles the person's own words to a line", () => {
+  it("takes the person's own words in the field inside the card, and settles them to a line", () => {
     mount(card([plan]), lettered);
-    expect(host.querySelector("textarea")).toBeNull();
-    act(() => host.querySelector<HTMLButtonElement>("[data-lettered-hint]")!.click());
-    const field = host.querySelector("textarea")!;
-    expect(document.activeElement).toBe(field);
+    const field = host.querySelector<HTMLInputElement>("[data-lettered-own]")!;
+    expect(field.placeholder).toBe("Type your own answer");
     type(field, "Enterprise");
     expect(dispatch).not.toHaveBeenCalled();
     press(field, { key: "Enter" });
@@ -140,7 +138,7 @@ describe("Simple mode's lettered question", () => {
     expect(host.querySelector('[data-ask-card="settled"]')?.textContent).toContain("You answered: Enterprise");
   });
 
-  it("offers no Or reply below for an options-only question", () => {
+  it("offers no field of its own for an options-only question", () => {
     mount(card([{ ...plan, custom: false }]), lettered);
     expect(host.querySelector("textarea, input, [data-lettered-hint]")).toBeNull();
     act(() => row("Pro").click());

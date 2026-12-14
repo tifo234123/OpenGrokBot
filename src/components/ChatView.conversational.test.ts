@@ -110,15 +110,15 @@ describe("conversational replies", () => {
     expect([...document.querySelectorAll("[data-md]")].map((el) => el.textContent)).toContain(reply);
   });
 
-  it("keeps a reply's Reply and Copy in its … menu in Simple mode, beside the reaction button", async () => {
+  it("puts Reply beside a reply in Simple mode and keeps Copy in its … menu", async () => {
     await draw(profile({}));
     const row = document.querySelector("[data-mid='m2']")!;
-    expect(row.querySelector('[aria-label="Reply to message"]')).toBeNull();
-    expect(row.querySelector('[aria-label="Copy message"]')).toBeNull();
     const more = row.querySelector<HTMLButtonElement>('button[aria-label="Message actions"]')!;
     flushSync(() => more.click());
+    expect(row.querySelector('[aria-label="Reply to message"]')).not.toBeNull();
     const items = [...document.querySelectorAll('[role="menu"][aria-label="Message actions"] [role="menuitem"]')].map((item) => item.textContent);
-    expect(items.slice(0, 2)).toEqual(["Reply", "Copy message"]);
+    expect(items[0]).toBe("Copy message");
+    expect(items).not.toContain("Reply");
   });
 
   it("rounds every corner of each Simple bubble in a run of one sender", async () => {

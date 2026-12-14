@@ -14200,5 +14200,19 @@
   "approval.sensitive.unchecked.encrypted": "Couldn’t check {file}: it’s password-protected.",
   "approval.sensitive.unchecked.tooLarge": "Couldn’t check {file}: it’s too large to check.",
   "approval.sensitive.capped": "Only the start of {name} was checked.",
-  "approval.sensitive.removes": "Send without it leaves out: {parts}"
+  "approval.sensitive.removes": "Send without it leaves out: {parts}",
+  "chat.event.createdRoutine": "Created routine",
+  "chat.event.updatedRoutine": "Updated routine",
+  "chat.event.pausedRoutine": "Paused routine",
+  "chat.event.resumedRoutine": "Resumed routine",
+  "chat.event.deletedRoutine": "Deleted routine",
+  "chat.event.renamedTo": "Renamed to",
+  "chat.event.messaged": "Messaged",
+  "chat.event.messageFrom": "Message from",
+  "chat.viewOnly.notice": "This chat is view-only",
+  "chat.viewOnly.close": "Close chat",
+  "question.typeYourOwn": "Or type your own — whatever’s on your mind.",
+  "question.typeYourAnswer": "Type your own answer",
+  "question.dismissed": "Dismissed",
+  "composer.mention.kindBot": "Bot"
 }
