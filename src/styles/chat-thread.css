@@ -81,8 +81,29 @@
     max-width: 30cqi;
   }
 }
+/* A phone's Simple head: back at the start, the bot centred on the screen, its actions at the end. The name keeps clear
+   of the actions on both sides (three 36px circles, their gaps and the edge). */
+[data-chathead-float] [data-chathead-phone] {
+  --chathead-phone-side: 136px;
+}
+[data-chathead-float] [data-chathead-phone] > [data-chathead-row] {
+  justify-content: flex-end;
+  min-height: 40px;
+}
+[data-chathead-float] [data-chathead-phone] [data-chathead-identity] {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  translate: 0 -50%;
+  justify-content: center;
+  pointer-events: none;
+}
+[data-chathead-float] [data-chathead-phone] [data-chathead-identity] > * {
+  max-width: calc(100% - 2 * var(--chathead-phone-side));
+  pointer-events: auto;
+}
 /* What scrolls under the head blurs as it fades, most at the window's top edge. */
-.glass-bar[data-chathead-float]:has(> [data-chathead-stacked])::after {
+.glass-bar[data-chathead-float]:has(> :is([data-chathead-stacked], [data-chathead-phone]))::after {
   content: "";
   position: absolute;
   inset: 0 0 -16px;
@@ -94,7 +115,7 @@
   mask-image: linear-gradient(to bottom, #000 40%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-bar[data-chathead-float]:has(> [data-chathead-stacked])::after {
+  .glass-bar[data-chathead-float]:has(> :is([data-chathead-stacked], [data-chathead-phone]))::after {
     content: none;
   }
 }

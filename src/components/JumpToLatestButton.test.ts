@@ -15,11 +15,11 @@ describe("JumpToLatestButton", () => {
     expect(renderToStaticMarkup(createElement(JumpToLatestButton, { onClick: () => {}, up: true }))).toContain("lucide-arrow-up");
   });
 
-  it("is a 28px glass circle with a chevron in Simple mode's chat, 40px under a finger", () => {
-    const down = renderToStaticMarkup(createElement(JumpToLatestButton, { onClick: () => {}, glass: true }));
-    expect(classes(down)).toEqual(expect.arrayContaining(["chathead-glass", "size-7", "touch:size-10", "rounded-full"]));
-    expect(classes(down)).not.toContain("size-9");
-    expect(classes(down)).not.toContain("bg-raised");
+  it("is a 26px solid circle with a hairline, a shadow and a chevron in Simple mode's chat, 40px under a finger", () => {
+    const down = renderToStaticMarkup(createElement(JumpToLatestButton, { onClick: () => {}, compact: true }));
+    expect(classes(down)).toEqual(expect.arrayContaining(["size-[26px]", "touch:size-10", "rounded-full", "border", "border-hairline", "bg-card", "text-ink"]));
+    expect(classes(down).some((name) => name.startsWith("shadow-"))).toBe(true);
+    expect(classes(down)).not.toContain("chathead-glass");
     expect(down).toContain("lucide-chevron-down");
     expect(down).toContain('width="14"');
   });

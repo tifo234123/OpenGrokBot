@@ -3,7 +3,7 @@ import { Clock3 } from "lucide-react";
 import { BotAvatar } from "../Avatar";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { chatEvent, type ChatEvent } from "@/lib/chat-events";
+import { chatEvent, type ChatEvent, type HandoffSide } from "@/lib/chat-events";
 import { normalizeState } from "@/lib/mascot";
 import { api, ApiError, type Bot, type Message } from "@/state/store";
 import { appliedChange } from "../ApprovalCard";
@@ -60,18 +60,13 @@ function BotFace({ bot, name, color }: { bot?: Bot; name: string; color?: string
   );
 }
 
-/** "Messaged <bot>", and "Message from <bot>" once its answer is back; either opens their exchange. */
-export function MessagedEventLines({ bot, name, color, answered, onOpen, entering, failed }: {
-  bot?: Bot; name: string; color?: string; answered: boolean; onOpen: () => void; entering?: boolean; failed?: boolean;
+/** One side of a hand-off: "Messaged <bot>" for the ask, "Message from <bot>" for the reply's own row. Either opens
+ * their exchange. */
+export function HandoffEventLine({ side, bot, name, color, onOpen, entering, failed }: {
+  side: HandoffSide; bot?: Bot; name: string; color?: string; onOpen?: () => void; entering?: boolean; failed?: boolean;
 }) {
-  const face = <BotFace bot={bot} name={name} color={color} />;
-  const label = t("chat.openConversationWith", { name });
-  return (
-    <div className="flex w-full flex-col gap-2">
-      <EventLine kind="messaged" words={t("chat.event.messaged")} mark={face} name={name} onOpen={onOpen} label={label} tip={name} entering={entering} failed={failed} />
-      {answered && <EventLine kind="message-from" words={t("chat.event.messageFrom")} mark={face} name={name} onOpen={onOpen} label={label} tip={name} entering={entering} />}
-    </div>
-  );
+  return <EventLine kind={side} words={t(side === "messaged" ? "chat.event.messaged" : "chat.event.messageFrom")} mark={<BotFace bot={bot} name={name} color={color} />}
+    name={name} onOpen={onOpen} label={onOpen ? t("chat.openConversationWith", { name }) : undefined} tip={onOpen ? name : undefined} entering={entering} failed={failed} />;
 }
 
 /** "Message from <bot>" over another bot's words in this chat. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatEvent } from "./chat-events";
+import { chatEvent, handoffSide } from "./chat-events";
 import type { WireMessage } from "../../shared/wire.ts";
 
 type Card = NonNullable<WireMessage["card"]>;
@@ -35,5 +35,13 @@ describe("chatEvent", () => {
     expect(chatEvent(profile({ name: "Sales Outbound" }), "b")).toEqual({ kind: "renamed", name: "Sales Outbound" });
     expect(chatEvent(profile({ name: "Sales Outbound", title: "SDR" }), "b")).toBeNull();
     expect(chatEvent(profile({ name: "Sales Outbound" }, "other"), "b")).toBeNull();
+  });
+});
+
+describe("handoffSide", () => {
+  it("reads the reply's own row as Message from and every other hand-off row as Messaged", () => {
+    expect(handoffSide({ roomRequest: { id: "h", phase: "result" } })).toBe("message-from");
+    expect(handoffSide({ roomRequest: { id: "h", phase: "request" } })).toBe("messaged");
+    expect(handoffSide({})).toBe("messaged");
   });
 });

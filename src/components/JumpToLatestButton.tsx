@@ -4,9 +4,9 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 
 /** A round jump button over the foot of a scroller; `up` and `label` point it at something above instead of the latest.
- * `glass`: Simple mode's chat draws it as a small glass circle. */
-export function JumpToLatestButton({ onClick, className, style, up = false, label, glass = false }: { onClick: () => void; className?: string; style?: CSSProperties; up?: boolean; label?: string; glass?: boolean }) {
-  const Glyph = glass ? (up ? ChevronUp : ChevronDown) : up ? ArrowUp : ArrowDown;
+ * `compact`: Simple mode's chat draws it as a 26px solid circle with a chevron. */
+export function JumpToLatestButton({ onClick, className, style, up = false, label, compact = false }: { onClick: () => void; className?: string; style?: CSSProperties; up?: boolean; label?: string; compact?: boolean }) {
+  const Glyph = compact ? (up ? ChevronUp : ChevronDown) : up ? ArrowUp : ArrowDown;
   return (
     <button
       onClick={onClick}
@@ -15,12 +15,14 @@ export function JumpToLatestButton({ onClick, className, style, up = false, labe
       title={label ?? t("chat.jumpToLatest")}
       className={cn(
         "animate-pop-in absolute left-1/2 z-10 flex -translate-x-1/2 items-center justify-center rounded-full text-ink",
-        glass ? "chathead-glass size-7 touch:size-10" : "size-9 border border-hairline/40 bg-raised shadow-lg hover:bg-raised-hover",
+        compact
+          ? "size-[26px] border border-hairline bg-card shadow-[0_2px_8px_rgb(0_0_0/0.4)] hover:bg-control touch:size-10"
+          : "size-9 border border-hairline/40 bg-raised shadow-lg hover:bg-raised-hover",
         className,
       )}
       style={style}
     >
-      <Glyph size={glass ? 14 : 18} aria-hidden="true" />
+      <Glyph size={compact ? 14 : 18} strokeWidth={compact ? 2.25 : 2} aria-hidden="true" />
     </button>
   );
 }

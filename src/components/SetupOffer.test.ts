@@ -134,12 +134,9 @@ describe("the setup card under a new bot's greeting", () => {
     expect(renderOffer(offered, [offered, picked]).html, "the answer stays after the bot is set up").toContain("Your answer");
   });
 
-  it("settles quietly, with no answer, when the person writes something else first", () => {
+  it("goes in Simple mode when the person writes something else first", () => {
     for (const text of ["What's the weather in Paris?", "/learn the inbox"]) {
-      const view = renderOffer(offered, [offered, { id: "u1", role: "user", kind: "text", at: 2, text } as Message]);
-      expect(view.html).toContain("Pick a starting point");
-      expect(view.html).not.toContain("Your answer");
-      expect(view.choices.every((node) => node.props.disabled === true)).toBe(true);
+      expect(renderOffer(offered, [offered, { id: "u1", role: "user", kind: "text", at: 2, text } as Message]).html).toBe("");
     }
     fixture.instances = [{ instanceId: "claude", capabilities: { agentsMcp: false } }];
     expect(renderOffer(offered, [offered, { id: "u1", role: "user", kind: "text", at: 2, text: "hello" } as Message]).html, "never drawn, never settled").toBe("");

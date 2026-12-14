@@ -10,6 +10,7 @@ const fixture = vi.hoisted(() => ({ api: vi.fn(), dispatch: vi.fn(), bots: [] as
 vi.mock("@/state/store", () => ({ api: fixture.api, useStore: () => ({ state: { bots: fixture.bots, instances: fixture.instances }, dispatch: fixture.dispatch }) }));
 vi.mock("@/lib/cloud-guest", () => ({ useReactor: () => "user", currentReactor: () => "user" }));
 vi.mock("./AskCard", async (original) => ({ ...await original<typeof import("./AskCard")>(), returnFocusToComposer: vi.fn() }));
+import { setAdvancedMode } from "@/lib/interface-mode";
 import { SetupOffer } from "./SetupOffer";
 
 const FIXED = ["Research and digging into topics", "Keeping an eye on things for me", "Email, calendar and messages",
@@ -38,6 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root?.unmount());
+  setAdvancedMode(false);
   root = null;
   vi.useRealTimers();
 });
@@ -82,7 +84,8 @@ describe("the setup card while its answers are written", () => {
     expect(labels()).toEqual([...FIXED, "Something else"]);
   });
 
-  it("shows a settled card as a greyed list, never a waiting one", () => {
+  it("shows a settled card as a greyed list in Advanced mode, never a waiting one", () => {
+    setAdvancedMode(true);
     const message = greeting({ setupChoicesPending: true });
     show(message, [message, { id: "u1", role: "user", kind: "text", at: Date.now(), text: "help me plan a trip" } as Message]);
     expect(container.querySelector("[data-setup-waiting]")).toBeNull();
@@ -157,7 +160,8 @@ describe("the setup card while a rename rewrites its answers", () => {
     expect(fixture.api).toHaveBeenCalledWith(...picked(FIXED[0]!));
   });
 
-  it("never shows a rewrite on a settled card", () => {
+  it("never shows a rewrite on a settled card in Advanced mode", () => {
+    setAdvancedMode(true);
     const message = greeting({ setupChoicesUpdating: Date.now() });
     show(message, [message, { id: "u1", role: "user", kind: "text", at: Date.now(), text: "help me hire" } as Message]);
     expect(rewriting()).toBe(false);

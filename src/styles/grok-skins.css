@@ -54,6 +54,12 @@
     padding: 3.5px 8px;
     box-shadow: 0 0 0 1px var(--color-composer-ring);
   }
+  /* On a phone the shell is only the row holding the + and the field's own pill: no box of its own around them. */
+  [data-look="composer"][data-single-row] {
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
   button:has(> [data-composer-plus]) {
     height: 36px;
     align-items: center;

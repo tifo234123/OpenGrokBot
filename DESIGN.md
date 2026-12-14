@@ -399,8 +399,10 @@ element's job and never a pixel value:
   The bot's 48px mascot stands over its name in a 32px glass capsule
   (`.chathead-glass`), centred once the chat is wide enough. Of the header's
   controls only the round call button is that glass; the rest stay plain
-  icons. Simple mode's jump-to-latest button is the same glass, a 28px circle
-  with a chevron (40px on touch); Advanced chats, rooms and the room feed keep
+  icons. Simple mode's jump-to-latest button is not glass but a solid 26px
+  circle (40px on touch) on the `card` surface with a hairline border, a soft
+  drop shadow and a 14px chevron, so it stays readable over any message it
+  floats on; it sits centred 12px above the composer. Advanced chats, rooms and the room feed keep
   the 36px raised circle with an arrow. With thread tabs on, the header is the
   plain 48px tab band and none of this applies. From a 768px window the fade
   runs over 92px, and what scrolls under the header, and under the composer,
@@ -569,7 +571,8 @@ Motion explains a change. It never decorates.
   `src/styles/chat-events.css`). A change a bot made beside the conversation is one centred line of
   14 / 20px `ink-tertiary` words with no pill: "Created routine", a 14px clock and the routine's name;
   "Renamed to" and the name; "Messaged" and "Message from" with the bot's 16px face, which open the
-  exchange read-only (a "This chat is view-only" footer with Close chat). Undo on such a line shows on
+  exchange read-only. A hand-off is two rows (the ask, then the reply), and each row draws only its
+  own side, so one exchange never shows a line twice (a "This chat is view-only" footer with Close chat). Undo on such a line shows on
   hover, focus and touch. The unread divider's "New" stays in capitals, as the reference app draws it.
   A Simple question card says "Or type your own — whatever’s on your mind." under its question and
   takes the person's own words in a field inside the card ("Type your own answer"); an answered card
@@ -580,7 +583,8 @@ Motion explains a change. It never decorates.
   stroke rather than a heavier weight, so the composer's caret still lines up; in a room a tag is the
   name in the bot's colour at 600 with no chip. A room names the sender in its colour above its first
   bubble and puts its 20px face beside that bubble instead of beside the name. Event lines arrive with
-  their message (`animate-msg-in`), the tooltip over "Messaged" fades in 120ms after a 500ms hold, and
+  their message (`animate-msg-in`), the tooltip on "Messaged" fades in 120ms after a 500ms hold beside
+  the line and no taller than it, so it never covers the unread divider or the row below, and
   none of this moves with reduced motion.
 - **Respect reduced motion.** Pair every transition with
   `motion-reduce:transition-none` and every animation with
@@ -607,8 +611,12 @@ the chat's working row and the sidebar's bot rows.
 - **The row (D1).** Under the last message, no bubble: the bot's mascot at
   37px, 12px gap, the label 15px regular in tertiary ink. No shimmer, no
   trailing dots, no rotating phrases: "Thinking" when no step is named, one
-  short phrase for a named step. A new label crossfades in place over 250ms,
-  opacity only.
+  short phrase for a named step. A new label replaces the old one in place
+  within 250ms, opacity only and in sequence: the old fades out over 125ms,
+  then the new fades in over 125ms, so two labels are never legible at once.
+  A label holds for at least 1s before the next replaces it, and a named step
+  stays up through the "Thinking" between one tool call and the next, so the
+  row never flickers back and forth.
 - **The fold into dots** breaks "Nothing scales in from zero" and the 96%
   rule: when the row appears the eyes glance to the upper right (250ms,
   ease-out); from 230ms the eyes slide off the top right and the body folds
@@ -710,6 +718,8 @@ Exceptions by the owner's call (2026-12-14: match the reference app in everythin
 - **A Share icon in the chat header** (against §2 "No new header buttons"): one menu item, **Share as template**, which asks the bot for its template the way the request message always did. Hidden on a team, whose header already has Share.
 - **The template card** is 290px with the skin's `rounded-4xl` corners and a 136px preview filled by a gradient of the bot's colour into the card (`src/styles/template-card.css`), and Publish / View details as two equal pills. The details popover (340px) replaces Details' inline list; Save folder stays the primary action where publishing can't happen here. GitHub and team publishing remain in Advanced.
 - **The first run's beats** (D18, D19): six beats in a 900×640 stage, 420px content, before the chat. The mini composer types at 35ms a character after 400ms; the three mascots drift on 6–7s loops and the pointer on a 3.2s loop (against §10 "No loops" and "Mascots hold still at rest"), all stopped under reduced motion. The role picked chooses the five suggestions on the create-bot card, and the apps picked are kept on this device for the plugins modal.
+- **The chat's smaller pieces.** The composer's placeholder is "Message {bot}" (a group's name in a group); only "History is off" is spelled out, since history on is the default and Advanced keeps both. The context-window ring in the composer shows as the speed gauge until it warns, because a thin arc on a quiet chat reads as a loading spinner; its "Context N%" label stays. The "Pick a starting point" card goes once the person writes their own message and folds to the picked answer otherwise (Advanced keeps the full card). A sidebar row whose last message is a card previews the card's title or question. The @ picker floats on the `control` surface with a heavy shadow, above any card it overlaps.
+- **The phone chat header.** Back on the start edge, the bot's 24px face and name centred in one 36px capsule (no stacked 48px mascot on a phone), and screen, call and More on the end edge; New thread moves into More. In a single-row phone composer the shell drops its own fill and outline, leaving only the pill. The phone home list keeps 40px of space under its last row, so a group chat scrolls clear of the search pill.
 - **Timings, unmeasured in the reference (U6):** the To: dropdown pops in over 200ms from 96%, a chip over 120ms, one beat cross-fades into the next over 200ms, the Publishing → Published badge cross-fades over 180ms, and its spinner turns once a second, linear.
 
 ## 14. Accessibility

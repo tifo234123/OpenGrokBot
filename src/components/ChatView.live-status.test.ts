@@ -136,9 +136,11 @@ describe("Simple mode's working line", () => {
     expect(mascot()!.classList, "under the bot's own bubble it sits close, as one more part of the reply").toContain("-mt-2");
     act(() => void vi.advanceTimersByTime(600));
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_write", file: "index.html", bytes: 14 * 1024 + 300 } as Partial<RuntimeEvent>);
+    act(() => void vi.advanceTimersByTime(1000));
     expect(statusLine()).toBe("Putting the page together");
     expect(host.querySelector<HTMLElement>("[data-mascot-dots]")!.dataset.mascotDots, "a named step shows the face").toBe("face");
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_script", file: "build.py", bytes: 300 } as Partial<RuntimeEvent>);
+    act(() => void vi.advanceTimersByTime(1000));
     expect(statusLine(), "code says the work, not the tool").toBe("Working on Dashboard");
   });
 
@@ -149,6 +151,7 @@ describe("Simple mode's working line", () => {
     render({ ...shown, tasks: shown.tasks!.map((task) => ({ ...task, title: "Build me a sales dashboard" })) });
     expect(statusLine()).toBe("Thinking");
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_script", file: "build.py", bytes: 300 } as Partial<RuntimeEvent>);
+    act(() => void vi.advanceTimersByTime(1000));
     expect(statusLine()).toBe("Writing some code");
   });
 

@@ -38,9 +38,11 @@ function privacyLabelOf(privacy: ChatHeadPrivacy): string | null {
 /** Simple mode's whole chat header: the bot's face and name in one pill, which opens and closes the bot panel. With two
  * threads or more it also names the one on screen, which opens the bot's threads to switch; with one, away from the bot's
  * main conversation, it names that. A dot says another of the bot's conversations needs a
- * look; a red mark says its memory is past the limit it loads; a team chat says who can read it with one quiet glyph. */
-export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false, memoryAlert = null }: {
+ * look; a red mark says its memory is past the limit it loads; a team chat says who can read it with one quiet glyph.
+ * `inline`: the face sits beside the name inside the capsule instead of standing over it, for a phone's short head. */
+export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false, memoryAlert = null, inline = false }: {
   bot: Bot;
+  inline?: boolean;
   switcher?: boolean;
   avatar: Pick<ComponentProps<typeof BotAvatar>, "state" | "motion" | "motionKey" | "animated">;
   privacy: ChatHeadPrivacy;
@@ -103,10 +105,13 @@ export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false,
       aria-controls={open ? BOT_PANEL_ID : undefined}
       className="group flex min-w-0 max-w-full flex-col items-center text-ink"
     >
-      <span data-chathead-mascot="" data-bot-hero-mascot="" className="relative z-[1] -mb-2.5 flex shrink-0">
-        <BotAvatar bot={bot} size={48} {...avatar} glance={glance} />
-      </span>
-      <span data-chathead-name="" className="chathead-glass flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3.5">
+      {!inline && (
+        <span data-chathead-mascot="" data-bot-hero-mascot="" className="relative z-[1] -mb-2.5 flex shrink-0">
+          <BotAvatar bot={bot} size={48} {...avatar} glance={glance} />
+        </span>
+      )}
+      <span data-chathead-name="" className={cn("chathead-glass flex min-w-0 max-w-full items-center gap-1.5 rounded-full", inline ? "h-9 ps-1.5 pe-3.5" : "h-8 px-3.5")}>
+        {inline && <span data-chathead-mascot="" data-bot-hero-mascot="" className="flex shrink-0"><BotAvatar bot={bot} size={24} {...avatar} glance={glance} /></span>}
         <span dir="auto" title={bot.name} data-bot-hero-name="" className="min-w-0 truncate text-[15px] font-semibold leading-5">{bot.name}</span>
         {limitMark}
         {conversation && (

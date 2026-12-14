@@ -40,15 +40,16 @@
   .turn-presence .turn-settle .gloss-body { animation: none; }
 }
 
-/* Simple mode's label swap: opacity only, no slide. */
+/* Simple mode's label swap: opacity only, no slide. The old words are gone before the new ones start, so the two
+   strings never read over each other. */
 @keyframes turn-label-in {
   from { opacity: 0; }
 }
 @keyframes turn-label-out {
   to { opacity: 0; }
 }
-.turn-label-in { animation: turn-label-in 250ms linear both; }
-.turn-label-out { animation: turn-label-out 250ms linear both; }
+.turn-label-in { animation: turn-label-in 125ms ease-out 125ms both; }
+.turn-label-out { animation: turn-label-out 125ms ease-in both; }
 
 @media (prefers-reduced-motion: reduce) {
   .turn-sprout, .turn-settle, .turn-step-in, .turn-label-in, .turn-label-out,

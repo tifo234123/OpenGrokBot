@@ -1,7 +1,8 @@
 // The setup card under a new bot's greeting (server/setup-request.ts): "What should I help you with first?" with a few
 // answers, then Something else. A pick sends its words, which the server runs as setup at once; Something else is
 // answered by the bot's own line, and the next thing the person types is what the bot sets itself up for. While it
-// waits, a chip above the message box says so and its x stops it. Once answered, the card stays, quiet, with the answer.
+// waits, a chip above the message box says so and its x stops it. Once answered, the card stays, quiet, with the answer
+// (in Simple mode only the answer, and nothing once the person wrote their own words instead).
 // While its answers are written, at first or after the bot is renamed, it takes no pick. A team's bot, shared or filed in
 // a department, is its people's rather than one person's: it gets one line and a few questions about its department.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -10,6 +11,7 @@ import { Sparkles, X } from "lucide-react";
 import { currentReactor, useReactor } from "@/lib/cloud-guest";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import type { LocaleKey } from "@/locales";
 import { api, type Bot, type Message } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -38,6 +40,7 @@ export function SetupOffer({ botId, threadId, message, transcript }: { botId: st
     team: s.config?.team?.name,
   }), sameFields);
   const dispatch = useStoreDispatch();
+  const advanced = useAdvancedMode();
   const [busy, setBusy] = useState(false);
   const [closed, setClosed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,9 @@ export function SetupOffer({ botId, threadId, message, transcript }: { botId: st
   if (first ? !first.setupRequest && !capable : !(blank(bot) && capable)) return null;
   const settled = first !== undefined;
   const answer = first?.setupRequest ? first : undefined;
+  // Simple mode folds a settled card to its answer, and drops it once the person has written something of their own.
+  if (settled && !advanced && !answer) return null;
+  const folded = settled && !advanced;
   const pending = waiting && !settled;
   const updating = rewriting && !settled;
   if (pending || updating) waitedOnce.current = true;
@@ -128,7 +134,7 @@ export function SetupOffer({ botId, threadId, message, transcript }: { botId: st
           <X size={15} aria-hidden="true" />
         </button>}
       </div>
-      {pending ? <div data-setup-waiting="" className="mt-1.5 flex flex-col">
+      {folded ? null : pending ? <div data-setup-waiting="" className="mt-1.5 flex flex-col">
         {PLACEHOLDER_WIDTHS.map((width) => (
           <div key={width} className="flex min-h-10 items-center px-3 py-2">
             <span className="h-4 rounded-md bg-ink/[0.06] motion-safe:animate-pulse" style={{ width }} />

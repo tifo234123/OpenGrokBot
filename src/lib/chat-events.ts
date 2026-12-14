@@ -28,3 +28,10 @@ export function chatEvent(message: Pick<Message, "kind" | "card">, botId: string
   const name = profile.changes.name?.trim();
   return name && changed.length === 1 ? { kind: "renamed", name } : null;
 }
+
+export type HandoffSide = "messaged" | "message-from";
+
+/** A hand-off writes one row when the ask goes out and another when the reply comes back; each row states only its own
+ * side, so one exchange never reads twice. */
+export const handoffSide = (message: Pick<Message, "roomRequest">): HandoffSide =>
+  message.roomRequest?.phase === "result" ? "message-from" : "messaged";

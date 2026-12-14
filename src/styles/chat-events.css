@@ -46,16 +46,17 @@
 .event-line-link:hover .event-line-name { text-decoration: underline; text-underline-offset: 3px; }
 .event-line-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
-/* The platform's tooltip delay, then a 120ms fade. */
+/* The platform's tooltip delay, then a 120ms fade. Beside the line and no taller than it, so it never covers the row
+   above or below. */
 .event-line-tip {
   position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
+  top: 50%;
+  inset-inline-start: calc(100% + 8px);
   z-index: 30;
-  translate: -50% 0;
+  translate: 0 -50%;
   max-width: 240px;
   overflow: hidden;
-  padding: 4px 8px;
+  padding: 2px 8px;
   border-radius: 6px;
   background: var(--color-menu);
   box-shadow: var(--shadow-menu, 0 4px 16px rgb(0 0 0 / 0.3));

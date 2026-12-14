@@ -16,6 +16,7 @@ vi.mock("./ModelPicker", () => ({ ModelPicker: () => null }));
 
 const { ChatView } = await import("./ChatView");
 const { BotEditorStore, initialState } = await import("@/state/store");
+const { setAdvancedMode } = await import("@/lib/interface-mode");
 
 const greeting: Message = { id: "g1", role: "bot", kind: "text", at: new Date(2026, 9, 3, 9, 0).getTime(), text: "Hi, I'm Pepper. What would you like me to do?", setupOffer: true };
 const profile = (extra: Partial<Bot> = {}): Bot => ({
@@ -66,12 +67,27 @@ describe("the setup card in the chat", () => {
     expect(press?.init).toMatchObject({ method: "POST", body: JSON.stringify({ threadId: "pepper-thread", text: "Research and digging into topics" }) });
   });
 
-  it("settles with the person's answer once they have written, and is never shown for a bot with instructions", async () => {
+  it("folds to the person's answer in Simple mode, and is never shown for a bot with instructions", async () => {
+    setAdvancedMode(false);
     const said: Message = { id: "u1", parentId: "g1", role: "user", kind: "text", at: greeting.at + 1, text: "hello", setupRequest: true };
     await draw(profile({ messages: [greeting, said], activeLeafId: "u1" }));
     expect(card()?.textContent).toContain("Your answer");
-    expect(firstAnswer()?.disabled).toBe(true);
+    expect(firstAnswer()).toBeNull();
     await draw(profile({ soul: "Only water the garden." }));
     expect(card()).toBeNull();
+  });
+
+  it("goes once the person writes their own message in Simple mode, and stays quiet with every answer in Advanced", async () => {
+    const own: Message = { id: "u1", parentId: "g1", role: "user", kind: "text", at: greeting.at + 1, text: "Find me a flight to Lisbon" };
+    setAdvancedMode(false);
+    await draw(profile({ messages: [greeting, own], activeLeafId: "u1" }));
+    expect(card()).toBeNull();
+    setAdvancedMode(true);
+    try {
+      await draw(profile({ messages: [greeting, own], activeLeafId: "u1" }));
+      expect(firstAnswer()?.disabled).toBe(true);
+    } finally {
+      setAdvancedMode(false);
+    }
   });
 });

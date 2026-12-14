@@ -34,7 +34,8 @@ import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-se
 
 /** One item list for the chat's ⋯ menu wherever it sits; it lists the threads whenever the sidebar hides them. The
  * Simple bot panel draws the same items as rows, and its Share button holds Publish and the two that export. */
-export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: SidebarMenuItem[]; on: boolean } {
+/** `newThread`: the header has no New thread button of its own, so the menu always offers it. */
+export function useChatMoreItems(profile: Bot, phoneHeader = false, newThread = false): { items: SidebarMenuItem[]; on: boolean } {
   const bot = useMemo(() => currentTaskBot(profile), [profile]);
   const messages = useMemo(() => visibleMessages(bot), [bot]);
   const state = useStoreSelector((s) => ({ activityOpen: s.activityOpen, computerOpen: s.computerOpen, inspectorOpen: s.inspectorOpen, instances: s.instances }), sameFields), dispatch = useStoreDispatch();
@@ -114,7 +115,7 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
       onSelect: () => requestChatFind(bot.threadId),
     },
     ...phoneScreen,
-    ...(showThreads || side === "team" ? [] : [{
+    ...((showThreads && !newThread) || side === "team" ? [] : [{
       key: "new-thread",
       heading: t("task.list"),
       separatorBefore: true,
@@ -218,8 +219,8 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
   return { items, on: findOpen || state.inspectorOpen || state.activityOpen };
 }
 
-function RoundChatMoreMenu({ bot, phoneHeader }: { bot: Bot; phoneHeader: boolean }) {
-  const { items, on } = useChatMoreItems(bot, phoneHeader);
+function RoundChatMoreMenu({ bot, phoneHeader, newThread }: { bot: Bot; phoneHeader: boolean; newThread: boolean }) {
+  const { items, on } = useChatMoreItems(bot, phoneHeader, newThread);
   const advanced = useAdvancedMode();
   return (
     <SidebarPopoverMenu
@@ -248,9 +249,9 @@ function RoundChatMoreMenu({ bot, phoneHeader }: { bot: Bot; phoneHeader: boolea
  * The chat's ⋯ menu as a round button, for a spot outside the chat such as the bot panel's top bar: find in
  * conversation (opens the chat's find bar), threads the sidebar hides, share, usage, activity and the inspector.
  */
-export function ChatMoreMenu({ bot, phoneHeader = false }: { bot: Bot; phoneHeader?: boolean }): JSX.Element {
+export function ChatMoreMenu({ bot, phoneHeader = false, newThread = false }: { bot: Bot; phoneHeader?: boolean; newThread?: boolean }): JSX.Element {
   // Keyed by thread so a "Copied" note never follows the panel into another conversation.
-  return <RoundChatMoreMenu key={bot.threadId} bot={bot} phoneHeader={phoneHeader} />;
+  return <RoundChatMoreMenu key={bot.threadId} bot={bot} phoneHeader={phoneHeader} newThread={newThread} />;
 }
 
 export const EXPORT_ITEMS = ["copy", "download"];
