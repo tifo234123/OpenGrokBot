@@ -23,7 +23,7 @@ export function useWaitingHelp(botId: string, browser: boolean): ComputerHelpRef
 }
 
 /** I'm done answers the request and folds the viewer back into the chat; a failed answer keeps both as they were. */
-export function useDone(help: ComputerHelpRef | null, onCollapse: () => void) {
+function useDone(help: ComputerHelpRef | null, onCollapse: () => void) {
   const [busy, setBusy] = useState(false);
   const done = () => {
     if (!help || busy) return;

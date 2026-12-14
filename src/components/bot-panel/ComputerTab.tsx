@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { cn } from "@/lib/cn";
-import { askComputerPanelView } from "@/lib/computer-panel-focus";
+import { askComputerFullScreen, askComputerPanelView } from "@/lib/computer-panel-focus";
 import type { ComputerPanelView } from "@/lib/computer-panel-view";
 import { t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
@@ -34,8 +34,10 @@ const OFF_LABEL = () => t("place.off");
 export function useOpenComputer(bot: Pick<Bot, "id">) {
   const dispatch = useStoreDispatch();
   const computerOpen = useStoreSelector((s) => s.computerOpen);
+  const advanced = useAdvancedMode();
   return (view: ComputerPanelView = "computer") => {
     askComputerPanelView(bot.id, view);
+    if (!advanced && view === "computer") askComputerFullScreen(bot.id);
     if (!computerOpen) holdSidePanelForHandoff();
     dispatch({ type: "toggleSettings", open: false });
     dispatch({ type: "toggleComputer", open: true });

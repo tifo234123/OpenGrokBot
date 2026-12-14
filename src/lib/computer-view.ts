@@ -35,12 +35,13 @@ export function trackpadGain(distance: number, elapsedMs: number): number {
   return Math.min(TRACKPAD_MAX_GAIN, TRACKPAD_MIN_GAIN + speed * TRACKPAD_GAIN_PER_SPEED);
 }
 
-/** The trackpad pointer after a relative move, in the desktop's own pixels, pinned at its edges. */
-export function moveTrackpadPointer(from: DesktopPoint, delta: { dx: number; dy: number; elapsedMs: number }, desktop: Size): DesktopPoint {
+/** The trackpad pointer after the person moved `delta` CSS pixels over a view of the desktop `view` CSS pixels large, pinned at the desktop's edges. */
+export function moveTrackpadPointer(from: DesktopPoint, delta: { dx: number; dy: number; elapsedMs: number }, view: Size): DesktopPoint {
+  if (view.width <= 0 || view.height <= 0) return from;
   const gain = trackpadGain(Math.hypot(delta.dx, delta.dy), delta.elapsedMs);
   return {
-    x: Math.min(Math.max(from.x + delta.dx * gain, 0), Math.max(desktop.width - 1, 0)),
-    y: Math.min(Math.max(from.y + delta.dy * gain, 0), Math.max(desktop.height - 1, 0)),
+    x: Math.min(Math.max(from.x + (delta.dx * gain) / view.width, 0), 1),
+    y: Math.min(Math.max(from.y + (delta.dy * gain) / view.height, 0), 1),
   };
 }
 
@@ -52,8 +53,6 @@ export interface ComputerActionPoint extends DesktopPoint {
 const actionPoints = new Map<string, ComputerActionPoint>();
 const listeners = new Set<() => void>();
 
-/** Where the bot last acted on its desktop. The server does not report desktop action points yet: today only the dev
- * preview calls this, so the live view shows no dot until a source does. */
 export function noteComputerActionPoint(botId: string, point: DesktopPoint | null): void {
   if (point) actionPoints.set(botId, { x: point.x, y: point.y, sequence: (actionPoints.get(botId)?.sequence ?? 0) + 1 });
   else actionPoints.delete(botId);

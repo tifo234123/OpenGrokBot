@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import {
-  ArrowDownUp, Check, ChevronLeft, ClipboardList, ClipboardPaste, Copy, Crosshair, Ellipsis, Eye, Hand, Keyboard,
+  ArrowDownUp, Check, ChevronLeft, CircleHelp, ClipboardList, ClipboardPaste, Copy, Crosshair, Ellipsis, Eye, Hand, Keyboard,
   ListTree, Loader2, MousePointer2, MousePointerClick, Send, X,
 } from "lucide-react";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
@@ -9,10 +9,11 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { BotAvatar, type BotAvatarProps } from "../Avatar";
+import { MENU_ICON, MENU_ROW, MENU_SEPARATOR, MENU_SHEET } from "../menu-recipe";
 import { useMenuMotion } from "../MenuMotion";
 import { useCaptionChrome, useDesktopCapabilities } from "../DesktopCapabilities";
 
-export type ClipboardOutcome = "copied" | "empty" | "pasted" | "failed";
+export type ClipboardOutcome = "copied" | "empty" | "pasted" | "viewOnly" | "failed";
 
 /** What the person can do once they hold the bot's computer. Clipboard calls run only from a click on their button. */
 export interface ComputerControls {
@@ -20,17 +21,26 @@ export interface ComputerControls {
   type(text: string): void;
   copyToDevice(): Promise<ClipboardOutcome>;
   pasteFromDevice(): Promise<ClipboardOutcome>;
+  /** Gives the keyboard back to the desktop after a menu took it. */
+  focusDesktop(): void;
+  /** False where nothing on this device can drive trackpad mode, so it is not offered. */
+  trackpadAvailable: boolean;
   trackpad: boolean;
   onTrackpadChange(on: boolean): void;
   onRecentre(): void;
-  onDone(): void;
-  doneBusy: boolean;
+  /** A short line shown above the buttons, such as why trackpad mode turned itself off. */
+  notice: string | null;
+  onHandBack(): void;
+  handBackBusy: boolean;
+  /** Present while the bot waits on the person. Answering it is a separate act from handing control back. */
+  answer?: { run(): void; busy: boolean };
 }
 
 const OUTCOME_KEY: Record<ClipboardOutcome, LocaleKey> = {
   copied: "computerView.clipboard.copied",
   empty: "computerView.clipboard.empty",
   pasted: "computerView.clipboard.pasted",
+  viewOnly: "computerView.clipboard.viewOnly",
   failed: "computerView.clipboard.failed",
 };
 const NOTICE_MS = 2400;
@@ -69,8 +79,11 @@ export function ComputerScreen({ bot, name, status, backLabel, onBack, backRef, 
   const runClipboard = async (action: () => Promise<ClipboardOutcome>) => {
     setMenuOpen(false);
     setClipboardOpen(false);
+    controls?.focusDesktop();
     setNotice(await action());
   };
+  const noticeLine = notice ? t(OUTCOME_KEY[notice]) : controls?.notice ?? null;
+  const busy = Boolean(controls && (controls.handBackBusy || controls.answer?.busy));
 
   return (
     <>
@@ -90,15 +103,33 @@ export function ComputerScreen({ bot, name, status, backLabel, onBack, backRef, 
             <span aria-hidden="true" className="text-[20px] leading-none">?</span>
           </button>
           {controls && (
-            <ActionsMenu
-              open={menuOpen}
-              onOpenChange={setMenuOpen}
-              controls={controls}
-              onKeyboard={() => { setMenuOpen(false); setTyping(true); }}
-              onCopy={() => void runClipboard(controls.copyToDevice)}
-              onPaste={() => void runClipboard(controls.pasteFromDevice)}
-              onHelp={() => { setMenuOpen(false); setHelpOpen(true); }}
-            />
+            <PopupMenu name="actions" side="below-end" label={t("computerView.actions")} open={menuOpen} onOpenChange={setMenuOpen} icon={<Ellipsis size={22} aria-hidden="true" />}>
+              <MenuRow Icon={Keyboard} label={t("computerView.keyboard")} onClick={() => { setMenuOpen(false); setTyping(true); }} />
+              <MenuRow Icon={Copy} label={t("computerView.clipboard.copy")} onClick={() => void runClipboard(controls.copyToDevice)} />
+              <MenuRow Icon={ClipboardPaste} label={t("computerView.clipboard.paste")} onClick={() => void runClipboard(controls.pasteFromDevice)} />
+              {controls.trackpadAvailable && (
+                <>
+                  <div role="separator" className={MENU_SEPARATOR} />
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={controls.trackpad}
+                    data-computer-trackpad-toggle
+                    className={MENU_ROW}
+                    onClick={() => { setMenuOpen(false); controls.focusDesktop(); controls.onTrackpadChange(!controls.trackpad); }}
+                  >
+                    <MousePointer2 size={16} className={MENU_ICON} aria-hidden="true" />
+                    <span className="flex-1">{t("computerView.trackpad")}</span>
+                    {controls.trackpad && <Check size={16} className={MENU_ICON} aria-hidden="true" />}
+                  </button>
+                  {controls.trackpad && (
+                    <MenuRow Icon={Crosshair} label={t("computerView.recentre")} marker="recentre" onClick={() => { setMenuOpen(false); controls.focusDesktop(); controls.onRecentre(); }} />
+                  )}
+                </>
+              )}
+              <div role="separator" className={MENU_SEPARATOR} />
+              <MenuRow Icon={CircleHelp} label={t("computerView.help.title")} onClick={() => { setMenuOpen(false); setHelpOpen(true); }} />
+            </PopupMenu>
           )}
         </div>
       </header>
@@ -109,32 +140,28 @@ export function ComputerScreen({ bot, name, status, backLabel, onBack, backRef, 
       <footer className="relative flex min-h-[76px] shrink-0 items-center justify-between gap-3 px-6 pb-5 pt-2">
         {controls ? (
           <>
-            <div className="relative">
-              <button
-                type="button"
-                data-computer-clipboard
-                aria-haspopup="menu"
-                aria-expanded={clipboardOpen}
-                aria-label={t("computerView.clipboard")}
-                title={t("computerView.clipboard")}
-                onClick={() => setClipboardOpen((open) => !open)}
-                className="computer-glass computer-round-button"
-                data-size="small"
-              >
-                <ClipboardList size={18} aria-hidden="true" />
-              </button>
-              {clipboardOpen && (
-                <ClipboardMenu
-                  onClose={() => setClipboardOpen(false)}
-                  onCopy={() => void runClipboard(controls.copyToDevice)}
-                  onPaste={() => void runClipboard(controls.pasteFromDevice)}
-                />
+            <PopupMenu name="clipboard" side="above-start" size="small" label={t("computerView.clipboard")} open={clipboardOpen} onOpenChange={setClipboardOpen} icon={<ClipboardList size={18} aria-hidden="true" />}>
+              <MenuRow Icon={Copy} label={t("computerView.clipboard.copy")} onClick={() => void runClipboard(controls.copyToDevice)} />
+              <MenuRow Icon={ClipboardPaste} label={t("computerView.clipboard.paste")} onClick={() => void runClipboard(controls.pasteFromDevice)} />
+            </PopupMenu>
+            <div className="flex min-w-0 items-center gap-2">
+              {controls.answer ? (
+                <>
+                  <button type="button" data-computer-hand-back onClick={controls.onHandBack} disabled={busy} aria-label={t("computer.handBack")} title={t("computer.handBack")} className="computer-glass computer-round-button" data-size="small">
+                    {controls.handBackBusy ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
+                  </button>
+                  <button type="button" data-computer-answer onClick={controls.answer.run} disabled={busy} className="computer-glass computer-pill min-w-0">
+                    {controls.answer.busy ? <Loader2 size={16} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Check size={16} className="shrink-0" aria-hidden="true" />}
+                    <span className="truncate">{t("computerView.answer", { name })}</span>
+                  </button>
+                </>
+              ) : (
+                <button type="button" data-computer-done onClick={controls.onHandBack} disabled={busy} className="computer-glass computer-pill">
+                  {controls.handBackBusy ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
+                  {t("computerView.done")}
+                </button>
               )}
             </div>
-            <button type="button" data-computer-done onClick={controls.onDone} disabled={controls.doneBusy} className="computer-glass computer-pill">
-              {controls.doneBusy ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
-              {t("computerView.done")}
-            </button>
             <button
               type="button"
               data-computer-keyboard
@@ -148,9 +175,9 @@ export function ComputerScreen({ bot, name, status, backLabel, onBack, backRef, 
               <Keyboard size={18} aria-hidden="true" />
             </button>
             {typing && <TypeBar ready={controls.ready} onType={controls.type} onClose={() => setTyping(false)} />}
-            {notice && (
-              <div role="status" className="computer-glass pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[13px]">
-                {t(OUTCOME_KEY[notice])}
+            {noticeLine && (
+              <div role="status" data-computer-notice className="computer-glass pointer-events-none absolute bottom-full left-1/2 mb-2 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-2xl px-4 py-2 text-center text-[13px]">
+                {noticeLine}
               </div>
             )}
           </>
@@ -161,7 +188,7 @@ export function ComputerScreen({ bot, name, status, backLabel, onBack, backRef, 
           </button>
         ) : null}
       </footer>
-      {helpOpen && <ComputerHelp name={name} onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <ComputerHelp name={name} trackpad={controls?.trackpadAvailable ?? true} onClose={() => setHelpOpen(false)} />}
     </>
   );
 }
@@ -176,88 +203,84 @@ export function ComputerStarting() {
   );
 }
 
-function ActionsMenu({ open, onOpenChange, controls, onKeyboard, onCopy, onPaste, onHelp }: {
+const MENU_ITEMS = '[role="menuitem"], [role="menuitemcheckbox"]';
+
+/** A round button and the menu it opens, as one dismiss root: the button closes its own menu, Escape closes it from
+ * anywhere inside and puts focus back on the button, and the arrow keys walk the rows. */
+function PopupMenu({ name, side, size, label, open, onOpenChange, icon, children }: {
+  name: "actions" | "clipboard";
+  side: "below-end" | "above-start";
+  size?: "small";
+  label: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  controls: ComputerControls;
-  onKeyboard: () => void;
-  onCopy: () => void;
-  onPaste: () => void;
-  onHelp: () => void;
+  icon: ReactNode;
+  children: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const menuId = useId();
   const motion = useMenuMotion(open);
   usePopoverDismiss(open, root, () => onOpenChange(false));
+  const rows = () => Array.from(menu.current?.querySelectorAll<HTMLElement>(MENU_ITEMS) ?? []);
+  useEffect(() => {
+    if (open) menu.current?.querySelector<HTMLElement>(MENU_ITEMS)?.focus();
+  }, [open]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!open) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onOpenChange(false);
+      trigger.current?.focus();
+      return;
+    }
+    const all = rows();
+    const current = all.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === "ArrowDown" ? (current + 1) % all.length
+      : event.key === "ArrowUp" ? (current <= 0 ? all.length - 1 : current - 1)
+        : event.key === "Home" ? 0
+          : event.key === "End" ? all.length - 1
+            : null;
+    if (next === null || !all.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    all[next]!.focus();
+  };
+
   return (
-    <div ref={root} className="relative" onKeyDown={(event) => { if (event.key === "Escape" && open) event.stopPropagation(); }}>
+    <div ref={root} className="relative" onKeyDown={onKeyDown}>
       <button
+        ref={trigger}
         type="button"
-        data-computer-actions
+        {...{ [`data-computer-${name}`]: "" }}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("computerView.actions")}
-        title={t("computerView.actions")}
+        aria-controls={open ? menuId : undefined}
+        aria-label={label}
+        title={label}
         onClick={() => onOpenChange(!open)}
         className="computer-glass computer-round-button"
+        data-size={size}
       >
-        <Ellipsis size={22} aria-hidden="true" />
+        {icon}
       </button>
       {motion.shown && (
-        <div role="menu" aria-label={t("computerView.actions")} data-computer-actions-menu className={cn("computer-glass computer-menu", motion.className)}>
-          <button type="button" role="menuitem" className="computer-menu-row" onClick={onKeyboard}>
-            <Keyboard size={18} aria-hidden="true" />{t("computerView.keyboard")}
-          </button>
-          <button type="button" role="menuitem" className="computer-menu-row" onClick={onCopy}>
-            <Copy size={18} aria-hidden="true" />{t("computerView.clipboard.copy")}
-          </button>
-          <button type="button" role="menuitem" className="computer-menu-row" onClick={onPaste}>
-            <ClipboardPaste size={18} aria-hidden="true" />{t("computerView.clipboard.paste")}
-          </button>
-          <div role="separator" className="computer-menu-separator" />
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={controls.trackpad}
-            data-computer-trackpad-toggle
-            className="computer-menu-row"
-            onClick={() => { controls.onTrackpadChange(!controls.trackpad); onOpenChange(false); }}
-          >
-            <MousePointer2 size={18} aria-hidden="true" />
-            <span className="flex-1">{t("computerView.trackpad")}</span>
-            {controls.trackpad && <Check size={18} aria-hidden="true" />}
-          </button>
-          {controls.trackpad && (
-            <button type="button" role="menuitem" data-computer-recentre className="computer-menu-row" onClick={() => { controls.onRecentre(); onOpenChange(false); }}>
-              <Crosshair size={18} aria-hidden="true" />{t("computerView.recentre")}
-            </button>
-          )}
-          <div role="separator" className="computer-menu-separator" />
-          <button type="button" role="menuitem" className="computer-menu-row" onClick={onHelp}>
-            <span aria-hidden="true" className="w-[18px] text-center text-[17px] leading-none">?</span>{t("computerView.help.title")}
-          </button>
+        <div ref={menu} id={menuId} role="menu" aria-label={label} {...{ [`data-computer-${name}-menu`]: "" }} data-side={side} className={cn(MENU_SHEET, "computer-menu text-ink", motion.className)}>
+          {children}
         </div>
       )}
     </div>
   );
 }
 
-function ClipboardMenu({ onClose, onCopy, onPaste }: { onClose: () => void; onCopy: () => void; onPaste: () => void }) {
-  const root = useRef<HTMLDivElement>(null);
-  const motion = useMenuMotion(true);
-  usePopoverDismiss(true, root, onClose);
+function MenuRow({ Icon, label, marker, onClick }: { Icon: typeof Eye; label: string; marker?: string; onClick: () => void }) {
   return (
-    <div ref={root} role="menu" aria-label={t("computerView.clipboard")} data-computer-clipboard-menu
-      className={cn("computer-glass computer-menu", motion.className)}
-      style={{ top: "auto", bottom: "calc(100% + 8px)", left: 0, right: "auto" }}
-      onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}
-    >
-      <button type="button" role="menuitem" className="computer-menu-row" onClick={onCopy}>
-        <Copy size={18} aria-hidden="true" />{t("computerView.clipboard.copy")}
-      </button>
-      <button type="button" role="menuitem" className="computer-menu-row" onClick={onPaste}>
-        <ClipboardPaste size={18} aria-hidden="true" />{t("computerView.clipboard.paste")}
-      </button>
-    </div>
+    <button type="button" role="menuitem" {...(marker ? { [`data-computer-${marker}`]: "" } : {})} className={MENU_ROW} onClick={onClick}>
+      <Icon size={16} className={MENU_ICON} aria-hidden="true" />{label}
+    </button>
   );
 }
 
@@ -321,34 +344,38 @@ const HELP_GROUPS: { heading: LocaleKey; rows: { Icon: typeof Eye; title: Locale
   },
   {
     heading: "computerView.help.givingBack",
-    rows: [{ Icon: Hand, title: "computerView.done", body: "computerView.help.done" }],
+    rows: [
+      { Icon: Hand, title: "computerView.done", body: "computerView.help.done" },
+      { Icon: Check, title: "computerView.help.answerTitle", body: "computerView.help.answer" },
+    ],
   },
 ];
 
-function ComputerHelp({ name, onClose }: { name: string; onClose: () => void }) {
+function ComputerHelp({ name, trackpad, onClose }: { name: string; trackpad: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalDialog(dialogRef, onClose);
   const title = t("computerView.help.title");
+  const groups = trackpad ? HELP_GROUPS : HELP_GROUPS.filter((group) => group.heading !== "computerView.help.pointerEasier");
   return (
-    <div className="absolute inset-0 z-10 flex items-end justify-center bg-black/40 pb-4 sm:items-center" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-computer-help className="computer-help animate-pop-in motion-reduce:animate-none">
+    <div className="ui-scrim absolute inset-0 z-10 flex items-end justify-center px-4 pb-4 pt-[72px] motion-reduce:animate-none sm:items-center" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-computer-help className="ui-modal computer-help animate-pop-in text-ink motion-reduce:animate-none">
         <div className="relative flex shrink-0 items-center justify-center px-5 pb-3 pt-5">
-          <button type="button" onClick={onClose} aria-label={t("common.close")} title={t("common.close")} className="computer-glass computer-round-button absolute left-5 top-4">
+          <button type="button" onClick={onClose} aria-label={t("common.close")} title={t("common.close")} className="absolute left-4 top-3.5 flex size-9 items-center justify-center rounded-full text-ink-secondary hover:bg-ink/[0.06] focus-visible:outline-2 focus-visible:outline-focus">
             <X size={20} aria-hidden="true" />
           </button>
           <h2 className="text-[17px] font-semibold">{title}</h2>
         </div>
         <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pb-6 pt-2">
-          {HELP_GROUPS.map((group) => (
+          {groups.map((group) => (
             <section key={group.heading} aria-label={t(group.heading)}>
-              <h3 className="mb-2 px-3 text-[14px] text-[var(--computer-text-tertiary)]">{t(group.heading)}</h3>
-              <div className="computer-help-group">
-                {group.rows.map(({ Icon, title: rowTitle, body }) => (
-                  <div key={rowTitle} className="computer-help-row flex gap-3 ps-4">
-                    <Icon size={18} className="mt-4 shrink-0 text-[var(--computer-text-secondary)]" aria-hidden="true" />
-                    <div className="computer-help-text min-w-0 flex-1 py-3.5 pe-4">
-                      <div className="text-[16px] leading-[22px]">{t(rowTitle)}</div>
-                      <p className="mt-0.5 text-[14px] leading-5 text-[var(--computer-text-secondary)]">{t(body, { name })}</p>
+              <h3 className="mb-2 px-3 text-[14px] text-ink-tertiary">{t(group.heading)}</h3>
+              <div className="rounded-xl border border-hairline/50 bg-ink/[0.04]">
+                {group.rows.map(({ Icon, title: rowTitle, body }, index) => (
+                  <div key={rowTitle} className="flex gap-3 ps-4">
+                    <Icon size={18} className="mt-4 shrink-0 text-ink-secondary" aria-hidden="true" />
+                    <div className={cn("min-w-0 flex-1 py-3.5 pe-4", index > 0 && "border-t border-hairline/50")}>
+                      <div className="text-[16px] leading-[22px]">{t(rowTitle, { name })}</div>
+                      <p className="mt-0.5 text-[14px] leading-5 text-ink-secondary">{t(body, { name })}</p>
                     </div>
                   </div>
                 ))}

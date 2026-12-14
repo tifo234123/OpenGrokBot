@@ -1,7 +1,7 @@
 // Dev-only gallery of the bot's full-screen computer, served at /computer-view-preview.html; not in the packaged app. It
 // mounts the real page over a drawn stand-in desktop and a mock action point (no server, no desktop connection), so each
 // state can be looked at and photographed.
-// ?state=boot|watching|control|menu|trackpad|help  &skin=midnight|daylight  &lang=en
+// ?state=boot|watching|control|waiting|menu|trackpad|help  &skin=midnight|daylight  &lang=en
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ComputerScreen, type ComputerControls } from "@/components/computer-view/ComputerScreen";
@@ -34,11 +34,15 @@ const MOCK_CONTROLS: ComputerControls = {
   type: () => undefined,
   copyToDevice: async () => "empty",
   pasteFromDevice: async () => "pasted",
+  focusDesktop: () => undefined,
+  trackpadAvailable: true,
   trackpad: state === "trackpad" || state === "menu",
   onTrackpadChange: () => undefined,
   onRecentre: () => undefined,
-  onDone: () => undefined,
-  doneBusy: false,
+  notice: null,
+  onHandBack: () => undefined,
+  handBackBusy: false,
+  answer: state === "waiting" ? { run: () => undefined, busy: false } : undefined,
 };
 
 function Preview() {
@@ -53,7 +57,7 @@ function Preview() {
     if (state === "menu") document.querySelector<HTMLElement>("[data-computer-actions]")?.click();
     if (state === "help") document.querySelector<HTMLElement>("[data-computer-help-button]")?.click();
   }, []);
-  const controlled = state === "control" || state === "menu" || state === "trackpad";
+  const controlled = state === "control" || state === "menu" || state === "trackpad" || state === "waiting";
   return (
     <div className="computer-screen">
       <ComputerScreen
@@ -65,7 +69,7 @@ function Preview() {
         stage={(
           <>
             <WatchedDesktop src={booted ? MOCK_DESKTOP : null} alt="" botId={state === "trackpad" ? undefined : MOCK_BOT.id} />
-            {state === "trackpad" && <TrackpadArrow pointer={{ x: 300, y: 200 }} frame={{ left: 0, top: 0, width: 0, height: 0 }} />}
+            {state === "trackpad" && <TrackpadArrow pointer={{ x: 0.3, y: 0.3 }} frame={{ left: 0, top: 0, width: 1000, height: 600 }} />}
           </>
         )}
         controls={controlled ? MOCK_CONTROLS : undefined}

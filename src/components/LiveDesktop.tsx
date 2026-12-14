@@ -7,18 +7,21 @@ import { copyText } from "@/lib/copy-text";
 import { connectDesktop, pasteTextOnDesktop, typeOnDesktop } from "@/lib/desktop-connection";
 import { t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
+import { answerSignIn } from "@/lib/sign-in";
 import type { BotAvatarProps } from "./Avatar";
 import { ComputerActionDot } from "./computer-view/ComputerActionDot";
 import { ComputerScreen, ComputerStarting, type ClipboardOutcome, type ComputerControls } from "./computer-view/ComputerScreen";
 import { TrackpadArrow } from "./computer-view/TrackpadArrow";
-import { useDesktopFrame, useDesktopTrackpad } from "./computer-view/use-desktop-trackpad";
+import { useDesktopFrame, useDesktopTrackpad, useTrackpadInput } from "./computer-view/use-desktop-trackpad";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
 import { Layer } from "./Layer";
-import { DesktopViewerPill, useDone, useWaitingHelp } from "./viewer-pill-host";
+import { DesktopViewerPill, useWaitingHelp } from "./viewer-pill-host";
 
 type Connection = "connecting" | "connected" | "disconnected";
 
-const SCREEN_BACKGROUND = { panel: "var(--color-inset)", page: "#000" };
+const SCREEN_BACKGROUND = { panel: "var(--color-inset)", page: "var(--computer-black)" };
+const ANSWER_ARMS_AFTER_MS = 700;
+const NOTICE_MS = 5000;
 
 /** The computer the person took control of, live and drivable where they were watching it. */
 export function LiveDesktop({ target, threadId, name, poster, expanded, onExpandedChange, onHandBack, handingBack, onUnreachable, botId, bot }: {
@@ -61,10 +64,49 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
   unreachable.current = onUnreachable;
   const connected = connection === "connected";
   const frame = useDesktopFrame(screen, connected);
-  const trackpadPointer = useDesktopTrackpad(screen, { enabled: page && trackpad, connected });
+  const trackpadInput = useTrackpadInput();
+  const [lockRefused, setLockRefused] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const trackpadPointer = useDesktopTrackpad(screen, {
+    enabled: page && trackpad,
+    connected,
+    mouse: trackpadInput === "mouse",
+    onLockRefused: (neverHeld) => {
+      setTrackpad(false);
+      if (neverHeld) setLockRefused(true);
+      setNotice(t("computerView.trackpad.refused"));
+    },
+  });
   const actionPoint = useComputerActionPoint(botId);
   const waitingHelp = useWaitingHelp(botId ?? "", false);
-  const answer = useDone(waitingHelp, () => onExpandedChange(false));
+  const [answering, setAnswering] = useState(false);
+  const [answerFailed, setAnswerFailed] = useState(false);
+  const askedFor = useRef<{ messageId: string | null; at: number }>({ messageId: null, at: 0 });
+  if (askedFor.current.messageId !== (waitingHelp?.messageId ?? null)) {
+    askedFor.current = { messageId: waitingHelp?.messageId ?? null, at: performance.now() };
+  }
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => setAnswerFailed(false), [waitingHelp?.messageId]);
+
+  const fold = () => {
+    trackpadPointer.release();
+    onExpandedChange(false);
+  };
+  const handBack = () => {
+    trackpadPointer.release();
+    onHandBack();
+  };
+  const answerBot = () => {
+    if (!waitingHelp || answering || performance.now() - askedFor.current.at < ANSWER_ARMS_AFTER_MS) return;
+    setAnswering(true);
+    setAnswerFailed(false);
+    answerSignIn(waitingHelp, "done").then(fold, () => setAnswerFailed(true)).finally(() => setAnswering(false));
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -129,8 +171,8 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
       )}
       <div ref={hostScreen} className="absolute inset-0" />
       {page && actionPoint && frame && !trackpad && <ComputerActionDot point={actionPoint} frame={frame} />}
-      {page && trackpad && trackpadPointer.pointer && frame && <TrackpadArrow pointer={trackpadPointer.pointer} frame={frame} />}
-      {page && trackpad && connected && !trackpadPointer.locked && (
+      {page && trackpad && trackpadPointer.pointer && frame && (trackpadInput === "touch" || trackpadPointer.locked) && <TrackpadArrow pointer={trackpadPointer.pointer} frame={frame} />}
+      {page && trackpad && connected && trackpadInput === "mouse" && !trackpadPointer.locked && (
         <div role="status" className="computer-glass pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full px-3 py-1.5 text-[12px]">
           {t("computerView.trackpad.start")}
         </div>
@@ -153,8 +195,10 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
     </>
   );
 
+  const focusDesktop = () => { if (connected) rfb.current?.focus({ preventScroll: true }); };
   const controls: ComputerControls = {
     ready: connected,
+    focusDesktop,
     type: (typed) => { if (rfb.current && connected) typeOnDesktop(rfb.current, typed); },
     copyToDevice: async (): Promise<ClipboardOutcome> => {
       if (!desktopClipboard.current) return "empty";
@@ -166,17 +210,23 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
       try {
         const local = await navigator.clipboard.readText();
         if (!local) return "empty";
-        pasteTextOnDesktop(client, local);
-        return "pasted";
+        return pasteTextOnDesktop(client, local) ? "pasted" : "viewOnly";
       } catch {
         return "failed";
       }
     },
+    trackpadAvailable: trackpadInput === "touch" || (trackpadInput === "mouse" && !lockRefused),
     trackpad,
-    onTrackpadChange: setTrackpad,
+    onTrackpadChange: (on) => {
+      setTrackpad(on);
+      if (on && trackpadInput === "mouse") trackpadPointer.requestLock();
+      else if (!on) trackpadPointer.release();
+    },
     onRecentre: trackpadPointer.recentre,
-    onDone: waitingHelp ? answer.done : onHandBack,
-    doneBusy: handingBack || answer.busy,
+    notice,
+    onHandBack: handBack,
+    handBackBusy: handingBack,
+    answer: waitingHelp ? { run: answerBot, busy: answering } : undefined,
   };
 
   const view = (
@@ -186,8 +236,9 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
       data-expanded={expanded ? "true" : undefined}
       className={cn(page ? "computer-screen" : expanded ? "fixed inset-0 z-[65] flex flex-col bg-app" : "relative h-full w-full")}
       onKeyDown={(event) => {
-        if (!expanded || event.key !== "Escape" || event.target instanceof HTMLCanvasElement || trackpadPointer.locked) return;
-        onExpandedChange(false);
+        if (!expanded || event.key !== "Escape" || event.defaultPrevented || event.target instanceof HTMLCanvasElement || trackpadPointer.locked) return;
+        if (event.currentTarget.querySelector('[aria-haspopup][aria-expanded="true"]')) return;
+        fold();
       }}
     >
       {page ? (
@@ -196,9 +247,10 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
           name={name}
           status={t(waitingHelp ? "computerView.status.waiting" : "computer.inControl")}
           backLabel={t("desktopViewer.exitFullscreen")}
-          onBack={() => onExpandedChange(false)}
+          onBack={fold}
           stage={overlays}
           controls={controls}
+          error={answerFailed ? t("computerView.answer.failed", { name }) : null}
         />
       ) : (
         <>

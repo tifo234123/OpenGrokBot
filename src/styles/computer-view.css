@@ -3,13 +3,13 @@
 .computer-screen {
   --computer-black: #000;
   --computer-text: #fff;
-  --computer-text-secondary: rgb(255 255 255 / 0.6);
-  --computer-text-tertiary: rgb(255 255 255 / 0.42);
-  --computer-glass: rgb(255 255 255 / 0.1);
-  --computer-glass-hover: rgb(255 255 255 / 0.16);
-  --computer-glass-edge: rgb(255 255 255 / 0.09);
   --computer-pointer-blue: #3964cc;
-  --computer-halo-blue: rgb(57 100 204 / 0.38);
+  --computer-text-secondary: color-mix(in srgb, var(--computer-text) 60%, transparent);
+  --computer-text-tertiary: color-mix(in srgb, var(--computer-text) 42%, transparent);
+  --computer-glass: color-mix(in srgb, var(--computer-text) 10%, transparent);
+  --computer-glass-hover: color-mix(in srgb, var(--computer-text) 16%, transparent);
+  --computer-glass-edge: color-mix(in srgb, var(--computer-text) 9%, transparent);
+  --computer-halo-blue: color-mix(in srgb, var(--computer-pointer-blue) 38%, transparent);
   position: fixed;
   inset: 0;
   z-index: 65;
@@ -25,7 +25,7 @@
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--computer-glass-edge);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  box-shadow: inset 0 1px 0 var(--computer-glass), 0 8px 24px -12px color-mix(in srgb, var(--computer-black) 60%, transparent);
   color: var(--computer-text);
   transition: background-color 120ms ease-out, opacity 120ms ease-out;
 }
@@ -67,52 +67,21 @@
 
 .computer-menu {
   position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
   z-index: 2;
-  display: flex;
-  min-width: 260px;
-  flex-direction: column;
-  padding: 6px;
-  border-radius: 24px;
-  background: rgb(38 38 40 / 0.78);
+  min-width: 240px;
 }
-.computer-menu-row {
-  display: flex;
-  min-height: 44px;
-  width: 100%;
-  align-items: center;
-  gap: 12px;
-  padding: 0 14px;
-  border-radius: 18px;
-  font-size: 16px;
-  text-align: start;
-  color: var(--computer-text);
-}
-.computer-menu-row:hover,
-.computer-menu-row:focus-visible { background: var(--computer-glass); outline: none; }
-.computer-menu-separator { height: 1px; margin: 4px 14px; background: var(--computer-glass-edge); }
+.computer-menu[data-side="below-end"] { right: 0; top: calc(100% + 8px); }
+.computer-menu[data-side="above-start"] { left: 0; bottom: calc(100% + 8px); }
 
 .computer-help {
   display: flex;
-  width: min(560px, calc(100% - 32px));
-  max-height: calc(100% - 96px);
+  width: min(560px, 100%);
+  max-height: 100%;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 28px;
-  background: rgb(28 28 30 / 0.94);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  backdrop-filter: blur(28px) saturate(160%);
-  border: 1px solid var(--computer-glass-edge);
   outline: none;
 }
 .computer-screen .computer-help:focus-visible { outline: none; box-shadow: none; }
-.computer-help-group {
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.05);
-  border: 1px solid rgb(255 255 255 / 0.06);
-}
-.computer-help-row + .computer-help-row .computer-help-text { border-top: 1px solid rgb(255 255 255 / 0.08); }
 
 .computer-action-dot {
   position: absolute;
@@ -141,11 +110,11 @@
   height: calc(11px * var(--computer-dot-scale, 1));
   background: var(--computer-halo-blue);
   opacity: 0;
-  animation: computer-action-halo 3.5s ease-out infinite;
+  animation: computer-action-halo 3s ease-out infinite;
 }
 @keyframes computer-action-halo {
   0% { opacity: 1; transform: scale(0.55); }
-  14% { opacity: 0; transform: scale(1); }
+  16.667% { opacity: 0; transform: scale(1); }
   100% { opacity: 0; transform: scale(1); }
 }
 
@@ -155,7 +124,13 @@
   left: 0;
   top: 0;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--computer-black) 35%, transparent));
+}
+.computer-trackpad-arrow path {
+  fill: var(--computer-black);
+  stroke: var(--computer-text);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 
 @media (prefers-reduced-motion: reduce) {

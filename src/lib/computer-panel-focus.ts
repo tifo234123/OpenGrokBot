@@ -16,6 +16,8 @@ export type ComputerPanelOpen = {
 
 let pendingTabFocus: string | null = null;
 let pendingBrowserView: string | null = null;
+let pendingFullScreen: string | null = null;
+const fullScreenOpeners = new Map<string, () => void>();
 let opener: { botId: string; element: HTMLElement | null } | null = null;
 const openPanels = new Map<string, (view: ComputerPanelView) => void>();
 
@@ -23,6 +25,7 @@ function askView(botId: string, view: ComputerPanelView | undefined): void {
   const openPanel = view && openPanels.get(botId);
   if (openPanel) openPanel(view);
   pendingBrowserView = view === "browser" && !openPanel ? botId : null;
+  pendingFullScreen = null;
 }
 
 export function rememberComputerPanelOpen(open: ComputerPanelOpen): void {
@@ -34,6 +37,34 @@ export function rememberComputerPanelOpen(open: ComputerPanelOpen): void {
 export function askComputerPanelView(botId: string, view: ComputerPanelView): void {
   writeComputerPanelView(botId, view);
   askView(botId, view);
+}
+
+/** Asks for the bot's computer as a full-screen page. Call it after the open that shows the panel: any later open of
+ * a panel withdraws a request nothing has taken. */
+export function askComputerFullScreen(botId: string): void {
+  const open = fullScreenOpeners.get(botId);
+  if (open) open();
+  else pendingFullScreen = botId;
+}
+
+/** The control that can show the bot's computer full screen takes the requests for its bot, each once. */
+export function useComputerFullScreenRequests(botId: string | undefined, open: () => void): void {
+  const latest = useRef(open);
+  useEffect(() => {
+    latest.current = open;
+  });
+  useEffect(() => {
+    if (!botId) return;
+    const take = () => latest.current();
+    fullScreenOpeners.set(botId, take);
+    if (pendingFullScreen === botId) {
+      pendingFullScreen = null;
+      take();
+    }
+    return () => {
+      if (fullScreenOpeners.get(botId) === take) fullScreenOpeners.delete(botId);
+    };
+  }, [botId]);
 }
 
 /** A mounted panel takes the views asked of its bot while it is open. */

@@ -102,7 +102,14 @@ Rules:
 
 - **No raw colours.** No hex, `rgb()`, or Tailwind palette classes
   (`text-gray-500`, `bg-white`, `text-black`). A skin can't restyle them.
-  The only exception is a third-party logo that needs its own plate.
+  The exceptions are a third-party logo that needs its own plate, and the
+  bot's full-screen computer: its page stays black in every skin so the
+  desktop reads as a screen, and the dot where the bot last acted keeps its
+  measured blue. Those are three named values, `--computer-black`,
+  `--computer-text` and `--computer-pointer-blue`, set once on
+  `.computer-screen` in `src/styles/computer-view.css`. Everything else on
+  that page derives from them or uses the tokens, and its menus and help
+  sheet are the app's own.
 - **Hover and pressed fills are ink at low opacity:** `hover:bg-ink/[0.06]`,
   `active:bg-ink/[0.08]`. They work on every skin.
 - **Hierarchy comes from ink, not colour.** Use the three ink levels and
@@ -373,7 +380,7 @@ Motion explains a change. It never decorates.
 - **No loops** except a live status that is really live (a bot working).
   Never animate something just to draw the eye. One exception: on the bot's
   full-screen computer, the dot where the bot last acted keeps a halo that
-  grows and fades over 500ms every 3.5s, so a tiny mark on a busy desktop
+  grows and fades over 500ms every 3s, so a tiny mark on a busy desktop
   stays findable. It never travels between points, and holds still with
   reduced motion.
 - **Mascots hold still at rest.** A mascot moves while its bot is doing

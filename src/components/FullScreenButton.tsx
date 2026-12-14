@@ -3,6 +3,7 @@ import { Hand, Loader2, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
+import { useComputerFullScreenRequests } from "@/lib/computer-panel-focus";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import type { BotAvatarProps } from "./Avatar";
 import { ComputerScreen } from "./computer-view/ComputerScreen";
@@ -33,6 +34,9 @@ export function FullScreenButton({ held, frame, name, bot, disabled, takeDisable
 }) {
   const [watching, setWatching] = useState(false);
   const stopWatching = useCallback(() => setWatching(false), []);
+  const advanced = useAdvancedMode();
+  const open = () => (held ? onTakeControl(true) : setWatching(true));
+  useComputerFullScreenRequests(advanced ? undefined : bot?.id, () => { if (!disabled) open(); });
 
   // Once control is held the live desktop takes over; handing it back returns to the panel, not to this view.
   useEffect(() => {
@@ -43,7 +47,7 @@ export function FullScreenButton({ held, frame, name, bot, disabled, takeDisable
     <>
       <button
         type="button"
-        onClick={() => (held ? onTakeControl(true) : setWatching(true))}
+        onClick={open}
         disabled={disabled}
         className="flex flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-control px-3 py-2 text-[13px] text-ink hover:bg-raised-hover disabled:opacity-50"
         title={t(held ? "computer.openLiveDesktop" : "computer.watchFullScreenTitle")}
@@ -85,7 +89,7 @@ function WatchFullScreen({ frame, name, bot, takeDisabled, error, onClose, onTak
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (!(event.target instanceof Node) || !dialogRef.current?.contains(event.target)) return;
+      if (!(event.target instanceof Element) || event.target.closest('[role="dialog"]') !== dialogRef.current) return;
       event.preventDefault();
       event.stopPropagation();
       onClose();
