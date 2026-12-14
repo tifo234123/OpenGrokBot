@@ -102,7 +102,10 @@ Rules:
 
 - **No raw colours.** No hex, `rgb()`, or Tailwind palette classes
   (`text-gray-500`, `bg-white`, `text-black`). A skin can't restyle them.
-  The only exception is a third-party logo that needs its own plate.
+  The only exceptions are a third-party logo that needs its own plate, and
+  the twelve colours a new bot picks from (`src/lib/bot-look.ts`): a bot's
+  body colour is saved as a hex and is the bot's own on every skin. The
+  first of the twelve is the skin's ink, not a hex.
 - **Hover and pressed fills are ink at low opacity:** `hover:bg-ink/[0.06]`,
   `active:bg-ink/[0.08]`. They work on every skin.
 - **Hierarchy comes from ink, not colour.** Use the three ink levels and
@@ -157,7 +160,8 @@ Rules:
   size and weight; don't add text classes to them.
 - **Stick to the table.** No 16px or 18px body text. Nothing under 12px
   except keycaps and tiny badges, in both modes: Advanced uses the same scale
-  as Simple.
+  as Simple. One exception: on Simple mode's Add agent card the name being
+  typed is 20px at 500 and the Create pill's label 15px at 600.
 - **Three weights:** 415 for text (`font-normal`), 500 for names, labels and
   timestamps, 600 for titles and for speaker names in transcripts. No 700.
 - **Sentence case everywhere.** Titles, buttons, menu items and labels.
@@ -318,7 +322,9 @@ element's job and never a pixel value:
   take their surface class, which already balances all three. One exception:
   a bot's bubble is a tint finished with a faint top-lit sheen and a 0.5px
   inset line of ink at 6% (`BOT_BUBBLE_FINISH`), on light grounds only; a
-  dark ground keeps the flat tint.
+  dark ground keeps the flat tint. Another: the close button of Simple mode's
+  Add agent card is a glass circle, an 8% ink tint over a blur with a 0.5px
+  line of ink at 12%.
 - **Rich content in a reply stays in the bubble.** Tables, code and quotes are
   drawn alike: no fill of their own, a 1px hairline and a faint tint. One
   reply is one bubble.
