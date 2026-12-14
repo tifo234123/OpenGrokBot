@@ -23,7 +23,7 @@ vi.mock("@/lib/interface-mode", async (importOriginal) => ({
   useAdvancedMode: () => mode.advanced,
 }));
 
-const { CallOverlay } = await import("./CallView");
+const { CallOverlay, CallSlot } = await import("./CallView");
 const { BotEditorStore, initialState, reducer } = await import("@/state/store");
 const { currentCall, endCall, startCall } = await import("@/lib/call");
 const { speaker } = await import("@/lib/tts");
@@ -64,6 +64,13 @@ function Page({ bot }: { bot: Bot }) {
   return createElement(BotEditorStore, { value, children: createElement(CallOverlay, { bot }) });
 }
 const show = (bot: Bot) => flushSync(() => root.render(createElement(Page, { bot })));
+function Chat({ bot }: { bot: Bot }) {
+  const [state, dispatch] = useReducer(reducer, { ...initialState, bots: [bot] });
+  const value = { state, dispatch, flushBotPatches: async () => null, refreshInstances: async () => {}, refreshModels: async () => {} };
+  const slot = (place: "header" | "composer") => createElement("div", { "data-place": place }, createElement(CallSlot, { bot, place }));
+  return createElement(BotEditorStore, { value, children: [slot("header"), slot("composer")] });
+}
+const placed = (place: string) => container.querySelector(`[data-place="${place}"] [data-call-card]`)?.getAttribute("data-call-card");
 const bar = () => container.querySelector<HTMLElement>("[data-turns-call-bar]");
 const button = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
 
@@ -213,6 +220,17 @@ describe("a Take turns call in Advanced mode", () => {
     expect(card.querySelectorAll("[data-call-line]")).toHaveLength(0);
     expect(button("Transcript")!.getAttribute("aria-pressed")).toBe("false");
     expect(button("Hang up")!.className).toBe("call-chip");
+  });
+
+  it("sits over the composer, where Simple mode's bar sits under the header, and is drawn once", () => {
+    flushSync(() => root.render(createElement(Chat, { bot: ada([]) })));
+    expect(placed("header")).toBe("");
+    expect(placed("composer")).toBeUndefined();
+    flushSync(() => root.render(null));
+    mode.advanced = true;
+    flushSync(() => root.render(createElement(Chat, { bot: ada([]) })));
+    expect(placed("header")).toBeUndefined();
+    expect(placed("composer")).toBe("advanced");
   });
 
   it("says Say something… while it listens, and hangs up at once", () => {
