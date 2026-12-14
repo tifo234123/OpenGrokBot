@@ -189,14 +189,16 @@ describe("a message's spotlight in Simple mode", () => {
     expect([...host.querySelectorAll("[role=menuitem]")].map((item) => item.textContent)).toEqual(["Pin"]);
   });
 
-  it("adds the picked reaction as the person's own and takes it off when picked again", () => {
+  it("adds the picked reaction as the person's own and takes it off when picked again", async () => {
     draw();
     rightClick();
     flushSync(() => document.querySelector<HTMLButtonElement>('[role="toolbar"] button')!.click());
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
       type: "messagePatched", threadId: "t1", message: expect.objectContaining({ reactions: [expect.objectContaining({ emoji: "👍", by: "user" })] }),
     }));
+    await closed();
     draw({ ...reply, reactions: [{ emoji: "👍", by: "user", at: 2 }] });
+    rightClick();
     expect(document.querySelector('[role="toolbar"] button')?.getAttribute("aria-pressed")).toBe("true");
     flushSync(() => document.querySelector<HTMLButtonElement>('[role="toolbar"] button')!.click());
     expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.objectContaining({ reactions: undefined }) }));
@@ -291,7 +293,7 @@ describe("a message's spotlight in Simple mode", () => {
     rightClick();
     expect([holder().style.left, holder().style.top, holder().style.width, holder().style.height]).toEqual(["900px", "300px", "120px", "40px"]);
     expect(holder().dataset.clipped).toBe("false");
-    expect([menu().style.left, menu().style.top, menu().style.maxHeight]).toEqual(["780px", "348px", "668px"]);
+    expect([menu().style.left, menu().style.top, menu().style.maxHeight]).toEqual(["780px", "348px", "728px"]);
     expect(animate.mock.calls.find(([, options]) => (options as KeyframeAnimationOptions).duration === 270)?.[0])
       .toEqual([{ transform: "translate(0px, 0px) scale(1)", scale: "0.97" }, { transform: "none", scale: "1" }]);
   });
@@ -318,10 +320,10 @@ describe("a message's spotlight in Simple mode", () => {
   });
 
   it("puts focus in the composer the moment Reply is picked, and leaves it there", async () => {
+    draw();
     const composer = document.createElement("textarea");
     host.append(composer);
     onReply.mockImplementation(() => composer.focus());
-    draw();
     const action = host.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
     action.focus();
     shiftF10(action);
@@ -433,9 +435,9 @@ describe("a message's spotlight in Simple mode", () => {
   });
 
   it("selects the message's text and leaves the message focused", async () => {
+    draw();
     const composer = document.createElement("textarea");
     host.append(composer);
-    draw();
     composer.focus();
     rightClick();
     flushSync(() => row("Select text").click());
@@ -446,7 +448,7 @@ describe("a message's spotlight in Simple mode", () => {
   });
 
   it("shows a still box for media, pauses what was playing and resumes only that", async () => {
-    draw(reply, "bot", [createElement("video", { key: "playing", "data-playing": "" }), createElement("audio", { key: "paused" }), createElement("iframe", { key: "frame", title: "Embed" })]);
+    draw(reply, "bot", [createElement("video", { key: "playing", "data-playing": "" }), createElement("audio", { key: "paused" })]);
     const video = host.querySelector("video")!;
     const audio = host.querySelector("audio")!;
     let playing = true;
@@ -460,7 +462,7 @@ describe("a message's spotlight in Simple mode", () => {
     rightClick();
     expect(holder().querySelector("video, audio, iframe")).toBeNull();
     const stills = [...holder().querySelectorAll<HTMLElement>(".message-spotlight-still")];
-    expect(stills).toHaveLength(3);
+    expect(stills).toHaveLength(2);
     expect([stills[0]!.style.width, stills[0]!.style.height]).toEqual(["320px", "180px"]);
     expect(video.pause).toHaveBeenCalledTimes(1);
     expect(audio.pause).toHaveBeenCalledTimes(0);

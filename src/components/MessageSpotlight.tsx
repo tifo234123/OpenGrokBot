@@ -77,6 +77,7 @@ function swallowNextClick() {
   };
   window.addEventListener("click", swallow, true);
   window.addEventListener("pointerdown", stop, true);
+  return stop;
 }
 
 export function MessageSpotlight({ threadId, botId, message, text, side, canPick, onReply, chips: served, mine, react, labelOf }: Props) {
@@ -94,6 +95,7 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
     const row = anchorRef.current?.closest<HTMLElement>(`[${MESSAGE_ROW}]`);
     if (!row) return;
     let hold: { x: number; y: number; bubble: HTMLElement; feedback: ReturnType<typeof setTimeout>; open: ReturnType<typeof setTimeout>; press?: Animation } | null = null;
+    let keepClicks = () => {};
     const bubbleOf = (target: EventTarget | null) =>
       target instanceof Element && !target.closest(OWN_HANDLING) ? target.closest<HTMLElement>("[data-chat-bubble]") : null;
     const release = () => {
@@ -135,7 +137,7 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
           pressed.press?.cancel();
           delete bubble.dataset.holdArmed;
           hold = null;
-          if (!selectionIn(bubble) && lift(bubble)) swallowNextClick();
+          if (!selectionIn(bubble) && lift(bubble)) keepClicks = swallowNextClick();
         }, HOLD_OPEN_MS),
       };
       hold = pressed;
@@ -171,6 +173,7 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
     row.addEventListener("keydown", keyDown);
     return () => {
       release();
+      keepClicks();
       row.removeEventListener("pointerdown", down);
       row.removeEventListener("pointermove", move);
       row.removeEventListener("pointerup", release);
