@@ -78,7 +78,7 @@ describe("CallCard", () => {
     expect(statuses().map((status) => status.textContent)).toEqual(["Connecting…"]);
     expect(screen()!.contains(statuses()[0]!)).toBe(true);
     expect(screen()!.querySelector("[data-call-clock]")!.textContent).toBe("Connecting…");
-    draw({ announce: "Working", state: "Working", startedAt: Date.now() - 90_000 });
+    draw({ announce: "Working", state: "Working", startedAt: Date.now() - 90_500 });
     expect(screen()!.querySelector("[data-call-clock]")!.textContent).toBe("1:30");
     expect(screen()!.querySelector("[data-call-state]")!.textContent).toBe("Working");
     expect(statuses().map((status) => status.textContent)).toEqual(["Working"]);
