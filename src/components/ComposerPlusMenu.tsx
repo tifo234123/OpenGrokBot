@@ -257,9 +257,9 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
     setOpen(opening);
     if (opening && how === "keyboard") requestAnimationFrame(() => rows()[0]?.focus());
   });
-  const close = (refocus: boolean) => {
+  const close = () => {
     setOpen(false);
-    if (refocus) returnMenuFocus(triggerRef.current, press.last.current, menuRef.current);
+    returnMenuFocus(triggerRef.current, press.last.current, menuRef.current);
   };
   useEffect(() => {
     if (!open) return;
@@ -274,7 +274,7 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      close(true);
+      close();
       return;
     }
     const list = rows();
@@ -319,7 +319,7 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
                 data-menu-key={item.key}
                 disabled={item.disabled}
                 onClick={() => {
-                  close(false);
+                  close();
                   item.onSelect();
                 }}
                 className={cn(

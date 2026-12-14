@@ -5,7 +5,7 @@ import { useComposerDictation } from "@/lib/use-composer-dictation"; import { Di
 import { ComposerForkError, useComposerFork } from "./ComposerFork"; import { SideQuestionDrawer, useComposerSideQuestion } from "./SideQuestionDrawer";
 import { isNewChatThread, newChatThreadId } from "@/state/new-chat";
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
-import { Mic, Square } from "lucide-react";
+import { Square } from "lucide-react";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select"; import { useStoreRef } from "@/state/store-ref"; import { sameDrawnBots } from "@/lib/drawn-bots";
 import { visibleMessages, currentTaskBot, type Action, type Bot, type Group, type InstanceInfo, type Message } from "@/state/store";
 import { cn } from "@/lib/cn"; import { useComposerFocusHandlers } from "@/lib/composer-focus"; import { tapHaptic } from "@/lib/haptics";
@@ -16,7 +16,7 @@ import { uploadDraftImage } from "@/lib/composer-uploads";
 import { intakeFilesWithNotice } from "@/lib/attach-notice";
 import { activeLocale, t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
-import { isDictationToggle, isMacPlatform } from "@/lib/keyboard-shortcuts";
+import { isDictationToggle } from "@/lib/keyboard-shortcuts";
 import { applyComposerListKey } from "@/lib/composer-list";
 import { imeComposing, sendKeyLabel, sendsMessage, useSendKey } from "@/lib/send-key";
 import { alternateSend, alternateSendLabel, useFollowUpDefault } from "@/lib/follow-up"; import { followUpChoices, resolveFollowUp, type FollowUp } from "../../shared/follow-up";
@@ -74,7 +74,7 @@ import {
   type PasteAttachment,
 } from "@/lib/composer-attachments";
 import { goalCoordinatorForComposer, jevRoomRoutingOn, openTaskWorking, roomRouteForComposer } from "@/lib/group-routing";
-import { composerForkOwner, composerPlaceholder, sendLabels, SIMPLE_COMPOSER, SIMPLE_CONTROL, slotColors } from "./composer-simple"; import { ComposerSendButton } from "./ComposerSendButton"; import { ComposerContextMenu } from "./ComposerContextMenu";
+import { composerForkOwner, composerPlaceholder, sendLabels, SIMPLE_COMPOSER, SIMPLE_CONTROL, SIMPLE_SEND, slotColors } from "./composer-simple"; import { ComposerSendButton } from "./ComposerSendButton"; import { ComposerContextMenu } from "./ComposerContextMenu";
 import { PendingApprovalActions, PendingApprovalPanel, pendingApprovals } from "./PendingApproval";
 import { CallButton } from "./CallView";
 import { GroupCallButton } from "./GroupCallView";
@@ -83,7 +83,10 @@ import { PlaceMark } from "./PlaceChip"; import { composerChatOptions, useChatOp
 import type { Place } from "@/lib/place";
 import { PhonePlus } from "./PhonePlus";
 import { useThreadApproval } from "./thread-approval";
-import { useTallPill } from "./composer-wrap"; import { useComposerAttach } from "./composer-attach"; import { BOT_ACCENT_SEND, ComposerExpandButton, useComposerField } from "./composer-expand";
+import { useTallPill } from "./composer-wrap";
+import { useComposerAttach } from "./composer-attach";
+import { ComposerExpandButton, useComposerField } from "./composer-expand";
+import { ComposerMicButton } from "./ComposerMicButton";
 import { ComposerReplyStrip } from "./ReplyQuote";
 import { escapeCancelsReply } from "@/lib/replies";
 import { useThreadRefs } from "./ThreadRefs";
@@ -253,7 +256,8 @@ export function Composer({
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [dismissedSlashAt, setDismissedSlashAt] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const tall = useTallPill(shellRef, simpleDock), field = useComposerField(shellRef, inputRef, text, simpleDock);
+  const tall = useTallPill(shellRef, simpleDock);
+  const field = useComposerField(shellRef, inputRef, text, simpleDock);
   const multiline = simpleDock && (tall || field.wrapped || text.includes("\n"));
   const draftIdRef = useRef(draftId);
   draftIdRef.current = draftId;
@@ -881,6 +885,7 @@ export function Composer({
               if (!e.nativeEvent.repeat) toggleMic();
               return;
             }
+            if (e.key === "Escape" && !recording && field.fold()) return e.preventDefault();
             if (onClearReply && escapeCancelsReply(e.nativeEvent, { replying: Boolean(replyTo), recording })) {
               e.preventDefault();
               onClearReply();
@@ -952,26 +957,11 @@ export function Composer({
           </button>
         )}
         {!locked && !singleRow && chat && bot && composerChatOptions({ bot, options: chat, dispatch, className: cn(simpleDock ? "size-7" : "size-8", advanced ? "text-ink-secondary hover:bg-raised hover:text-ink" : SIMPLE_CONTROL) })}{!locked && <ComposerContextMenu bot={bot} group={group} members={members} handle={contextMenu} className={cn(simpleDock ? "size-7" : "size-8", advanced || singleRow ? "text-ink-secondary hover:bg-raised hover:text-ink" : SIMPLE_CONTROL)} />}
-        {micShown && (
-          <button
-            onClick={toggleMic} data-composer-end="mic"
-            aria-label={recording ? t("composer.dictation.stop") : t("composer.dictation.start")}
-            className={cn(
-              "flex shrink-0 items-center justify-center rounded-full",
-              simpleDock ? "size-9" : "size-8",
-              recording
-                ? "animate-pulse bg-danger/20 text-danger"
-                : advanced || singleRow ? "text-ink-secondary hover:bg-raised hover:text-ink" : SIMPLE_CONTROL,
-            )}
-            title={recording ? t("composer.dictation.stopHint") : t("composer.dictation.hintKey", { keys: isMacPlatform() ? "⌘D" : "Ctrl+D" })}
-          >
-            <Mic size={16} className="[&_rect]:fill-current" />
-          </button>
-        )}
+        {micShown && <ComposerMicButton recording={recording} size={simpleDock ? "size-9" : "size-8"} quiet={advanced || singleRow} onToggle={toggleMic} />}
         {callShown && bot && !group && !placed && <CallButton bot={bot} placement="composer" fill={advanced || singleRow ? undefined : slot.fill} ink={slot.ink} inverse={singleRow} modeMenu={!stacked} />}
         {callShown && group && !advanced && <GroupCallButton group={group} members={members ?? []} placement="composer" fill={slot.fill} ink={slot.ink} />}
         {sendable && !locked && (
-          <ComposerSendButton compact={simpleDock} waits={!fork.command && !side.command && busy && !steersNow} label={sendNames.label} title={sendNames.title} look={advanced ? slot.button : BOT_ACCENT_SEND}
+          <ComposerSendButton compact={simpleDock} waits={!fork.command && !side.command && busy && !steersNow} label={sendNames.label} title={sendNames.title} look={advanced ? slot.button : SIMPLE_SEND}
             disabled={attachmentPending} onSend={(alternate) => send(followUpFor(alternate))} onChoose={send}
             menu={!fork.command && !side.command && !group && followUpFor(false) ? { choices: followUpChoices(followUpDefault, canSteer), name: busyName, sendKey: sendLabel, alternateKey: alternateSendLabel(sendKey) } : undefined} />
           )}

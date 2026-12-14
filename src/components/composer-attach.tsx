@@ -1,7 +1,6 @@
 import { useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Camera, FileText, Folder, Image } from "lucide-react";
 
-import { botButtonTone } from "@/lib/bot-button";
 import { t } from "@/lib/i18n";
 import type { MausColor } from "@/lib/mascot";
 import { cameraAvailable, ComposerCamera, type CameraMode } from "./ComposerCamera";
@@ -9,8 +8,6 @@ import type { SidebarMenuItem } from "./SidebarPopoverMenu";
 
 export const ATTACH_MEDIA_ACCEPT = "image/*,video/*";
 
-/** The filled plate behind each attach row's glyph in Simple mode's glass + menu, keyed by the row's menu key: fixed
- * hues, so a row keeps its colour in every skin, with the ink the bot palette pairs with each. */
 export const ATTACH_PLATES: Record<string, MausColor> = {
   "attach:media": "green",
   "attach:photo": "silver",
@@ -18,9 +15,8 @@ export const ATTACH_PLATES: Record<string, MausColor> = {
   "attach:file": "blue",
 };
 
-/** The plate's fill is the skin's identity token for its hue; its glyph takes the ink the bot palette pairs with that hue. */
 export function attachPlateStyle(color: MausColor): CSSProperties {
-  return { backgroundColor: `var(--identity-${color})`, color: botButtonTone(color).ink };
+  return { backgroundColor: `var(--identity-${color})`, color: "var(--color-app)" };
 }
 
 type Picked = FileList | readonly File[] | null;

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, RotateCcw, ScanLine, X } from "lucide-react";
 
 import { useModalDialog } from "@/hooks/use-modal-dialog";
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { Layer } from "./Layer";
 
@@ -16,7 +15,7 @@ export function cameraAvailable(): boolean {
 }
 
 /** A scan is the frame in greys with its contrast raised, so printed text reads clearly. The live view shows it with
- * this CSS filter; the saved picture gets the same look from `scanPixels`, as canvas filters are missing in some Safari. */
+ * this CSS filter; the saved picture gets the same look from `scanPixels`. */
 export const SCAN_FILTER = "grayscale(1) contrast(1.35) brightness(1.08)";
 
 export function scanPixels(data: Uint8ClampedArray): void {
@@ -53,6 +52,7 @@ export function ComposerCamera({ mode, onTaken, onClose }: { mode: CameraMode; o
   const dialogRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<"starting" | "live" | "failed">("starting");
+  const [framed, setFramed] = useState(false);
   const [taken, setTaken] = useState<{ file: File; url: string } | null>(null);
   const mounted = useRef(true);
   useModalDialog(dialogRef, onClose);
@@ -66,6 +66,7 @@ export function ComposerCamera({ mode, onTaken, onClose }: { mode: CameraMode; o
     let stream: MediaStream | null = null;
     let cancelled = false;
     setPhase("starting");
+    setFramed(false);
     navigator.mediaDevices.getUserMedia({ video: { facingMode: mode === "scan" ? "environment" : "user" }, audio: false }).then((opened) => {
       if (cancelled) return opened.getTracks().forEach((track) => track.stop());
       stream = opened;
@@ -102,6 +103,7 @@ export function ComposerCamera({ mode, onTaken, onClose }: { mode: CameraMode; o
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-inset">
             <video ref={videoRef} muted playsInline aria-hidden="true" hidden={Boolean(taken) || phase !== "live"}
+              onLoadedMetadata={(event) => setFramed(event.currentTarget.videoWidth > 0 && event.currentTarget.videoHeight > 0)}
               className="size-full object-cover" style={mode === "scan" ? { filter: SCAN_FILTER } : undefined} />
             {taken && <img src={taken.url} alt={title} className="size-full object-contain" />}
             {mode === "scan" && phase === "live" && !taken && <div aria-hidden="true" className="pointer-events-none absolute inset-[8%] rounded-lg border-2 border-dashed border-ink/50" />}
@@ -122,7 +124,7 @@ export function ComposerCamera({ mode, onTaken, onClose }: { mode: CameraMode; o
                 </button>
               </>
             ) : (
-              <button type="button" data-camera-capture disabled={phase !== "live"} className={cn("ui-button ui-button-md ui-button-primary")} onClick={() => void capture()}>
+              <button type="button" data-camera-capture disabled={phase !== "live" || !framed} className="ui-button ui-button-md ui-button-primary" onClick={() => void capture()}>
                 {mode === "scan" ? <ScanLine size={16} aria-hidden="true" /> : <Camera size={16} aria-hidden="true" />}
                 {t(mode === "scan" ? "composer.camera.scan" : "composer.camera.take")}
               </button>

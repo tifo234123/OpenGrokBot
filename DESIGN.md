@@ -114,8 +114,10 @@ Rules:
   errors only, never as decoration.
 - **Bot colours belong to bots.** Use `identity-*` only for things owned by
   one bot: its mark, its bubble, `.bot-button`. One exception: the plates of
-  Simple mode's attach rows (see [section 7](#7-icons)) take four fixed hues
-  from the same palette, so a way to attach keeps its colour in every chat.
+  Simple mode's attach rows (see [section 7](#7-icons)) take four hues
+  from the same palette, each skin's own tone of it, so a way to attach keeps
+  its colour in every chat. Their glyphs are drawn in `app`, which clears
+  4.5:1 on all four in every skin.
 - **A new token goes in every skin.** `src/lib/skins.test.ts` fails
   otherwise. Run `pnpm check:contrast`: text clears 4.5:1 on every surface it
   sits on.
@@ -202,7 +204,7 @@ element's job and never a pixel value:
 - **Labels line up with their heading.** Put shortcut letters, counts and
   chevrons at the end of a row, not before the label.
 - **Control heights: 24, 28, 32 or 36px.** Menu rows are 30px (32px in the
-  composer's menu; Simple mode's + menu is a 275px pane of glass at a 20px
+  composer's menu; Simple mode's + menu is a 275px pane of glass at a 28px
   radius, with 48px attach rows and 40px rows under them). The chat header's controls and the sidebar's top buttons
   are 36px; beside the thread tabs band both are 32px, on the same centre
   line. On touch screens, targets grow to 40–44px with the `touch:`
