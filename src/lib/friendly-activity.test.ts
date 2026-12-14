@@ -14,21 +14,21 @@ describe("Simple mode's working line", () => {
 
   it("names the kind of work in plain words, never a file name or size", () => {
     expect(friendlyNowPhrases({ activity: "reply" }).phrases).toEqual(["Typing…"]);
-    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }).phrases).toEqual(["Running a few commands"]);
+    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }).phrases).toEqual(["Working on it", "Chipping away"]);
     expect(friendlyNowPhrases({ activity: "write", file: "scrape.py", bytes: 14_000, itemId: "w" }).phrases).toEqual(["Writing some code"]);
     expect(friendlyNowPhrases({ activity: "read", file: "notes.md", itemId: "r" }).phrases).toEqual(["Digging around"]);
     expect(friendlyNowPhrases({ activity: "web", itemId: "s" }).phrases).toEqual(["Digging around"]);
-    expect(friendlyNowPhrases(null, running("Bash")).phrases).toEqual(["Running a few commands"]);
+    expect(friendlyNowPhrases(null, running("Bash")).phrases).toEqual(["Working on it", "Chipping away"]);
     expect(friendlyNowPhrases(null, running("mcp__computer__click")).phrases).toEqual(["Clicking around"]);
     expect(friendlyNowPhrases(null, running("delegate_bot")).phrases).toEqual(["Checking in with the team"]);
   });
 
   it("reads a step by its tool, not the narration the server writes for calls", () => {
-    expect(friendlyNowPhrases(null, running("Bash", { spoken: "running a command" })).phrases).toEqual(["Running a few commands"]);
+    expect(friendlyNowPhrases(null, running("Bash", { spoken: "running a command" })).phrases).toEqual(["Working on it", "Chipping away"]);
   });
 
-  it("says the command, search or page the server could name, as Advanced does, and still no file names", () => {
-    expect(friendlyNowPhrases({ activity: "command", itemId: "x", target: "scrape.py" }).phrases).toEqual(["Running scrape.py"]);
+  it("says the search or page by name, and never a command or file name", () => {
+    expect(friendlyNowPhrases({ activity: "command", itemId: "x", target: "scrape.py" }).phrases).toEqual(["Working on it", "Chipping away"]);
     expect(friendlyNowPhrases({ activity: "web", itemId: "s", target: "Acme construction leads" }).phrases).toEqual(["Searching the web for “Acme construction leads”"]);
     expect(friendlyNowPhrases(null, running("WebFetch", { step: { activity: "fetch", target: "linkedin.com" } })).phrases).toEqual(["Reading linkedin.com"]);
     expect(friendlyNowPhrases(null, running("Write", { step: { activity: "write", target: "report.md" } })).phrases).toEqual(["Writing it up"]);
@@ -74,8 +74,8 @@ describe("Simple mode's working line", () => {
       phrases: [work, "Thinking it through", "Mulling it over", "Working on it", "Chipping away"] });
     expect(friendlyNowPhrases({ activity: "thinking" }, undefined, subject).phrases[0]).toBe(work);
     expect(friendlyNowPhrases({ activity: "write", file: "build.py", itemId: "w" }, undefined, subject).phrases).toEqual([work, "Writing some code"]);
-    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }, undefined, subject).phrases).toEqual([work, "Running a few commands"]);
-    expect(friendlyNowPhrases(null, running("Bash"), subject).phrases).toEqual([work, "Running a few commands"]);
+    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }, undefined, subject).phrases).toEqual([work, "Working on it", "Chipping away"]);
+    expect(friendlyNowPhrases(null, running("Bash"), subject).phrases).toEqual([work, "Working on it", "Chipping away"]);
     // What says more than the tool stays: a page, a search, a reply, a service, the team.
     expect(friendlyNowPhrases({ activity: "write", file: "lisbon.html", itemId: "w" }, undefined, subject).phrases).toEqual(["Putting the page together"]);
     expect(friendlyNowPhrases({ activity: "web", itemId: "s", target: "pastelarias Belém" }, undefined, subject).phrases).toEqual(["Searching the web for “pastelarias Belém”"]);

@@ -1122,7 +1122,7 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
             label={teammatesWorking ? t("chat.teammatesWorking") : sharedRun.label}
             visible={presenceVisible} threadId={bot.threadId}
             {...now}
-            phrases={teammatesWorking ? undefined : now.phrases} trail={showToolCalls ? undefined : now.trail}
+            phrases={teammatesWorking ? undefined : now.phrases} trail={showToolCalls || !advanced ? undefined : now.trail}
             seed={`${bot.id}:${bot.threadId ?? ""}:${busySince ?? ""}`}
             answering={popping !== null && !waiting}
             since={busySince} reserve={windowedMessages.length > 0} typing={live.status?.activity === "reply"}
@@ -1134,7 +1134,7 @@ export const ChatView = memo(function ChatView({ bot: profile, inForkPanel = fal
       <div ref={setPagePane} data-page-pane-slot className="contents" style={{ "--page-pane-bottom": `${composerDock.box}px` } as CSSProperties} />
 
       <div ref={composerDockRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] chat-column-dock">
-      {skillBurger && <SkillBurgerSlot botId={bot.id} threadId={bot.threadId} busy={Boolean(bot.busy)} canWrite={mayWrite} messages={messages} liveTools={liveTools} transcriptKey={transcriptKey} />}
+      {skillBurger && advanced && <SkillBurgerSlot botId={bot.id} threadId={bot.threadId} busy={Boolean(bot.busy)} canWrite={mayWrite} messages={messages} liveTools={liveTools} transcriptKey={transcriptKey} />}
       {showJumpToLatest && <div className="relative"><JumpToLatestButton glass={!advanced} onClick={jumpToLatest} className="pointer-events-auto bottom-2" /></div>}
       {atLatest && <BotExchangeLine />}<UpgradeCardSlot bot={bot} messages={messages} show={atLatest} />
       <CallSlot bot={bot} place="composer" />

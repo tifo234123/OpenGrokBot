@@ -286,15 +286,14 @@ describe("what the bot is doing right now", () => {
     expect(host.querySelector("[data-now-output]")?.textContent).toBe("page 39 of 40\npage 40 of 40");
   });
 
-  it("is the same calm line in Simple mode, where the card unfolds too", () => {
+  it("is one plain line in Simple mode, with no command name and no card to unfold", () => {
     mode.advanced = false;
     engine({ type: "turn.started" });
     engine({ type: "item.started", itemType: "tool", itemId: "b1", title: "Bash" } as Partial<RuntimeEvent>);
     engine({ type: "turn.progress", activity: "command", itemId: "b1", target: "scrape.py", quiet: { kind: "idle" } } as Partial<RuntimeEvent>);
     render(busyBot([ask, search, bash]));
-    expect(statusLine()).toBe("Running scrape.py · idle, no output yet");
-    act(() => toggle()!.click());
-    expect(steps()).toEqual(["done: Searched the web for “Acme construction leads”", "now: Running scrape.py"]);
+    expect(statusLine()).toBe("Working on Dashboard · idle, no output yet");
+    expect(toggle()).toBeNull();
   });
 });
 
@@ -303,14 +302,21 @@ describe("the steps a turn has finished", () => {
     tool: { name: "WebSearch", itemId: "s1", ok: true, step: { activity: "web", target: "robotics demos" } } };
   const trail = () => [...host.querySelectorAll("[data-turn-step]")].map((row) => row.textContent);
 
-  it("stay above the live line, led by the bot's own small mark, with no glyph before the live phrase", () => {
-    mode.advanced = false;
+  it("stay above the live line in Advanced mode, led by the bot's own small mark", () => {
     engine({ type: "turn.started" });
     engine({ type: "item.started", itemType: "tool", itemId: "s2", title: "WebSearch" } as Partial<RuntimeEvent>);
     engine({ type: "turn.progress", activity: "web", itemId: "s2", target: "robotics demos with video" } as Partial<RuntimeEvent>);
     render(busyBot([ask, search]));
     expect(trail()).toEqual(["Searched the web for “robotics demos”"]);
     expect(host.querySelector("[data-turn-step] svg")?.getAttribute("width"), "the mark is the bot's mascot at 14px").toBe("14px");
+  });
+
+  it("are not listed in Simple mode, where the one line says what is happening now", () => {
+    mode.advanced = false;
+    engine({ type: "turn.started" });
+    engine({ type: "turn.progress", activity: "web", itemId: "s2", target: "robotics demos with video" } as Partial<RuntimeEvent>);
+    render(busyBot([ask, search]));
+    expect(trail()).toEqual([]);
     expect(host.querySelector("[data-turn-glyph]")).toBeNull();
   });
 

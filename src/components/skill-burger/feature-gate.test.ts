@@ -51,7 +51,7 @@ describe("the Skill Burger switch", () => {
 
   it("gates every other way in at its call site", () => {
     const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-    expect(source("../ChatView.tsx")).toMatch(/\{skillBurger && <SkillBurgerSlot /);
+    expect(source("../ChatView.tsx")).toMatch(/\{skillBurger && advanced && <SkillBurgerSlot /);
     expect(source("../../App.tsx")).toContain('activeView === "skill-burgers" && skillBurger ? (');
     expect(source("../SidebarProfileMenu.tsx")).toContain('onSkillBurgers: skillBurger ? () => dispatch({ type: "showSkillBurgers" }) : undefined,');
     expect(source("../bot-panel/pages.tsx")).toMatch(/\{skillBurger && <SavedWorkflowsCard /);

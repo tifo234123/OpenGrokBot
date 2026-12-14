@@ -12,12 +12,11 @@ const BY_PHASE: Array<[readonly string[], LocaleKey[]]> = [
   [["chat.activity.reply"], ["chat.typing"]],
   [["chat.activity.readFile", "chat.activity.searchWeb", "chat.activity.readPage", "chat.activity.searching"], ["chat.friendly.digging"]],
   [["chat.activity.writeFile", "chat.activity.editFile"], ["chat.friendly.code"]],
-  [["chat.activity.runCommand"], ["chat.friendly.commands"]],
+  [["chat.activity.runCommand", "chat.activity.connecting"], ["chat.friendly.working", "chat.friendly.chipping"]],
   [["chat.activity.screen", "chat.activity.computer", "chat.activity.openPage"], ["chat.friendly.clicking"]],
   [["chat.activity.handoff", "chat.activity.askTeammate", "chat.activity.postRoom", "chat.activity.messagePerson", "chat.activity.rooms", "chat.activity.whosAround"], ["chat.friendly.team"]],
   [["chat.activity.publishPage"], ["chat.activity.publishPage"]],
   [["chat.activity.summarizing"], ["chat.activity.summarizing"]],
-  [["chat.activity.connecting"], ["chat.activity.connecting"]],
 ];
 
 /** Servers of the app's own tools: their work reads as what it does, never as "Working in …". */
@@ -68,7 +67,10 @@ export function madeKey(status: LiveStatus | null, message?: Message): LocaleKey
 }
 
 /** Words that name only the tool: the conversation's subject says more. */
-const TOOL_TALK: ReadonlySet<LocaleKey> = new Set(["chat.friendly.code", "chat.friendly.commands"]);
+const TOOL_TALK: ReadonlySet<LocaleKey> = new Set(["chat.friendly.code", "chat.friendly.working"]);
+
+/** Named steps a person reads as plain words: what it searches for and the site it reads. A script or file name is not. */
+const PLAIN_STEP = /^step:(?:web|fetch):/;
 
 /** Titles the app gives a conversation itself (task-title.ts localizes the last two). */
 const FACTORY_TITLES: ReadonlySet<string> = new Set(["New task", "New thread", "Conversation", "work", SHARED_CHAT_TITLE, MAIN_THREAD_TITLE]);
@@ -90,12 +92,12 @@ export function taskSubject(title: string | undefined, texts: readonly string[])
 
 /** Simple mode's one rotating line for what the bot is doing now: plain words in place of file names, sizes and
  * timers, chosen by the kind of step (a tool's spoken narration is read by its name, as every other step is); a
- * command, search or page the server could name is said by name. A page or write-up says what it makes, and the
- * conversation's `subject`, when known, stands in for words that would only name the tool (thinking, code, commands). */
+ * search or page the server could name is said by name, a command never is. A page or write-up says what it makes, and
+ * the conversation's `subject`, when known, stands in for words that would only name the tool (thinking, code, commands). */
 export function friendlyNowPhrases(status: LiveStatus | null, message?: Message, subject?: string): LiveActivityPhrases {
   const plain = message?.kind === "activity" && message.tool?.spoken ? { ...message, tool: { ...message.tool, spoken: undefined } } : message;
   const now = turnNowPhrases(status, plain);
-  if (now?.phase.startsWith("step:") || now?.phase.startsWith("notice:")) return now;
+  if (now && (PLAIN_STEP.test(now.phase) || now.phase.startsWith("notice:"))) return now;
   const tool = (status && "tool" in status ? status.tool : undefined) ?? (message?.kind === "activity" && message.tool?.ok === undefined ? message.tool?.name : undefined);
   const service = toolService(tool);
   if (service) return { phase: `friendly:service:${service}`, phrases: [t("chat.friendly.service", { service })] };
@@ -105,6 +107,7 @@ export function friendlyNowPhrases(status: LiveStatus | null, message?: Message,
   const task = (phase: string, keys: LocaleKey[]) => subject
     ? { phase: `friendly:task:${subject}`, phrases: [t("chat.friendly.task", { task: subject }), ...keys.map((key) => t(key))] } : phrases(phase, keys);
   if (!now) return task("generic", GENERIC);
+  if (now.phase.startsWith("step:")) return task("working", ["chat.friendly.working", "chat.friendly.chipping"]);
   if (now.phase.startsWith("live:read:")) return phrases("digging", ["chat.friendly.digging"]);
   if (now.phase.startsWith("live:")) return task("code", ["chat.friendly.code"]);
   const match = BY_PHASE.find(([phases]) => phases.includes(now.phase));

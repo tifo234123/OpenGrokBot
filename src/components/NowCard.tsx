@@ -74,6 +74,6 @@ export function useTurnNow(bot: Pick<Bot, "id" | "name" | "threadId" | "tasks">,
     activity: status?.activity,
     trail,
     cardLabel: t("chat.now.title", { name: bot.name }),
-    card: steps.length > 0 || tail?.length ? <NowCard steps={steps} tail={tail} onOpenActivity={openActivity} /> : undefined,
+    card: advanced && (steps.length > 0 || tail?.length) ? <NowCard steps={steps} tail={tail} onOpenActivity={openActivity} /> : undefined,
   };
 }
