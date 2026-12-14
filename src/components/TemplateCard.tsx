@@ -14,12 +14,14 @@ import { t } from "@/lib/i18n";
 import { addToTeamTemplates, askBot, countsLine, creditShown, deleteTemplate, downloadTemplate, githubConnection, publishTemplate, publishToRepo, saveTemplateFolder, scrubbedLine, templateDetails } from "@/lib/template-share";
 import { profileForSession, readSessionState, type SessionState } from "@/lib/session";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { type Message } from "@/state/store";
 import { useStoreSelector, useStoreDispatch } from "@/state/store-select";
 import { ASK_CHIP, ASK_CHIP_IDLE, ASK_PRIMARY_BUTTON } from "./AskCard";
 import { BotAvatar } from "./Avatar";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
+import { SimpleTemplateCard } from "./template/SimpleTemplateCard";
 
 const FACES = 4;
 const STATUS_KEY = {
@@ -35,7 +37,7 @@ const colorOf = (value: string): MausColor => (MAUS_COLOR_NAMES as readonly stri
 /** A picture read from a template folder; a bot's own picture is a stored attachment and goes through BotAvatar. */
 const FOLDER_PICTURE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
-function Face({ avatar, size }: { avatar: TemplateAvatar; size: number }) {
+export function Face({ avatar, size }: { avatar: TemplateAvatar; size: number }) {
   if (avatar.picture && FOLDER_PICTURE.test(avatar.picture)) {
     return <img data-template-picture src={avatar.picture} alt={t("avatar.alt", { name: avatar.name })} width={size} height={size} draggable={false}
       className="block max-w-none shrink-0 rounded-full bg-raised object-cover" style={{ width: size, height: size }} />;
@@ -150,10 +152,10 @@ export function useTemplateActions(initial: TemplateCard) {
 
 export type TemplateActions = ReturnType<typeof useTemplateActions>;
 
-function CopyLinkButton({ link }: { link: string }) {
+export function CopyLinkButton({ link, className = cn(ASK_CHIP, ASK_CHIP_IDLE) }: { link: string; className?: string }) {
   const { state, copy } = useCopyFeedback(link);
   return (
-    <button type="button" onClick={copy} className={cn(ASK_CHIP, ASK_CHIP_IDLE)}>
+    <button type="button" data-template-copy-link onClick={copy} className={className}>
       {state === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
       {t(state === "copied" ? "chat.page.copied" : "chat.page.copyLink")}
     </button>
@@ -254,8 +256,13 @@ export function useRepoPublishOffered(): boolean {
   return !onTeam || admin === true;
 }
 
-/** The template card a bot posts in its chat. `botId` and `threadId` are this chat's, for Update; a group chat leaves them out. */
-export function TemplateChatCard({ message, botId, threadId }: { message: Message; botId?: string; threadId?: string }) {
+/** The template card a bot posts in its chat. `botId` and `threadId` are this chat's, for Update; a group chat leaves them out.
+ * Simple mode draws it as a picture card with a Details popover. */
+export function TemplateChatCard(props: { message: Message; botId?: string; threadId?: string }) {
+  return useAdvancedMode() ? <AdvancedTemplateChatCard {...props} /> : <SimpleTemplateCard {...props} />;
+}
+
+function AdvancedTemplateChatCard({ message, botId, threadId }: { message: Message; botId?: string; threadId?: string }) {
   const dispatch = useStoreDispatch();
   const actions = useTemplateActions(message.template!);
   const [details, setDetails] = useState(false);

@@ -60,6 +60,7 @@ import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { SidebarInboxButton } from "./SidebarInboxRow";
 import { SidebarSearchField } from "./SidebarSimpleTop";
 import { SidebarRailSeparator, SidebarRailTop, SimpleRailFooter } from "./SidebarSimpleRail";
+import { askForMore, composing } from "./new-chat/compose-state";
 
 const bot = (id: string, extra: Partial<Bot> = {}): Bot => ({
   id, threadId: `${id}-thread`, name: id, title: "", description: "", notifications: true,
@@ -385,6 +386,13 @@ describe("Simple-mode sidebar layout", () => {
     const openMenu = () => {
       const plus = () => render().tree.find((node) => node.type === "button" && node.props["aria-label"] === "New or share")!;
       (plus().props.onClick as () => void)();
+      if (!fixture.advanced) {
+        // Simple mode's + starts a new chat; the picker's More… brings this menu up.
+        expect(composing(), "Simple mode's + opens the To: picker").toBe(true);
+        askForMore();
+        render();
+        for (const effect of fixture.effects) effect();
+      }
       const tree = render().tree;
       // New bot (and New bot on…, with more than one place) is its own item.
       return (label: string) => (label === "New bot" ? tree.find((node) => node.type === NewBotItems)

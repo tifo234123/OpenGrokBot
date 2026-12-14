@@ -38,6 +38,8 @@ import {
   CloudEngineSignIn, CloudIntent, CloudWelcome, ForkPanel, GroupView, MemberApps, NoEngines, RoomFeedView, TeamWelcome, WebPanelPage,
 } from "@/components/lazy-views";
 import { useAdvancedMode } from "@/lib/interface-mode";
+import { ToPicker } from "./components/new-chat/ToPicker";
+import { useCompose } from "./components/new-chat/compose-state";
 import { closeRoomPanel, useRoomPanelShown } from "@/lib/room-panel";
 import { closeAppPreview, useAppPreview } from "@/lib/app-preview";
 import { closeFilePreview, previewHoldsChatSide, useFilePreview } from "@/lib/file-preview";
@@ -237,6 +239,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
     view: activeView, pluginsOpen, settingsOpen });
   const closeDrawer = useCallback(() => { hideDrawer(); menuButtonRef.current?.focus(); }, [hideDrawer]);
   const notificationFeed = useNotificationFeed() && !remoteClient;
+  const composing = useCompose().open;
   const advanced = useAdvancedMode(), skillBurger = useFeature("skillBurger"), roomFeed = useRoomFeed(group);
   // A thread opened from a room's feed sits beside it while both fit, and takes the feed's place when they don't.
   const feedThreadFull = useFeedThreadFull(group && roomFeed && sidebarInline && forkPanel?.kind === "group" && forkPanel.ownerId === group.id ? forkPanel.threadId : null);
@@ -547,6 +550,8 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
         <CloudIntent />
       ) : firstRun === "sign-in" ? (
         <CloudEngineSignIn />
+      ) : composing && !advanced ? (
+        <ToPicker />
       ) : group && roomFeed ? (
         feedThreadFull ? <ForkPanel full /> : <RoomFeedView key={group.id} group={group} />
       ) : group ? (

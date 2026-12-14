@@ -358,6 +358,19 @@ describe("Add agent: the create-bot card", () => {
     await act(async () => { await made; });
   });
 
+  it("suggests five bots in Simple mode, and one fills in the name and its job; Advanced shows none", async () => {
+    await ask(server().request);
+    const picks = [...sheet()!.querySelectorAll<HTMLElement>("[data-suggestion]")];
+    expect(picks.map((each) => each.dataset.suggestion)).toEqual(["chief", "briefing", "inbox", "deck", "research"]);
+    await click(picks[1]!);
+    expect(sheet()!.querySelector("input")!.value).toBe("Daily briefing writer");
+    expect(sheet()!.querySelector("textarea")!.value).not.toBe("");
+    await click(sheet()!.querySelector("[aria-label='Close']")!);
+    await act(async () => { setAdvancedMode(true); });
+    await ask(server().request);
+    expect(sheet()!.querySelector("[data-suggestion]")).toBeNull();
+  });
+
   it("keeps Tab inside the card, whether or not Create is a stop, and gives focus back to what opened it", async () => {
     const opener = document.createElement("button");
     document.body.append(opener);
@@ -369,7 +382,7 @@ describe("Add agent: the create-bot card", () => {
       return event.defaultPrevented;
     };
     const close = sheet()!.querySelector<HTMLElement>("[aria-label='Close']")!;
-    const lastChoice = sheet()!.querySelector<HTMLElement>("[data-add-agent-prompt='own']")!;
+    const lastChoice = [...sheet()!.querySelectorAll<HTMLElement>("[data-suggestion]")].at(-1)!;
     expect(create().disabled).toBe(true);
     await act(async () => { lastChoice.focus(); });
     expect(await tab()).toBe(true);
@@ -382,6 +395,8 @@ describe("Add agent: the create-bot card", () => {
     expect(sheet()!.hasAttribute("data-compact")).toBe(true);
     expect(await tab(), "the name is not the last stop").toBe(false);
     await act(async () => { create().focus(); });
+    expect(await tab(), "the suggestions follow Create once the name lets go of focus").toBe(false);
+    await act(async () => { [...sheet()!.querySelectorAll<HTMLElement>("[data-suggestion]")].at(-1)!.focus(); });
     expect(await tab()).toBe(true);
     expect(document.activeElement).toBe(close);
 

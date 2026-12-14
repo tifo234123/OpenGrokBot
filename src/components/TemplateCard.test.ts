@@ -14,6 +14,8 @@ vi.mock("@/state/store", async () => {
   const { createContext } = await import("react");
   return { StoreContext: createContext(null), useStore: () => ({ state: place.state, dispatch }), api: (path: string, init?: RequestInit) => api(path, init) };
 });
+// Simple mode has its own card and suggestions, tested beside them; these pin Advanced, which stays as it was.
+vi.mock("@/lib/interface-mode", async (original) => ({ ...(await original<typeof import("@/lib/interface-mode")>()), useAdvancedMode: () => true }));
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => place.admin }));
 vi.mock("@/state/store-select", () => ({ useStoreDispatch: () => dispatch, useStoreSelector: <T,>(select: (state: never) => T) => select(place.state as never) }));
 vi.mock("@/lib/session", () => ({
