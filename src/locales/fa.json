@@ -1982,7 +1982,6 @@
   "botPanel.off": "خاموش",
   "botPanel.access.title": "دسترسی",
   "botPanel.connect.title": "اتصال",
-  "botPanel.routines.none": "هنوز روالی نیست",
   "settings.inert.checkFromHere": "به‌روزرسانی‌ها را از {place} بررسی کنید.",
   "settings.plan.ends": "{plan} · پایان در {date}",
   "settings.plan.trialName": "دوره آزمایشی رایگان {plan}",

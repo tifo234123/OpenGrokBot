@@ -6,6 +6,7 @@ import { loadSnapshotBoundary, normalizeSnapshotFailure, readChatSnapshot } from
 import { openAfterFirstSnapshot } from "./first-snapshot";
 import { appendPeripheralUpdate, peripheralUpdate } from "./peripheral-snapshot";
 import { followHeldTails, noteAppPagePatch } from "./held-tails";
+import { askingBeforeBotPanelLeaves, takesBotPanelAway } from "@/lib/bot-panel-exit";
 export { MESSAGE_PAGE_SIZE } from "./message-history";
 import { addForkOptimistic, reduceForkPanel, removeForkOptimistic, runForkEffect, type ForkPanelAction, type ForkPanelState } from "./fork-panel";
 import { use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -2803,7 +2804,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           break;
       }
     };
-    return wrapped;
+    return askingBeforeBotPanelLeaves(wrapped, (action) => takesBotPanelAway(store.getState(), reducer(store.getState(), action)));
   }, [botPatchQueue]);
   useEffect(() => followHeldTails(store, dispatch), [store, dispatch]);
 

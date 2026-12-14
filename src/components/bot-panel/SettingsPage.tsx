@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { AppWindow, Archive, AudioLines, Bell, CircleCheck, ExternalLink, FileText, LockKeyhole, Monitor, Plug, ShieldCheck, Slack, Sparkles, Trash2 } from "lucide-react";
+import { AppWindow, Archive, AudioLines, CircleCheck, ExternalLink, FileText, LockKeyhole, Monitor, Plug, ShieldCheck, Slack, Sparkles, Trash2 } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { simpleApprovalName } from "@/lib/approval-mode-options";
@@ -9,7 +9,6 @@ import { mcpServersForBot, useMcpServers } from "@/lib/mcp-servers";
 import { CALL_MODES, callModeHint, effectiveCallMode, setCallMode, useCallMode, type CallMode } from "@/lib/call-mode";
 import { callCapabilityHelp } from "@/lib/call-capability";
 import { listensHere, missingListenKey, speechBridge } from "@/lib/speech";
-import { requestNotificationPermission } from "@/lib/notify";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { currentTaskBot, type Bot } from "@/state/store";
 import type { ApprovalMode } from "../../../shared/approval-mode";
@@ -42,7 +41,7 @@ import { ModelRows } from "./DetailsTab";
 import { HeavyBotRow } from "./HeavyBotRow";
 import { BotKeeps } from "./Keeps";
 import { PAGES, type SettingPopupId, type SimplePageId } from "./page-registry";
-import { buttonCls, Card, NavRow, PageIntro, RowIcon, rowCls, RowText, Segmented, SettingsGroup, SwitchRow, TrashButton, type SegmentOption } from "./rows";
+import { buttonCls, Card, NavRow, PageIntro, RowIcon, rowCls, RowText, Segmented, SettingsGroup, TrashButton, type SegmentOption } from "./rows";
 import { PopupSection, SettingPopup } from "./SettingPopup";
 import { SoulChanges } from "./SoulChanges";
 import { isPersonalityCreator } from "../../../shared/personality-creator";
@@ -113,11 +112,6 @@ export function SettingsPage({ bot, derived, renderPage, popup = null, onPopup }
     label: t(REPLY_STYLE_LABELS[style][0]),
     tooltip: t(REPLY_STYLE_LABELS[style][1]),
   }));
-  const toggleNotifications = () => {
-    const enabled = !bot.notifications;
-    if (enabled) void requestNotificationPermission();
-    patch({ notifications: enabled });
-  };
   const alwaysAllow = bot.alwaysAllow ?? [];
 
   const selection = bot.modelSelection;
@@ -197,9 +191,6 @@ export function SettingsPage({ bot, derived, renderPage, popup = null, onPopup }
             <PopupSection title={t("botSettings.replyStyle.title")}>
               <Segmented attr="data-reply-style" label={t("botSettings.replyStyle.title")} value={replyStyle} onChange={(style) => patch({ replyStyle: style })} options={replyOptions} />
             </PopupSection>
-            <Card>
-              <SwitchRow data-panel-row="notifications" icon={Bell} title={t("voice.notifications.title")} color={bot.color} checked={bot.notifications} onChange={toggleNotifications} />
-            </Card>
           </>,
         };
       case "vault":

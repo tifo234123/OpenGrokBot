@@ -5,7 +5,7 @@ export const PANEL_TABS = ["details", "library"] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
 
 export const TAB_LABEL: Record<PanelTab, LocaleKey> = {
-  details: "botPanel.tab.activity",
+  details: "botPanel.tab.profile",
   library: "botPanel.tab.library",
 };
 
@@ -15,10 +15,11 @@ export type PageId =
   | "memory" | "skills"
   | "browser" | "folder" | "android"
   | "voice" | "blurb" | "team" | "chiefteams" | "mcp" | "tools" | "webhooks" | "visibility" | "slack"
-  | "overview" | "prompt" | "history" | "vault";
+  | "overview" | "prompt" | "history" | "vault"
+  | "edit" | "avatar" | "newSkill";
 
 /** The pages Simple mode draws; a link to any other page lands where its section does. */
-export const SIMPLE_PAGES = ["settings", "apps", "routines", "threads", "memory", "skills", "folder"] as const satisfies readonly PageId[];
+export const SIMPLE_PAGES = ["settings", "apps", "routines", "threads", "memory", "skills", "folder", "edit", "avatar", "slack", "newSkill"] as const satisfies readonly PageId[];
 export type SimplePageId = (typeof SIMPLE_PAGES)[number];
 
 export const SETTING_POPUPS = ["instructions", "model", "voice", "memory", "skills", "folder", "where", "apps", "vault", "access", "check-work", "connect"] as const;
@@ -58,11 +59,14 @@ export const PAGES: Record<PageId, PageMeta> = {
   webhooks: { title: "botPanel.page.webhooks", home: "details" },
   always: { title: "botPanel.page.always", home: "details" },
   visibility: { title: "botSettings.visibility.title", home: "details" },
-  slack: { title: "botPanel.page.slack", home: "details" },
+  slack: { title: "botProfile.slack.title", home: "details" },
   overview: { title: "botPanel.page.overview", home: "details" },
   prompt: { title: "botPanel.page.prompt", home: "details" },
   history: { title: "botPanel.page.history", home: "details" },
   vault: { title: "botSettings.sections.vault", home: "details" },
+  edit: { title: "botProfile.edit.title", home: "details" },
+  avatar: { title: "botProfile.avatar.title", home: "details" },
+  newSkill: { title: "botProfile.skills.newTitle", home: "details" },
 };
 
 export const PAGE_IDS = Object.keys(PAGES) as PageId[];

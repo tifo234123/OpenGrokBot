@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bot, BotSettingsSection } from "@/state/store";
 
-const fixture = vi.hoisted(() => ({ dispatch: vi.fn(), settingsOpen: false, bots: [] as Bot[], team: null as null | { admin: boolean; me: { email: string } }, config: null as null | { team: { name: string } } }));
+const fixture = vi.hoisted(() => ({ drafts: new Map<string, { name: string; instructions: string }>(), dispatch: vi.fn(), settingsOpen: false, bots: [] as Bot[], team: null as null | { admin: boolean; me: { email: string } }, config: null as null | { team: { name: string } } }));
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return {
@@ -28,13 +28,28 @@ vi.mock("../Avatar", () => ({ BotAvatar: () => null, MausAvatar: () => null }));
 vi.mock("../AvatarImageGenerator", () => ({ AvatarImageGenerator: () => null }));
 vi.mock("@/lib/use-organization-branding", () => ({ useOrganizationBranding: () => null }));
 const stub = (name: string) => () => createElement("div", { [`data-stub-${name}`]: true });
-vi.mock("./DetailsTab", () => ({ DetailsTab: stub("details") }));
+vi.mock("./DetailsTab", () => ({
+  DetailsTab: ({ onLibrary }: { onLibrary: () => void }) =>
+    createElement("div", { "data-stub-details": true }, createElement("button", { type: "button", "data-stub-library-row": true, onClick: onLibrary }, "Library")),
+}));
 vi.mock("./LibraryTab", () => ({ LibraryTab: stub("library") }));
-vi.mock("./pages", () => ({
-  PageBody: ({ page, popup }: { page: string; popup?: string | null }) =>
-    createElement("div", { "data-stub-page": page, "data-popup": popup ?? undefined },
-      createElement("section", { "data-panel-card": "approval" })),
-  pageSurfaceCls: "",
+vi.mock("./pages", async () => {
+  const { useUnsavedChanges } = await import("./leave-guard");
+  const Typed = () => {
+    useUnsavedChanges(true);
+    return null;
+  };
+  return {
+    PageBody: ({ page, popup }: { page: string; popup?: string | null }) =>
+      createElement("div", { "data-stub-page": page, "data-popup": popup ?? undefined },
+        createElement("section", { "data-panel-card": "approval" }),
+        page === "newSkill" && createElement(Typed)),
+    pageSurfaceCls: "",
+  };
+});
+vi.mock("./profile-pages", () => ({
+  keptSkillDraft: (botId: string) => fixture.drafts.get(botId),
+  dropSkillDraft: (botId: string) => fixture.drafts.delete(botId),
 }));
 
 const { BotPanel } = await import("./PanelShell");
@@ -52,14 +67,14 @@ const derived = { activeState: "idle", patch: vi.fn() } as never;
 let host: HTMLDivElement;
 let root: Root;
 // The panel sits inside BotSettingsDialog's <aside role="dialog">, as it does in the app.
-const render = (linkedSection: BotSettingsSection | null) =>
-  flushSync(() => root.render(createElement("aside", { role: "dialog" }, createElement(BotPanel, { bot, derived, linkedSection, onClose }))));
+const render = (linkedSection: BotSettingsSection | null, shown: Bot = bot) =>
+  flushSync(() => root.render(createElement("aside", { role: "dialog" }, createElement(BotPanel, { key: shown.id, bot: shown, derived, linkedSection, onClose }))));
 // Passive effects and the renders they schedule.
 const settle = async () => {
   for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
-const tab = () => host.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("data-panel-tab") ?? null;
-const page = () => host.querySelector("[data-panel-page-view]")?.getAttribute("data-panel-page-view") ?? null;
+const tab = () => host.querySelector('[data-panel-page-view="library"]') ? "library" : host.querySelector("[data-stub-details]") ? "details" : null;
+const page = () => host.querySelector('[data-panel-page-view]:not([data-panel-page-view="library"])')?.getAttribute("data-panel-page-view") ?? null;
 const click = (element: Element | null) => {
   if (!element) throw new Error("nothing to click");
   flushSync(() => element.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
@@ -75,13 +90,16 @@ const moreButton = () => host.querySelector("[data-panel-more]")?.closest("butto
 const menuKeys = () => [...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"));
 const gear = () => host.querySelector<HTMLButtonElement>("[data-panel-gear]");
 const openSettings = () => click(gear());
-// What BotSettingsDialog's window listener would do with the key: close the whole panel.
+// What BotSettingsDialog's window listener would do with the key: close the whole panel, unless focus is outside it.
 const dialogCloses = vi.fn();
 const onWindowKey = (event: KeyboardEvent) => {
+  const aside = host.querySelector("aside");
+  if (aside && event.target instanceof Node && !aside.contains(event.target)) return;
   if (event.key === "Escape" && !event.defaultPrevented) dialogCloses();
 };
 
 beforeEach(() => {
+  fixture.drafts.clear();
   fixture.dispatch.mockReset();
   fixture.bots = [];
   fixture.team = null;
@@ -183,40 +201,42 @@ describe("named links into the bot panel", () => {
   });
 });
 
-describe("the panel's tabs", () => {
-  it("are Activity and Library, opening on Activity, each drawing its own tab", async () => {
+describe("the panel's profile and Library", () => {
+  it("opens on the profile with no tab strip, reaches the Library from its row, and comes back with Back to Profile or Escape", async () => {
     render(null);
     await settle();
-    expect([...host.querySelectorAll('[role="tab"]')].map((element) => [element.getAttribute("data-panel-tab"), element.textContent]))
-      .toEqual([["details", "Activity"], ["library", "Library"]]);
+    expect(host.querySelector('[role="tablist"], [role="tab"]')).toBeNull();
     expect(tab()).toBe("details");
-    const strip = host.querySelector('[role="tablist"]')!.className.split(" ");
-    expect(strip).toEqual(expect.arrayContaining(["sticky", "top-0", "bg-app"]));
-    expect(host.querySelector('[role="tab"]')!.parentElement!.className.split(" ")).toEqual(expect.arrayContaining(["rounded-full", "bg-ink/[0.05]"]));
-    expect(host.querySelector('[role="tab"]')!.className.split(" ")).toEqual(expect.arrayContaining(["h-[26px]", "text-[13px]", "bg-ink/[0.1]", "font-medium"]));
-    for (const id of ["library", "details"]) {
-      click(host.querySelector(`[data-panel-tab="${id}"]`));
-      expect(tab()).toBe(id);
-      expect(host.querySelector(`[data-stub-${id}]`), id).not.toBeNull();
-    }
+    click(host.querySelector("[data-stub-library-row]"));
+    expect(tab()).toBe("library");
+    expect(host.querySelector("[data-stub-library]")).not.toBeNull();
+    expect(host.querySelector("[data-panel-page-header] h3")!.textContent).toBe("Library");
+    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Back to Profile");
+    click(host.querySelector("[data-panel-back]"));
+    expect(tab()).toBe("details");
+    click(host.querySelector("[data-stub-library-row]"));
+    const event = press(host.querySelector("[data-stub-library]"), "Escape");
+    expect(event.defaultPrevented).toBe(true);
+    expect(tab()).toBe("details");
+    expect(dialogCloses).not.toHaveBeenCalled();
   });
 });
 
 describe("the panel's top", () => {
-  it("has a round Bot settings gear, then one round ⋯ menu that finds, shares the bot as a template or copies or downloads the conversation, then a round × at the row's end that closes the panel", async () => {
+  it("has a round × at the row's start that closes the panel, then at its end a round Bot settings gear and one round ⋯ menu that finds, shares the bot as a template or copies or downloads the conversation", async () => {
     render(null);
     await settle();
     const top = [...host.querySelectorAll("button")].slice(0, 3);
-    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Bot settings", "More", "Close settings"]);
-    expect(top[0]).toBe(gear());
-    expect(top[0]!.getAttribute("title")).toBe("Bot settings");
+    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Close settings", "Bot settings", "More"]);
+    expect(top[0]!.hasAttribute("data-panel-close")).toBe(true);
+    expect(top[0]!.getAttribute("title")).toBe("Close settings");
     expect(top[0]!.className).toContain("rounded-full");
-    expect(top[1]).toBe(moreButton());
-    expect(top[2]!.hasAttribute("data-panel-close")).toBe(true);
-    expect(top[2]!.getAttribute("title")).toBe("Close settings");
-    expect(top[2]!.className).toContain("rounded-full");
-    expect(top[2]!.className, "pushed to the row's end").toContain("ms-auto");
-    expect(top[2]!.querySelector("svg")!.getAttribute("class")).toContain("lucide-x");
+    expect(top[0]!.querySelector("svg")!.getAttribute("class")).toContain("lucide-x");
+    expect(top[1]).toBe(gear());
+    expect(top[1]!.getAttribute("title")).toBe("Bot settings");
+    expect(top[1]!.className).toContain("rounded-full");
+    expect(top[1]!.parentElement!.className, "pushed to the row's end").toContain("ms-auto");
+    expect(top[2]).toBe(moreButton());
     expect(host.querySelector(".lucide-chevron-left"), "no back chevron on the first page").toBeNull();
     for (const button of top) expect(button.querySelector("span, svg")).not.toBeNull();
     click(moreButton());
@@ -225,26 +245,25 @@ describe("the panel's top", () => {
     expect(keys).not.toContain("bot-settings");
     expect(keys.slice(-3)).toEqual(["publish", "copy", "download"]);
     press(moreButton(), "Escape");
-    click(top[2]!);
+    click(top[0]!);
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("adds the round Share button that opens who has access after the ⋯ menu on a team, with × still last", async () => {
+  it("adds the round Share button that opens who has access after the ⋯ menu on a team, with × still first", async () => {
     fixture.config = { team: { name: "Acme" } };
     render(null);
     await settle();
     const top = [...host.querySelectorAll("button")].slice(0, 4);
-    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Bot settings", "More", "Share", "Close settings"]);
-    expect(top[1]).toBe(moreButton());
-    expect(top[2]!.hasAttribute("data-share-bot-button")).toBe(true);
-    expect(top[3]!.hasAttribute("data-panel-close")).toBe(true);
-    expect(top[3]!.className).toContain("ms-auto");
+    expect(top.map((button) => button.getAttribute("aria-label") ?? button.getAttribute("title"))).toEqual(["Close settings", "Bot settings", "More", "Share"]);
+    expect(top[0]!.hasAttribute("data-panel-close")).toBe(true);
+    expect(top[2]).toBe(moreButton());
+    expect(top[3]!.hasAttribute("data-share-bot-button")).toBe(true);
   });
 
-  it("opens Bot settings from the header's gear on any tab, hides the gear on that page, with Back to Activity", async () => {
+  it("opens Bot settings from the header's gear on the Library too, hides the gear on that page, with Back to Profile", async () => {
     render(null);
     await settle();
-    click(host.querySelector('[data-panel-tab="library"]'));
+    click(host.querySelector("[data-stub-library-row]"));
     openSettings();
     expect(page()).toBe("settings");
     const header = [...host.querySelector("[data-panel-page-header]")!.children];
@@ -254,7 +273,7 @@ describe("the panel's top", () => {
     click(moreButton());
     expect(menuKeys()).not.toContain("bot-settings");
     press(moreButton(), "Escape");
-    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Back to Activity");
+    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Back to Profile");
     click(host.querySelector("[data-panel-back]"));
     expect([tab(), page()]).toEqual(["details", null]);
     expect(gear()).not.toBeNull();
@@ -461,8 +480,8 @@ describe("Escape in the bot panel", () => {
     expect(event.defaultPrevented).toBe(true);
     expect([tab(), page()]).toEqual(["details", null]);
     expect(dialogCloses).not.toHaveBeenCalled();
-    // On a tab, Escape is the dialog's: it closes the panel.
-    press(host.querySelector('[data-panel-tab="details"]'), "Escape");
+    // On the profile, Escape is the dialog's: it closes the panel.
+    press(host.querySelector("[data-panel-close]"), "Escape");
     expect(dialogCloses).toHaveBeenCalledTimes(1);
   });
 
@@ -609,5 +628,97 @@ describe("one body for every bot", () => {
     fixture.bots = [roundBot, { ...bot, id: "ada" }];
     await openEditor({ ...roundBot, avatarUrl: "/avatars/scout.png", avatarCrop: "circle" });
     expect(everywhere()).toBeNull();
+  });
+});
+
+describe("leaving a page with unsaved typing", () => {
+  const alert = () => document.querySelector('[role="alertdialog"]');
+  const choose = (label: string) => click([...alert()!.querySelectorAll("button")].find((button) => button.textContent === label) ?? null);
+  const onNewSkill = async () => {
+    openBotSettings(fixture.dispatch, "skills", { page: "newSkill" });
+    render("skills");
+    await settle();
+    expect(page()).toBe("newSkill");
+  };
+
+  it.each([
+    ["Escape", () => press(host.querySelector("[data-panel-back]"), "Escape"), [null, "details"]],
+    ["the header's Back", () => click(host.querySelector("[data-panel-back]")), [null, "details"]],
+    ["the gear", () => click(gear()), ["settings", null]],
+  ] as const)("asks first on %s, stays on Keep editing, and leaves on Discard", async (_exit, leave, landed) => {
+    await onNewSkill();
+    fixture.drafts.set("scout", { name: "triage", instructions: "" });
+    leave();
+    await settle();
+    expect(alert()!.querySelector("h2")!.textContent).toBe("Discard changes?");
+    expect(page()).toBe("newSkill");
+    expect(document.activeElement?.textContent).toBe("Keep editing");
+    expect(dialogCloses).not.toHaveBeenCalled();
+    choose("Keep editing");
+    await settle();
+    expect(alert()).toBeNull();
+    expect(page()).toBe("newSkill");
+    expect(fixture.drafts.has("scout")).toBe(true);
+
+    leave();
+    await settle();
+    choose("Discard");
+    await settle();
+    expect(alert()).toBeNull();
+    expect([page(), tab()]).toEqual(landed);
+    expect(fixture.drafts.has("scout")).toBe(false);
+  });
+
+  it("lets Escape on the alert keep editing without closing the panel", async () => {
+    await onNewSkill();
+    click(host.querySelector("[data-panel-back]"));
+    await settle();
+    const event = press(alert(), "Escape");
+    expect(event.defaultPrevented).toBe(true);
+    await settle();
+    expect(alert()).toBeNull();
+    expect(page()).toBe("newSkill");
+    expect(dialogCloses).not.toHaveBeenCalled();
+  });
+
+  it("reopens a draft kept when the panel went without the person leaving it, for its bot only, and not over a link", async () => {
+    fixture.drafts.set("scout", { name: "triage", instructions: "Sort the inbox" });
+    render(null);
+    await settle();
+    expect(page()).toBe("newSkill");
+    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Back to Skills");
+
+    render(null, { ...bot, id: "atlas", name: "Atlas" });
+    await settle();
+    expect([page(), tab()]).toEqual([null, "details"]);
+
+    flushSync(() => root.unmount());
+    root = createRoot(host);
+    openBotSettings(fixture.dispatch, "access", { page: "apps" });
+    render("access");
+    await settle();
+    expect(page()).toBe("apps");
+    expect(alert()).toBeNull();
+    expect(fixture.drafts.has("scout")).toBe(true);
+
+    flushSync(() => root.unmount());
+    root = createRoot(host);
+    openBotSettings(vi.fn(), "overview");
+    render(null);
+    await settle();
+    expect(page()).toBe("newSkill");
+    click(host.querySelector("[data-panel-back]"));
+    choose("Discard");
+    await settle();
+    expect(page()).toBe("skills");
+    expect(fixture.drafts.size).toBe(0);
+  });
+
+  it("closes from the profile's × at once when nothing is typed", async () => {
+    render(null);
+    await settle();
+    click(host.querySelector("[data-panel-close]"));
+    expect(alert()).toBeNull();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

@@ -9,6 +9,7 @@ import type { Bot } from "@/state/store";
 import { BOT_PROFILE_LIMITS } from "../../../shared/bot-profile";
 import { isPersonalityCreator } from "../../../shared/personality-creator";
 import { BotAvatar } from "../Avatar";
+import { ELEVATED_CONTROL, ELEVATED_HOVER } from "../elevated";
 import { LivesOnLine } from "../LivesOn";
 import type { BotPatch } from "../bot-settings/useBotSettingsDerived";
 
@@ -58,12 +59,13 @@ function useInlineEdit(save: (value: string) => void) {
   return { draft, setDraft, start, onKeyDown, onBlur, buttonRef };
 }
 
-export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor }: {
+export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor, onEdit }: {
   bot: Bot;
   activeState: MausState;
   patch: (patch: BotPatch) => void;
   editorOpen: boolean;
   onToggleEditor: () => void;
+  onEdit: () => void;
 }) {
   const name = useInlineEdit((value) => {
     const next = value.trim();
@@ -83,12 +85,12 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor 
         aria-label={t("botPanel.avatar.edit")}
         aria-expanded={editorOpen}
         onClick={onToggleEditor}
-        className="group relative rounded-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-border"
+        className="group relative rounded-[26px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-border"
       >
-        <BotAvatar bot={bot} size={64} state={activeState} />
+        <BotAvatar bot={bot} size={96} state={activeState} />
         <span
           aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center rounded-[18px] bg-black/0 text-white opacity-0 transition-[opacity,background-color] group-hover:bg-black/40 group-hover:opacity-100 group-focus-visible:bg-black/40 group-focus-visible:opacity-100 group-focus-within:opacity-100 touch:opacity-100 motion-reduce:transition-none"
+          className="absolute inset-0 flex items-center justify-center rounded-[26px] bg-black/0 text-white opacity-0 transition-[opacity,background-color] group-hover:bg-black/40 group-hover:opacity-100 group-focus-visible:bg-black/40 group-focus-visible:opacity-100 group-focus-within:opacity-100 touch:opacity-100 motion-reduce:transition-none"
         >
           <Pencil size={20} />
         </span>
@@ -118,7 +120,7 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor 
               onChange={(event) => name.setDraft(event.target.value)}
               onKeyDown={name.onKeyDown}
               onBlur={name.onBlur}
-              className={cn(inlineInputCls, "w-[220px] max-w-full text-[17px] font-medium leading-6")}
+              className={cn(inlineInputCls, "w-[220px] max-w-full text-[22px] font-semibold leading-7 tracking-[-0.01em]")}
             />
           ) : (
             <button
@@ -128,7 +130,7 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor 
               title={t("botPanel.rename")}
               disabled={isPersonalityCreator(bot)}
               onClick={() => name.start(bot.name)}
-              className="group/name relative inline-flex max-w-full items-center rounded-[8px] px-1.5 text-[17px] font-medium leading-6 text-ink hover:bg-ink/[0.04]"
+              className="group/name relative inline-flex max-w-full items-center rounded-[8px] px-1.5 text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink hover:bg-ink/[0.04]"
             >
               <span className="min-w-0 truncate">{bot.name}</span>
               {!isPersonalityCreator(bot) && <Pencil size={13} aria-hidden="true" className="absolute -right-4 shrink-0 text-ink-tertiary opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100 group-focus-within/name:opacity-100 touch:opacity-100" />}
@@ -162,6 +164,9 @@ export function PanelHero({ bot, activeState, patch, editorOpen, onToggleEditor 
         </button>
       )}
       <div className="mt-1 max-w-full empty:hidden"><LivesOnLine bot={bot} /></div>
+      <button type="button" data-panel-edit onClick={onEdit} className={cn("mt-3 h-9 rounded-full px-4 text-[15px] font-medium text-ink", ELEVATED_CONTROL, ELEVATED_HOVER)}>
+        {t("botProfile.edit")}
+      </button>
     </div>
   );
 }

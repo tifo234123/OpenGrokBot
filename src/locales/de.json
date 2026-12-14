@@ -2869,7 +2869,6 @@
   "botPanel.off": "Aus",
   "botPanel.access.title": "Zugriff",
   "botPanel.connect.title": "Verbinden",
-  "botPanel.routines.none": "Noch keine Routinen",
   "usageMeter.title": "Nutzung von MausBot Cloud",
   "usageMeter.subtitle": "Was dein {plan}-Tarif diesen Monat enthält und wie viel du davon genutzt hast.",
   "usageMeter.empty": "Noch nichts zu sehen. Die Kontingente deines Tarifs erscheinen hier, sobald die Cloud bereit ist.",

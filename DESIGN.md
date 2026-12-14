@@ -80,6 +80,10 @@ where they belong instead of adding new places.
   ID or a list of people's contacts waits on the "Send on your behalf?" card at
   any access level, with what was found and where, and so does a send with a
   file the check could not read. A message that has gone out has no **Undo**.
+  A second, by the owner's call: leaving a page in the bot panel with typing
+  that isn't saved yet (a new skill) asks "Discard changes?" first, with Keep
+  editing focused. Every way out asks: Back, Escape, another page or link, the
+  chat's pill, another bot, and a phone's back button, which stays on the page.
 - **Bots set themselves up.** A new bot asks its questions in chat
   (`/setup`). Don't add form fields for things the bot can learn by asking.
 - **Simple mode comes first.** It is the default for new installs. Design the
@@ -378,7 +382,7 @@ and use it everywhere, rather than styling a one-off.
 | A menu | `MENU_SHEET`, `MENU_ROW`, `MENU_LABEL`, `MENU_SEPARATOR`, `MENU_META` and the rest of `src/components/menu-recipe.ts`; `SidebarPopoverMenu` for anchored menus; `useMenuMotion` |
 | A dropdown | `Select` from `src/components/Select.tsx`; never a native `<select>`. With a mouse or trackpad it opens the app's rounded menu (`MENU_SHEET`), on a touch screen the platform's picker. Write `<option>` and `<optgroup>` children and read `event.target.value` as on a native select; tests pick with `pickOption` from `src/testing/select.ts` |
 | A dialog | `.ui-modal`; `useModalDialog` for the focus trap, Escape and returning focus |
-| A confirmation | Don't add one (see [section 2](#2-where-things-go)). Existing ones use `ConfirmDialog` |
+| A confirmation | Don't add one: [section 2](#2-where-things-go) names the only two (a sensitive send, and unsaved typing in the bot panel, which goes through `useLeaveGuard`). Existing ones use `ConfirmDialog` |
 | Closing on Escape or outside click | `usePopoverDismiss` |
 | A switch | `Switch` from `src/components/SettingsPrimitives.tsx` |
 | Settings rows | `SettingsGroup`, `SettingRow`, `SettingsDisclosureRow` |
@@ -409,7 +413,10 @@ Motion explains a change. It never decorates.
   reaction's chip lands, takes 500ms and holds nothing up: focus and the
   pointer are back in the chat the moment a choice is made; and two call
   motions: the call bar grows out under the chat header over 460ms, and the
-  full call screen retracts into it over 450ms. A streaming
+  full call screen retracts into it over 450ms; and by the
+  owner's call, the bot panel's hero: the chat header's mascot grows into the
+  panel's avatar while the name moves into its title, over 520ms, and back on
+  close. A streaming
   reply's first words show the frame they arrive; each block after them fades
   in over 180ms, `ease-out`, once.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.

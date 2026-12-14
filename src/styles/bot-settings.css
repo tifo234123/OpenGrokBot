@@ -1,0 +1,39 @@
+html[data-bot-hero="header"] [data-chathead-pill-slot] [data-bot-hero-mascot],
+html[data-bot-hero="panel"] #bot-panel [data-panel-avatar] {
+  view-transition-name: bot-hero-avatar;
+}
+html[data-bot-hero="header"] [data-chathead-pill-slot] [data-bot-hero-name],
+html[data-bot-hero="panel"] #bot-panel [data-panel-name-row] h2 {
+  view-transition-name: bot-hero-name;
+}
+html[data-bot-hero] #bot-panel {
+  animation: none;
+}
+::view-transition-group(bot-hero-avatar),
+::view-transition-group(bot-hero-name) {
+  animation-duration: 0.52s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(bot-hero-avatar),
+::view-transition-new(bot-hero-avatar) {
+  height: 100%;
+  animation-duration: 0.52s;
+}
+::view-transition-old(bot-hero-name),
+::view-transition-new(bot-hero-name) {
+  height: 100%;
+  width: auto;
+  object-fit: none;
+  animation-duration: 0.26s;
+}
+html[data-bot-hero]::view-transition-old(root) {
+  animation-duration: 0.38s;
+}
+html[data-bot-hero]::view-transition-new(root) {
+  animation-delay: 0.14s;
+  animation-duration: 0.38s;
+}
+
+.bot-accent-switch[aria-checked="true"] {
+  background-color: var(--bot-accent, var(--color-accent));
+}

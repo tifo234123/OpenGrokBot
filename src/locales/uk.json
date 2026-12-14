@@ -3112,7 +3112,6 @@
   "botPanel.off": "Вимкнено",
   "botPanel.access.title": "Доступ",
   "botPanel.connect.title": "Підключити",
-  "botPanel.routines.none": "Рутин ще немає",
   "usageMeter.title": "Використання MausBot Cloud",
   "usageMeter.subtitle": "Що входить у ваш тариф {plan} цього місяця і скільки ви вже використали.",
   "usageMeter.empty": "Поки що нічого показати. Що входить у ваш тариф, з'явиться тут, щойно Cloud буде готовий.",

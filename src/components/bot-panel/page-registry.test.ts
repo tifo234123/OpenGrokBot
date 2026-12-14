@@ -5,7 +5,7 @@ import { BOT_SECTIONS } from "../bot-settings/sections";
 import { isSimplePage, PAGE_IDS, PAGES, PANEL_TABS, sectionTarget, SIMPLE_PAGES, TAB_LABEL } from "./page-registry";
 
 describe("the bot panel's page registry", () => {
-  it("has two tabs: Details (labelled Activity) and Library", () => {
+  it("has two tabs: Details (labelled Profile) and Library", () => {
     expect(PANEL_TABS).toEqual(["details", "library"]);
   });
 
@@ -34,12 +34,12 @@ describe("the bot panel's page registry", () => {
   });
 
   it("draws the Simple pages on their tabs: all on Details", () => {
-    expect(SIMPLE_PAGES).toEqual(["settings", "apps", "routines", "threads", "memory", "skills", "folder"]);
+    expect(SIMPLE_PAGES).toEqual(["settings", "apps", "routines", "threads", "memory", "skills", "folder", "edit", "avatar", "slack", "newSkill"]);
     const home = Object.fromEntries(SIMPLE_PAGES.map((page) => [page, PAGES[page].home]));
     expect(home).toEqual({
       settings: "details", apps: "details", routines: "details", threads: "details",
       memory: "details", skills: "details", folder: "details",
-
+      edit: "details", avatar: "details", slack: "details", newSkill: "details",
     });
     expect(isSimplePage("mcp")).toBe(false);
     expect(isSimplePage("where")).toBe(false);
@@ -52,7 +52,8 @@ describe("the bot panel's page registry", () => {
       if (PAGES[id].intro) expect(keys[PAGES[id].intro], id).toBeTruthy();
     }
     for (const tab of PANEL_TABS) expect(keys[TAB_LABEL[tab]]).toBeTruthy();
-    expect(PANEL_TABS.map((tab) => keys[TAB_LABEL[tab]])).toEqual(["Activity", "Library"]);
+    expect(PANEL_TABS.map((tab) => keys[TAB_LABEL[tab]])).toEqual(["Profile", "Library"]);
     expect(keys[PAGES.settings.title]).toBe("Bot settings");
+    expect([PAGES.edit, PAGES.avatar, PAGES.slack, PAGES.newSkill].map((entry) => keys[entry.title])).toEqual(["Edit bot", "Avatar", "Add to Slack", "New skill"]);
   });
 });
