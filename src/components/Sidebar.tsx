@@ -76,7 +76,11 @@ import { SidebarProfileMenu } from "./SidebarProfileMenu";
 import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
 import { GlassBar, GlassScrollFrame, GlassScroller } from "./GlassScrollFrame";
 import { DesktopWorkspaceSwitcher, endCloudHowTo } from "./DesktopWorkspaceSwitcher"; import { PlaceTint } from "./PlaceTint"; import { ChromeRailToggle } from "./ChromeRailToggle";
-import { useCloudOwner } from "./CloudOwner"; import { OtherPlaceLine } from "./OtherPlaceBots"; import { BotPlaceBadge, BotPlaceMark } from "./BotPlaceMark"; import { isPlacedBot, otherPlaceDispatch, placedLine, rowPlaceMark, useOneListHere, useOtherPlaceBots } from "@/lib/place-rows"; import { openPlacedMenu, PlacedBotMenuHost, PlacedRowActions } from "./PlacedBotMenu"; import { isPlaceId } from "@/lib/place-chat"; import { useOneList } from "./one-list-sidebar"; import { PlaceGroups, PlaceListTop, usePlaceList } from "./PlaceGroups"; const NO_SECTIONS: string[] = []; import type { BotHome } from "@/lib/places-together"; import { NewBotItems } from "./LivesOn"; import { canAddAgent, noAgentsYet, SidebarNoAgents } from "./NoAgents"; import { PersonalityCreatorRow } from "./PersonalityCreatorRow"; import { isPersonalityCreator } from "@/lib/personality-creator"; import { HomeBotGrid, homeGridBots } from "./home/HomeBotGrid"; import { HomeButton } from "./home/HomeView"; import { registerHomeBotMenu } from "@/lib/home-nav";
+import { useCloudOwner } from "./CloudOwner"; import { OtherPlaceLine } from "./OtherPlaceBots"; import { BotPlaceBadge, BotPlaceMark } from "./BotPlaceMark"; import { isPlacedBot, otherPlaceDispatch, placedLine, rowPlaceMark, useOneListHere, useOtherPlaceBots } from "@/lib/place-rows"; import { openPlacedMenu, PlacedBotMenuHost, PlacedRowActions } from "./PlacedBotMenu"; import { isPlaceId } from "@/lib/place-chat"; import { useOneList } from "./one-list-sidebar"; import { PlaceGroups, PlaceListTop, usePlaceList } from "./PlaceGroups"; const NO_SECTIONS: string[] = []; import type { BotHome } from "@/lib/places-together"; import { NewBotItems } from "./LivesOn"; import { canAddAgent, noAgentsYet, SidebarNoAgents } from "./NoAgents"; import { PersonalityCreatorRow } from "./PersonalityCreatorRow"; import { isPersonalityCreator } from "@/lib/personality-creator";
+import { HomeBotGrid, homeGridBots } from "./home/HomeBotGrid";
+import { HomeButton } from "./home/HomeView";
+import { registerHomeBotMenu, requestBotRename, useBotRenameRequest } from "@/lib/home-nav";
+import { openBotContextMenu, type MenuState } from "@/lib/bot-menu";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { NeedsYouButton, OwnerPickerHost } from "./TeamOwner"; import { SidebarPeople } from "./SidebarPeople"; import { SidebarInboxButton, SidebarInboxRow } from "./SidebarInboxRow"; import { TeamSideSwitch, useTeamSideLists } from "./TeamSideSwitch"; import { SidebarActiveThreads } from "./SidebarActiveThreads"; import { setAttentionPinned, useAttentionPinned } from "./inbox/attention-pinned"; import { useInboxSupport } from "@/state/inbox";
 import { TeamMenuItems } from "./SidebarTeamMenu";
@@ -128,16 +132,7 @@ function sectionLabel(id: string): string {
   return key ? t(key) : sidebarSectionLabel(id);
 }
 
-export interface MenuState {
-  botId: string;
-  x: number;
-  y: number;
-}
-
-export function openBotContextMenu(onMenu: (menu: MenuState) => void, botId: string, event: React.MouseEvent) {
-  event.preventDefault();
-  onMenu({ botId, x: event.clientX, y: event.clientY });
-}
+export { openBotContextMenu, type MenuState } from "@/lib/bot-menu";
 
 export const GroupListItem = memo(function GroupListItem({ group, viewerEmail, density, query = "", onMenu, onOpen }: {
   group: Group;
@@ -920,8 +915,9 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
   const sidebarRef = useRef<HTMLElement>(null);
   const [confirm, setConfirm] = useState<{ kind: BotConfirmKind; bot: Bot } | null>(null);
   const cancelConfirm = useCallback(() => setConfirm(null), []);
-  const [menu, setMenu] = useState<MenuState | null>(null); useEffect(() => registerHomeBotMenu(setMenu), []);
-  const [renameRequest, setRenameRequest] = useState<{ botId: string; nonce: number } | null>(null);
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  useEffect(() => registerHomeBotMenu(setMenu), []);
+  const renameRequest = useBotRenameRequest(false);
   const [sectionPicker, setSectionPicker] = useState<MenuState | null>(null);
   const [newTeam, setNewTeam] = useState(false);
   const [teamMenu, setTeamMenu] = useState<{ name: string; x: number; y: number } | null>(null);
@@ -1098,7 +1094,8 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
   const layout = sections.arrange(naturalSectionIds);
   const sectionIds = placeList && !placeList.ownShown ? [] : withUnreadSection(layout.sectionIds, unreadBots.length > 0);
   const showPinnedCircleThreads = !simpleDesk && pinnedCircleThreadListVisible(pinnedCircles, density, pinnedBots.length);
-  const tiles = simpleDesk && (primary !== null || pinnedBots.length > 0), home = phone && simple && !q;
+  const tiles = simpleDesk && (primary !== null || pinnedBots.length > 0);
+  const home = phone && simple && !q;
   const unpinDrop = useTileUnpinDrop(tiles && !phone && !remoteClient, dispatch);
   const { interactive: layoutInteractive, collapsed: sectionCollapsed, toggle: toggleSection } = sections;
   const archivedBots = state.bots.filter((bot) => bot.hidden && !bot.movedTo);
@@ -1117,7 +1114,8 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
   const plusControl = (
     <div ref={plusMenuRef} className="contents">
     <button
-      ref={importReturnRef} data-home-glass={phone || undefined}
+      ref={importReturnRef}
+      data-home-glass={phone || undefined}
       onClick={() => setPlusOpen((o) => !o)}
       aria-label={remoteClient ? t("sidebar.new") : t("sidebar.newOrShare")}
       className={phone ? PHONE_TOP_BUTTON : corner ? SIMPLE_CORNER_BUTTON : rail || simple ? SIMPLE_TOP_BUTTON : cn(
@@ -1194,7 +1192,8 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
 
   return (
     <aside
-      ref={sidebarRef} data-look="sidebar" data-sidebar-root={!phone || open ? "" : undefined} data-home={phone && simple ? "" : undefined}
+      ref={sidebarRef} data-look="sidebar" data-sidebar-root={!phone || open ? "" : undefined}
+      data-home={phone && simple ? "" : undefined}
       tabIndex={-1}
       aria-label={t("sidebar.aria")}
       data-native-view-overlay
@@ -1249,7 +1248,8 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
           className={cn("relative flex shrink-0 items-center", density === "icons" ? "flex-col gap-1" : corner ? "pointer-events-auto gap-1" : simpleDesk ? "gap-1" : simple ? "gap-1 pl-0.5" : "ml-0.5 gap-0.5")}
           style={windowNoDragStyle}
         >
-          {simpleDesk && <HomeButton className={corner ? SIMPLE_CORNER_BUTTON : SIMPLE_TOP_BUTTON} iconSize={corner ? 18 : 16} />}{simpleDesk && <SidebarInboxButton className={corner ? SIMPLE_CORNER_BUTTON : SIMPLE_TOP_BUTTON} iconSize={corner ? 18 : 16} running={inboxRunning} />}
+          {simpleDesk && <HomeButton className={corner ? SIMPLE_CORNER_BUTTON : SIMPLE_TOP_BUTTON} iconSize={corner ? 18 : 16} />}
+          {simpleDesk && <SidebarInboxButton className={corner ? SIMPLE_CORNER_BUTTON : SIMPLE_TOP_BUTTON} iconSize={corner ? 18 : 16} running={inboxRunning} />}
           {density === "icons" && <SidebarIconsSearch onClick={openCommandPalette} />}
           {advanced && inboxSupport === "no" && <SidebarActiveThreads entries={attention} icons={density === "icons"} phone={phone} dispatch={dispatch} />}
           {plusControl}
@@ -1456,7 +1456,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
           }}
           onNewFolder={setNewFolderBotId}
           onNewTaskFolder={setNewTaskFolderBotId}
-          onRename={(botId) => setRenameRequest((current) => ({ botId, nonce: (current?.nonce ?? 0) + 1 }))}
+          onRename={requestBotRename}
           onNewSection={density === "icons" ? undefined : (botId) => botDrag.startNew([botId])}
           tiles={simpleDesk ? { primary: primary?.id ?? null } : undefined}
         />

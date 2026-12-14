@@ -366,7 +366,7 @@ Motion explains a change. It never decorates.
   settled by 380ms, no overshoot) while Home drifts 30% the other way, and the
   way back pops it out over 300ms, ease-out cubic (`src/styles/home.css`).
   The spring's tail is the settle, not a wait: the chat takes input from its
-  first frame. And on a **cold start** the mascot holds alone on the app's
+  first frame. And on a **cold start** the mascot holds alone on a solid dark
   ground for 2.5s, once per window session, then cuts to the screen the app
   restored; a click or a key ends it early, and automation never sees it.
 - **Nothing scales in from zero.** Things grow from about 96% and fade.

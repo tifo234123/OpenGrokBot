@@ -44,7 +44,7 @@ export function LaunchSplash() {
   }, [shown]);
   if (!shown) return null;
   return (
-    <div data-launch-splash role="img" aria-label={productName()} onPointerDown={() => setShown(false)}>
+    <div data-launch-splash data-skin="midnight" role="img" aria-label={productName()} onPointerDown={() => setShown(false)}>
       <MausAvatar color="chrome" size={58} state="idle" animated={false} trackPointer={false} />
     </div>
   );

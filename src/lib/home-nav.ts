@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { MenuState } from "@/lib/bot-menu";
 import { readAdvancedMode } from "@/lib/interface-mode";
 import { PHONE_LAYOUT } from "@/lib/use-media-query";
 import { withViewTransition } from "@/lib/view-transition";
@@ -43,36 +44,63 @@ export function useHomeOpen(): boolean {
   return useSyncExternalStore(subscribe, readHomeOpen, () => false);
 }
 
-/** Opens Home (a pop) or leaves it (a push), with `also` run in the same frame, such as opening the chat Home leaves for. */
-export function setHomeOpen(open: boolean, also?: () => void): void {
+export interface HomeChange {
+  /** Run in the same frame, such as opening the chat Home leaves for. */
+  also?: () => void;
+  /** True between Home and a chat: Home pops in or the chat pushes over it. Anything else changes at once. */
+  toChat?: boolean;
+}
+
+export function setHomeOpen(open: boolean, { also, toChat = false }: HomeChange = {}): void {
   if (open === homeOpen && !also) return;
   try {
     globalThis.localStorage?.setItem(HOME_OPEN_KEY, open ? "1" : "0");
   } catch {
   }
-  homeNavTransition(open ? "pop" : "push", () => {
+  const update = () => {
     also?.();
     homeOpen = open;
     for (const listener of listeners) listener();
-  });
+  };
+  if (toChat && open !== homeOpen) homeNavTransition(open ? "pop" : "push", update);
+  else update();
 }
 
-export interface HomeBotMenu {
-  botId: string;
-  x: number;
-  y: number;
-}
-
-let botMenuHost: ((menu: HomeBotMenu) => void) | null = null;
+let botMenuHost: ((menu: MenuState) => void) | null = null;
 
 /** The bot list's own menu (pin, archive, delete), which Home's tiles open where Home covers the list. */
-export function registerHomeBotMenu(open: (menu: HomeBotMenu) => void): () => void {
+export function registerHomeBotMenu(open: (menu: MenuState) => void): () => void {
   botMenuHost = open;
   return () => {
     if (botMenuHost === open) botMenuHost = null;
   };
 }
 
-export function openHomeBotMenu(menu: HomeBotMenu): void {
+export function openHomeBotMenu(menu: MenuState): void {
   botMenuHost?.(menu);
+}
+
+export interface BotRenameRequest {
+  botId: string;
+  nonce: number;
+  /** Asked while Home covered the bot list, so Home's tile takes the name field and the covered row does not. */
+  onHome: boolean;
+}
+
+let renameRequest: BotRenameRequest | null = null;
+const readRenameRequest = () => renameRequest;
+
+function homeCoversList(): boolean {
+  return homeOpen && !readAdvancedMode() && typeof window !== "undefined" && window.matchMedia?.(PHONE_LAYOUT).matches === false;
+}
+
+export function requestBotRename(botId: string): void {
+  renameRequest = { botId, nonce: (renameRequest?.nonce ?? 0) + 1, onHome: homeCoversList() };
+  for (const listener of listeners) listener();
+}
+
+/** The latest rename asked from a bot's menu, for the surface it was asked on: Home's tiles or the bot list's rows. */
+export function useBotRenameRequest(onHome: boolean): BotRenameRequest | null {
+  const request = useSyncExternalStore(subscribe, readRenameRequest, () => null);
+  return request?.onHome === onHome ? request : null;
 }

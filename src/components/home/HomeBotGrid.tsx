@@ -1,6 +1,7 @@
 import { Crown } from "lucide-react";
-import { memo, useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 
+import { openBotContextMenu } from "@/lib/bot-menu";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { stateForBot } from "@/lib/mascot";
@@ -8,8 +9,10 @@ import { useShowThreads } from "@/lib/thread-preferences";
 import { openBotRow, type Bot } from "@/state/store";
 
 import { BotAvatar } from "../Avatar";
-import { openBotContextMenu, useVisibleMessages, type BotRowProps } from "../Sidebar";
+import { RenameTitle } from "../RenameTitle";
+import { useVisibleMessages, type BotRowProps } from "../Sidebar";
 import { sidebarBotStatus } from "../SidebarBotActivity";
+import { renameBot } from "../SidebarTiles";
 import { useBotUnread } from "../unread-notice";
 
 export const HOME_PRESS_MS = 117;
@@ -23,12 +26,13 @@ export type HomeNavigate = (open: () => void) => void;
 const atOnce: HomeNavigate = (open) => open();
 
 export const HomeBotTile = memo(function HomeBotTile({ chief = false, navigate = atOnce, idle = 0, ...row }: BotRowProps & { chief?: boolean; navigate?: HomeNavigate; idle?: number }) {
-  const { bot, selected, deleting, pendingQueued, dispatch, onMenu } = row;
+  const { bot, selected, deleting, pendingQueued, dispatch, onMenu, renameRequest } = row;
+  const [renaming, setRenaming] = useState(false);
   const showThreads = useShowThreads();
   const visible = useVisibleMessages(bot);
   const { waiting, working, failed, queued } = sidebarBotStatus(bot, pendingQueued, visible);
   const { unread, noticing } = useBotUnread(bot);
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const release = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hold = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
   const held = useRef(false);
@@ -39,9 +43,9 @@ export const HomeBotTile = memo(function HomeBotTile({ chief = false, navigate =
   useEffect(() => () => { clearTimeout(release.current); endHold(); }, []);
   const status = waiting ? t("sidebar.preview.waiting") : working ? t("chat.activity.working") : failed ? t("sidebar.preview.failed") : queued ? t("task.queued") : "";
   const label = [bot.name, chief ? t("sidebar.bot.chiefOfStaff") : "", status, unread ? t("task.unread") : ""].filter(Boolean).join(" · ");
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     held.current = false;
-    if (event.pointerType === "mouse") return;
+    if (event.pointerType === "mouse" || renaming) return;
     const { clientX: x, clientY: y } = event;
     endHold();
     hold.current = { x, y, timer: setTimeout(() => {
@@ -50,7 +54,7 @@ export const HomeBotTile = memo(function HomeBotTile({ chief = false, navigate =
       onMenu({ botId: bot.id, x, y });
     }, LONG_PRESS_MS) };
   };
-  const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > LONG_PRESS_SLOP_PX) endHold();
   };
   const open = () => {
@@ -66,22 +70,26 @@ export const HomeBotTile = memo(function HomeBotTile({ chief = false, navigate =
     }
     navigate(() => openBotRow(dispatch, bot, showThreads, selected));
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (renaming) return;
+    const menuKey = event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
+    if (!menuKey && event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
+    if (!menuKey) return open();
     const rect = event.currentTarget.getBoundingClientRect();
     onMenu({ botId: bot.id, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
   };
   return (
-    <button
+    <div
       ref={ref}
-      type="button"
+      role={renaming ? undefined : "button"}
+      tabIndex={renaming ? undefined : 0}
       data-home-tile={bot.id}
       data-sidebar-bot-row={bot.id}
-      aria-label={label}
-      aria-current={selected ? "page" : undefined}
+      aria-label={renaming ? undefined : label}
+      aria-current={selected && !renaming ? "page" : undefined}
       aria-busy={deleting || undefined}
-      onClick={open}
+      onClick={(event: MouseEvent) => { if (!renaming && !(event.target instanceof HTMLInputElement)) open(); }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endHold}
@@ -89,7 +97,7 @@ export const HomeBotTile = memo(function HomeBotTile({ chief = false, navigate =
       onPointerLeave={endHold}
       onKeyDown={onKeyDown}
       onContextMenu={(event) => openBotContextMenu(onMenu, bot.id, event)}
-      className="flex w-[104px] select-none [-webkit-touch-callout:none] flex-col items-center gap-2.5 rounded-2xl pb-1 pt-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="flex w-[104px] cursor-pointer select-none [-webkit-touch-callout:none] flex-col items-center gap-2.5 rounded-2xl pb-1 pt-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span className="relative flex">
         <span data-home-avatar style={{ "--home-idle": idle % 7 } as React.CSSProperties} className="flex rounded-full">
@@ -107,8 +115,17 @@ export const HomeBotTile = memo(function HomeBotTile({ chief = false, navigate =
           : unread ? <span aria-hidden="true" className={cn(MARK, "bg-accent")} />
           : null}
       </span>
-      <span dir="auto" className="w-full truncate text-center text-[14px] leading-[18px] text-ink">{bot.name}</span>
-    </button>
+      <span dir="auto" className="flex w-full min-w-0 justify-center">
+        <RenameTitle
+          value={bot.name}
+          editRequest={renameRequest}
+          onCommit={(name) => renameBot(dispatch, bot.id, name)}
+          onEditingChange={setRenaming}
+          className="min-w-0 truncate text-center text-[14px] leading-[18px] text-ink"
+          inputClassName="w-full rounded bg-inset px-1 text-center text-[14px] leading-[18px]"
+        />
+      </span>
+    </div>
   );
 });
 
