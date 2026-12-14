@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "../../shared/notification";
-import { offerInAppBanner, registerInAppBanner } from "./in-app-banner";
+import { bannerLineAfterShown, bannerLineWith, EMPTY_BANNER_LINE, offerInAppBanner, registerInAppBanner } from "./in-app-banner";
 
 const note = (extra: Partial<Notification> = {}): Notification =>
   ({ kind: "done", botId: "scout", botName: "Scout", threadId: "t1", title: "Scout", body: "Done.", ...extra });
@@ -39,5 +39,34 @@ describe("offerInAppBanner", () => {
   it("stops taking notifications once its host unmounts", () => {
     registerInAppBanner(() => true)();
     expect(offerInAppBanner(note(), true, null)).toBe(false);
+  });
+});
+
+describe("the banner's line of notices", () => {
+  const threads = (line: ReturnType<typeof bannerLineWith>) => ({ shown: line?.shown?.note.threadId ?? null, waiting: line?.waiting.map((one) => one.threadId) });
+
+  it("lets a newer notice take the place of a finished bot's", () => {
+    const first = bannerLineWith(EMPTY_BANNER_LINE, note({ threadId: "a" }))!;
+    const second = bannerLineWith(first, note({ threadId: "b" }))!;
+    expect(threads(second)).toEqual({ shown: "b", waiting: [] });
+    expect(second.shown!.key).not.toBe(first.shown!.key);
+  });
+
+  it.each(["approval", "question", "sign-in", "secret"] as const)("keeps a shown %s and queues what comes after it, in order", (kind) => {
+    let line = bannerLineWith(EMPTY_BANNER_LINE, note({ kind, threadId: "ask" }))!;
+    line = bannerLineWith(line, note({ threadId: "b" }))!;
+    line = bannerLineWith(line, note({ threadId: "c" }))!;
+    expect(threads(line)).toEqual({ shown: "ask", waiting: ["b", "c"] });
+    line = bannerLineAfterShown(line);
+    expect(threads(line)).toEqual({ shown: "b", waiting: ["c"] });
+    expect(threads(bannerLineWith(line, note({ threadId: "d" })))).toEqual({ shown: "b", waiting: ["c", "d"] });
+    expect(threads(bannerLineAfterShown(bannerLineAfterShown(line)))).toEqual({ shown: null, waiting: [] });
+  });
+
+  it("takes no more than three waiting notices", () => {
+    let line = bannerLineWith(EMPTY_BANNER_LINE, note({ kind: "approval", threadId: "ask" }))!;
+    for (const threadId of ["b", "c", "d"]) line = bannerLineWith(line, note({ threadId }))!;
+    expect(line.waiting).toHaveLength(3);
+    expect(bannerLineWith(line, note({ threadId: "e" }))).toBeNull();
   });
 });

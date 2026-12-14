@@ -23,6 +23,7 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
   sessionStorage.clear();
+  Object.defineProperty(navigator, "webdriver", { configurable: true, value: false });
   underneath = vi.fn();
   window.addEventListener("keydown", underneath);
   container = document.createElement("div");

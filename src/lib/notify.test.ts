@@ -7,6 +7,9 @@ vi.mock("./notification-preferences", () => ({
   reportNotificationsEnabled: () => sounds.reports,
 }));
 
+const chime = vi.hoisted(() => vi.fn());
+vi.mock("./notification-chime", () => ({ playNotificationChime: chime }));
+
 import { setLocale } from "./i18n";
 import { registerInAppBanner } from "./in-app-banner";
 import {
@@ -279,7 +282,34 @@ describe("notification titles", () => {
 
 describe("the in-app banner and the system notification", () => {
   let release: (() => void) | null = null;
-  afterEach(() => { release?.(); release = null; });
+  beforeEach(() => chime.mockClear());
+  afterEach(() => { release?.(); release = null; sounds.enabled = true; });
+
+  it("sounds the notice the banner shows, unless notification sounds are off", () => {
+    installNotification("granted", true);
+    release = registerInAppBanner(() => true);
+    showNotification(frame, vi.fn(), null, "another-thread");
+    expect(chime).toHaveBeenCalledTimes(1);
+    sounds.enabled = false;
+    showNotification(frame, vi.fn(), null, "another-thread");
+    expect(chime).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows in the focused app whatever the system's notification permission is", () => {
+    const { notices } = installNotification("denied", true);
+    const shown = vi.fn(() => true);
+    release = registerInAppBanner(shown);
+    showNotification(frame, vi.fn(), null, "another-thread");
+    expect(shown).toHaveBeenCalledTimes(1);
+    expect(notices).toHaveLength(0);
+  });
+
+  it("leaves the sound to the system's own notification when the banner does not show the notice", () => {
+    installNotification("granted", true);
+    release = registerInAppBanner(() => false);
+    showNotification(frame, vi.fn(), null, "another-thread");
+    expect(chime).not.toHaveBeenCalled();
+  });
 
   it("stays quiet in the system once the banner has shown the notice", () => {
     const { notices } = installNotification("granted", true);

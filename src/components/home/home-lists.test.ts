@@ -21,6 +21,19 @@ describe("homeViewBots", () => {
     expect(homeViewBots(bots, "").map((one) => one.id)).toEqual(["chief", "scout"]);
   });
 
+  it("orders bots as the sidebar does: the main tile, the pinned, the rest, then each department in the saved order", () => {
+    const bots = [
+      bot("loose"), bot("ops-bot", { section: "Ops" }), bot("pinned", { pinned: true }), bot("art-bot", { section: "Art" }),
+      bot("art-chief", { section: "Art", chiefOfStaff: true }), bot("chief", { chiefOfStaff: true }),
+    ];
+    expect(homeViewBots(bots, "", { sections: ["Art", "Ops"] }).map((one) => one.id)).toEqual(["chief", "pinned", "loose", "art-chief", "art-bot", "ops-bot"]);
+    expect(homeViewBots(bots, "", { sections: ["Ops", "Art"] }).map((one) => one.id)).toEqual(["chief", "pinned", "loose", "ops-bot", "art-chief", "art-bot"]);
+  });
+
+  it("leaves out the bot still being welcomed, as the sidebar does", () => {
+    expect(homeViewBots([bot("scout"), bot("new")], "", { welcoming: "new" }).map((one) => one.id)).toEqual(["scout"]);
+  });
+
   it("filters by name as the person types", () => {
     expect(homeViewBots([bot("Scout"), bot("Writer")], "wri").map((one) => one.id)).toEqual(["Writer"]);
   });

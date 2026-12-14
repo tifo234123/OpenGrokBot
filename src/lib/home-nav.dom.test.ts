@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import { act, createElement as h } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HOME_NAV_ATTRIBUTE, homeNavTransition, setHomeOpen } from "@/lib/home-nav";
+import { HOME_NAV_ATTRIBUTE, homeAllowed, homeNavTransition, setHomeOpen, useHomeOpen, useHomeShown, type HomeGate } from "@/lib/home-nav";
 
 afterEach(() => {
   setHomeOpen(false);
@@ -62,12 +64,12 @@ describe("setHomeOpen", () => {
     return seen;
   };
 
-  it("pops Home in from a chat and pushes the chat picked there over it", () => {
+  it("cross-fades between a chat and Home, never the phone's push or pop that would slide the window's frame", () => {
     const seen = directions();
     const opened = vi.fn();
     setHomeOpen(true, { toChat: true });
     setHomeOpen(false, { also: opened, toChat: true });
-    expect(seen).toEqual(["pop", "push"]);
+    expect(seen).toEqual(["fade", "fade"]);
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
@@ -78,7 +80,6 @@ describe("setHomeOpen", () => {
     setHomeOpen(false, { also: opened });
     expect(seen).toEqual([]);
     expect(opened).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem("omb-home-open")).toBe("0");
   });
 
   it("runs no transition when Home is already as asked", () => {
@@ -88,4 +89,58 @@ describe("setHomeOpen", () => {
     expect(seen).toEqual([]);
     expect(again).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("Home after a reload", () => {
+  it("starts closed whatever an earlier session stored, and stores nothing itself", async () => {
+    localStorage.setItem("omb-home-open", "1");
+    vi.resetModules();
+    const fresh = await import("@/lib/home-nav");
+    let open: boolean | null = null;
+    const Probe = () => { open = fresh.useHomeOpen(); return null; };
+    const container = document.createElement("div");
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const root = createRoot(container);
+    await act(async () => root.render(h(Probe)));
+    expect(open).toBe(false);
+    await act(async () => fresh.setHomeOpen(true));
+    expect(open).toBe(true);
+    expect(localStorage.getItem("omb-home-open")).toBe("1");
+    localStorage.clear();
+    await act(async () => fresh.setHomeOpen(false));
+    expect(localStorage.length).toBe(0);
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("where Home may show", () => {
+  const simpleDesk: HomeGate = { advanced: false, sidebarInline: true, calendarFocus: false };
+
+  it("is Simple mode, at widths where the bot list sits beside the chat, outside the calendar", () => {
+    expect(homeAllowed(simpleDesk)).toBe(true);
+    expect(homeAllowed({ ...simpleDesk, advanced: true })).toBe(false);
+    expect(homeAllowed({ ...simpleDesk, sidebarInline: false })).toBe(false);
+    expect(homeAllowed({ ...simpleDesk, calendarFocus: true })).toBe(false);
+  });
+
+  it.each([{ advanced: true }, { sidebarInline: false }, { calendarFocus: true }] as Array<Partial<HomeGate>>)(
+    "closes an open Home for good once %o, so it is not there on the way back",
+    async (change) => {
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      let shown: boolean | null = null, open: boolean | null = null;
+      const Probe = ({ gate }: { gate: HomeGate }) => { shown = useHomeShown(gate); open = useHomeOpen(); return null; };
+      const root = createRoot(document.createElement("div"));
+      await act(async () => root.render(h(Probe, { gate: simpleDesk })));
+      await act(async () => setHomeOpen(true));
+      expect(shown).toBe(true);
+      await act(async () => root.render(h(Probe, { gate: { ...simpleDesk, ...change } })));
+      expect(shown).toBe(false);
+      expect(open).toBe(false);
+      await act(async () => root.render(h(Probe, { gate: simpleDesk })));
+      expect(shown).toBe(false);
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+    },
+  );
 });
