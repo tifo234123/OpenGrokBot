@@ -32,6 +32,21 @@
   overflow: hidden;
   max-width: none;
   margin: 0;
+  transform-origin: 0 0;
+}
+.message-spotlight-still {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-raised);
+}
+.message-spotlight-still > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-hold-armed] {
+  -webkit-touch-callout: none;
 }
 .message-spotlight-bubble[data-clipped="true"] {
   mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent);
@@ -42,6 +57,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  max-width: calc(100vw - 24px);
   min-height: 52px;
   padding: 6px 8px;
   border-radius: 9999px;
@@ -50,13 +66,17 @@
 }
 .message-spotlight-bar-more {
   display: grid;
-  grid-template-columns: repeat(8, 40px);
+  grid-template-columns: repeat(auto-fill, 40px);
+  justify-content: center;
+  width: min(336px, calc(100vw - 24px));
   border-radius: var(--radius-4xl);
 }
 .message-spotlight-bar button {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 1 40px;
+  min-width: 32px;
   width: 40px;
   height: 40px;
   border-radius: 9999px;
@@ -76,6 +96,7 @@
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 .message-spotlight-bar .message-spotlight-more {
+  flex-basis: 36px;
   width: 36px;
   height: 36px;
   margin-inline-start: 4px;
@@ -88,6 +109,8 @@
   width: 240px;
   max-width: calc(100vw - 24px);
   padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 28px;
   background:
     linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--spotlight-accent) 10%, transparent)),
@@ -100,7 +123,7 @@
   min-height: 44px;
   align-items: center;
   gap: 12px;
-  padding: 0 12px;
+  padding: 6px 12px;
   border-radius: var(--radius-xl);
   color: var(--color-ink);
   font-size: 15px;
@@ -115,6 +138,9 @@
 .message-spotlight-row:disabled {
   opacity: 0.6;
   background: none;
+}
+.message-spotlight-label {
+  overflow-wrap: anywhere;
 }
 .message-spotlight-meta {
   color: var(--color-ink-tertiary);

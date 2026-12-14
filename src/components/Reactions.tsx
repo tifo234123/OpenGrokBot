@@ -237,12 +237,10 @@ type RowProps = {
   text: string;
   side: "user" | "bot";
   canReact: boolean;
-  /** Whether Simple mode's spotlight offers the quick reactions on this message. */
   canPick: boolean;
   onReply: () => void;
 };
 
-/** A message row's reaction chips; in Simple mode also the spotlight a long-press, right-click or the context-menu key opens. */
 export function MessageReactions({ simple, bots, canReact, ...row }: RowProps) {
   const chips = <ReactionChips threadId={row.threadId} message={row.message} bots={bots} align={row.side === "user" ? "end" : "start"} canReact={canReact} />;
   return simple ? <SpotlitReactions {...row} chips={chips} /> : chips;

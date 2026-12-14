@@ -1,14 +1,16 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, use, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BellDot, Copy, Ellipsis, Flag, MonitorSmartphone, Reply, SmilePlus, TextCursor } from "lucide-react";
 import { REACTIONS, type Reaction } from "../../shared/reactions";
 import { INTERACTIVE, MESSAGE_ROW, OWN_MENU_MEDIA } from "@/components/MessageActions";
 import { Layer } from "@/components/Layer";
 import { reducedMotion } from "@/components/MenuMotion";
+import { copyColumn, liftCopy, shift, spotlightFit, type Box } from "@/components/spotlight-copy";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { cn } from "@/lib/cn";
 import { copyText } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
 import { MORE_EMOJI, messageKey, reportLocally, toggleLocalReaction, useLocalReactions, useReportedLocally } from "@/lib/local-message-mock";
+import { StreamingReplyContext } from "@/state/live-reply";
 import type { Message } from "@/state/store";
 import type { StoreRef } from "@/state/store-ref-context";
 import { useStoreRef } from "@/state/store-ref";
@@ -19,15 +21,12 @@ const PRESS_MS = 170;
 const ENTER_MS = 270;
 export const EXIT_MS = 500;
 const SLOP = 8;
-const EDGE = 12;
-const GAP = 8;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const OWN_HANDLING = `${INTERACTIVE}, ${OWN_MENU_MEDIA}`;
 const ROW_MENU_BUTTON = '[data-testid="message-actions"] button[aria-haspopup="menu"]';
 
 type Row = { key: string; icon: ReactNode; label: string; meta?: string; onSelect: () => void; disabled?: boolean };
 
-/** Whether the server knows this message: not an optimistic send, nor a call's local transcript line it has not stored. */
 export const onServer = (message: Pick<Message, "id">) => !/^(optimistic|local-turns)-/.test(message.id);
 
 type Props = {
@@ -36,24 +35,58 @@ type Props = {
   message: Message;
   text: string;
   side: "user" | "bot";
-  /** Whether the lifted message offers the quick reactions. */
   canPick: boolean;
   onReply: () => void;
-  /** The row's server-backed reaction chips, drawn beside this browser's own. */
   chips: ReactNode;
   mine: string | null;
   react: (emoji: Reaction) => void;
   labelOf: (emoji: string) => string;
 };
 
-const selectedText = () => window.getSelection()?.toString().trim() ?? "";
+function selectionIn(bubble: HTMLElement): boolean {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || !selection.rangeCount || !selection.toString().trim()) return false;
+  return selection.getRangeAt(0).intersectsNode(bubble);
+}
 
-/** Simple mode's long-press, right-click and context-menu-key overlay for one message row, and the row's chips. */
+const contextRows = new Map<HTMLElement, (event: MouseEvent) => void>();
+
+function rowContextMenu(event: MouseEvent) {
+  const row = event.target instanceof Element ? event.target.closest<HTMLElement>(`[${MESSAGE_ROW}]`) : null;
+  if (row) contextRows.get(row)?.(event);
+}
+
+function onRowContextMenu(row: HTMLElement, handler: (event: MouseEvent) => void) {
+  if (!contextRows.size) window.addEventListener("contextmenu", rowContextMenu);
+  contextRows.set(row, handler);
+  return () => {
+    contextRows.delete(row);
+    if (!contextRows.size) window.removeEventListener("contextmenu", rowContextMenu);
+  };
+}
+
+function swallowNextClick() {
+  const swallow = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    stop();
+  };
+  const stop = () => {
+    window.removeEventListener("click", swallow, true);
+    window.removeEventListener("pointerdown", stop, true);
+  };
+  window.addEventListener("click", swallow, true);
+  window.addEventListener("pointerdown", stop, true);
+}
+
 export function MessageSpotlight({ threadId, botId, message, text, side, canPick, onReply, chips: served, mine, react, labelOf }: Props) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [lifted, setLifted] = useState<HTMLElement | null>(null);
+  const [released, setReleased] = useState(false);
   const liftedRef = useRef(lifted);
   liftedRef.current = lifted;
+  const streamingRef = useRef(false);
+  streamingRef.current = use(StreamingReplyContext);
   const key = messageKey(threadId, message.id);
   const local = useLocalReactions(key);
 
@@ -67,16 +100,27 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
       if (!hold) return;
       clearTimeout(hold.feedback);
       clearTimeout(hold.open);
-      if (hold.press && hold.press.playState !== "finished") hold.press.reverse();
-      else hold.press?.cancel();
+      delete hold.bubble.dataset.holdArmed;
+      const press = hold.press;
       hold = null;
+      if (!press) return;
+      press.onfinish = () => press.cancel();
+      press.reverse();
     };
-    const lift = (bubble: HTMLElement) => { if (!liftedRef.current) setLifted(bubble); };
+    const lift = (bubble: HTMLElement) => {
+      if (liftedRef.current || streamingRef.current) return false;
+      setReleased(false);
+      setLifted(bubble);
+      return true;
+    };
     const down = (event: PointerEvent) => {
-      if (event.pointerType === "mouse" || event.button !== 0 || !event.isPrimary) return;
+      if (event.pointerType === "mouse") return;
+      if (!event.isPrimary) return release();
+      if (event.button !== 0) return;
       const bubble = bubbleOf(event.target);
       if (!bubble) return;
       release();
+      bubble.dataset.holdArmed = "";
       const pressed: NonNullable<typeof hold> = {
         x: event.clientX,
         y: event.clientY,
@@ -89,8 +133,9 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
         }, HOLD_FEEDBACK_MS),
         open: setTimeout(() => {
           pressed.press?.cancel();
+          delete bubble.dataset.holdArmed;
           hold = null;
-          if (!selectedText()) lift(bubble);
+          if (!selectionIn(bubble) && lift(bubble)) swallowNextClick();
         }, HOLD_OPEN_MS),
       };
       hold = pressed;
@@ -99,13 +144,12 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
       if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > SLOP) release();
     };
     const context = (event: MouseEvent) => {
-      if (!(event.target instanceof Node) || !row.contains(event.target)) return;
       if (liftedRef.current) {
         event.preventDefault();
         return;
       }
       const bubble = bubbleOf(event.target);
-      if (!bubble || event.defaultPrevented || selectedText()) return;
+      if (!bubble || event.defaultPrevented || streamingRef.current || selectionIn(bubble)) return;
       event.preventDefault();
       release();
       lift(bubble);
@@ -113,7 +157,8 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
     const keyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
       const bubble = row.querySelector<HTMLElement>("[data-chat-bubble]");
-      if (!bubble) return;
+      if (!bubble || streamingRef.current) return;
+      if (event.target instanceof Element && bubble.contains(event.target) && event.target.closest(OWN_HANDLING)) return;
       event.preventDefault();
       event.stopPropagation();
       lift(bubble);
@@ -122,7 +167,7 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
     row.addEventListener("pointermove", move);
     row.addEventListener("pointerup", release);
     row.addEventListener("pointercancel", release);
-    window.addEventListener("contextmenu", context);
+    const offContext = onRowContextMenu(row, context);
     row.addEventListener("keydown", keyDown);
     return () => {
       release();
@@ -130,7 +175,7 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
       row.removeEventListener("pointermove", move);
       row.removeEventListener("pointerup", release);
       row.removeEventListener("pointercancel", release);
-      window.removeEventListener("contextmenu", context);
+      offContext();
       row.removeEventListener("keydown", keyDown);
     };
   }, []);
@@ -145,8 +190,7 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
     if (lifted || !bubble) return;
     settledRef.current = null;
     if (document.activeElement && document.activeElement !== document.body) return;
-    if (!bubble.hasAttribute("tabindex")) bubble.tabIndex = -1;
-    bubble.focus({ preventScroll: true });
+    focusBubble(bubble);
   }, [lifted]);
   const chips = Boolean(message.reactions?.length) || local.length > 0;
   return (
@@ -159,13 +203,18 @@ export function MessageSpotlight({ threadId, botId, message, text, side, canPick
         </div>
       )}
       {lifted && (
-        <Layer modal>
+        <Layer modal={!released}>
           <Spotlight bubble={lifted} threadId={threadId} botId={botId} message={message} text={text} side={side} mine={mine} react={react} labelOf={labelOf}
-            canReact={canPick && onServer(message)} onReply={onReply} onClosed={() => settle(lifted)} />
+            canReact={canPick && onServer(message)} onReply={onReply} onReleased={() => setReleased(true)} onClosed={() => settle(lifted)} />
         </Layer>
       )}
     </>
   );
+}
+
+function focusBubble(bubble: HTMLElement) {
+  if (!bubble.hasAttribute("tabindex")) bubble.tabIndex = -1;
+  bubble.focus({ preventScroll: true });
 }
 
 function LocalChips({ messageKey: key, emoji }: { messageKey: string; emoji: readonly string[] }) {
@@ -185,11 +234,9 @@ function LocalChips({ messageKey: key, emoji }: { messageKey: string; emoji: rea
   );
 }
 
-type Box = { left: number; top: number; width: number };
-
-function rowsFor({ bubble, threadId, botId, message, text, onReply, after, reported, dispatch }: {
+function rowsFor({ bubble, threadId, botId, message, text, onReply, after, settled, reported, dispatch }: {
   bubble: HTMLElement; threadId: string; botId: string; message: Message; text: string; onReply: () => void;
-  after: (then: () => void) => () => void; reported: boolean; dispatch: StoreRef["dispatch"];
+  after: (then: () => void) => () => void; settled: (then: () => void) => () => void; reported: boolean; dispatch: StoreRef["dispatch"];
 }): Row[][] {
   const key = messageKey(threadId, message.id);
   const known = onServer(message);
@@ -201,7 +248,7 @@ function rowsFor({ bubble, threadId, botId, message, text, onReply, after, repor
     ],
     [
       ...(text.trim() ? [{ key: "copy", icon: <Copy aria-hidden="true" />, label: t("chat.spotlight.copy"), onSelect: after(() => { void copyText(text); }) }] : []),
-      ...(text.trim() ? [{ key: "select", icon: <TextCursor aria-hidden="true" />, label: t("chat.spotlight.selectText"), onSelect: after(() => selectBubbleText(bubble)) }] : []),
+      ...(text.trim() ? [{ key: "select", icon: <TextCursor aria-hidden="true" />, label: t("chat.spotlight.selectText"), onSelect: settled(() => selectBubbleText(bubble)) }] : []),
       ...(known && message.turnId ? [{ key: "request-id", icon: <Copy aria-hidden="true" />, label: t("chat.spotlight.copyRequestId"), onSelect: after(() => { void copyText(message.turnId!); }) }] : []),
     ],
     known ? [
@@ -217,17 +264,18 @@ function rowsFor({ bubble, threadId, botId, message, text, onReply, after, repor
         }),
       },
     ] : [],
-    rowMenu ? [{ key: "more", icon: <Ellipsis aria-hidden="true" />, label: t("chat.spotlight.moreActions"), onSelect: after(() => rowMenu.click()) }] : [],
+    rowMenu ? [{ key: "more", icon: <Ellipsis aria-hidden="true" />, label: t("chat.spotlight.moreActions"), onSelect: settled(() => rowMenu.click()) }] : [],
   ].filter((group) => group.length > 0);
 }
 
 function selectBubbleText(bubble: HTMLElement) {
+  focusBubble(bubble);
   window.getSelection()?.selectAllChildren(bubble.querySelector(".chat-text, .chat-md") ?? bubble);
 }
 
-function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onReply, onClosed, mine, react, labelOf }: {
-  bubble: HTMLElement; threadId: string; botId: string; message: Message; text: string; side: "user" | "bot";
-  canReact: boolean; onReply: () => void; onClosed: () => void; mine: string | null; react: (emoji: Reaction) => void; labelOf: (emoji: string) => string;
+function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onReply, onReleased, onClosed, mine, react, labelOf }: {
+  bubble: HTMLElement; threadId: string; botId: string; message: Message; text: string; side: "user" | "bot"; canReact: boolean;
+  onReply: () => void; onReleased: () => void; onClosed: () => void; mine: string | null; react: (emoji: Reaction) => void; labelOf: (emoji: string) => string;
 }) {
   const { dispatch } = useStoreRef();
   const key = messageKey(threadId, message.id);
@@ -235,6 +283,7 @@ function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onR
   const reported = useReportedLocally(key);
   const [leaving, setLeaving] = useState(false);
   const [more, setMore] = useState(false);
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null));
   const leavingRef = useRef(false);
   const final = useRef<Box | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -244,69 +293,68 @@ function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onR
   const rtl = getComputedStyle(bubble).direction === "rtl";
   const alignLeft = (side === "bot") !== rtl;
 
-  const close = (then?: () => void) => {
+  const close = ({ now, later }: { now?: () => void; later?: () => void } = {}) => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    const dialog = dialogRef.current;
+    now?.();
+    if (dialog?.contains(document.activeElement)) {
+      if (opener?.isConnected) opener.focus();
+      if (dialog.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    }
+    onReleased();
     const done = () => {
       onClosed();
-      if (then) requestAnimationFrame(then);
+      if (later) requestAnimationFrame(later);
     };
     const holder = holderRef.current;
     const from = final.current;
-    if (reducedMotion() || !holder || !from || typeof holder.animate !== "function") return done();
+    if (reducedMotion() || !holder || !from) return done();
     setLeaving(true);
-    const origin = bubble.getBoundingClientRect();
-    holder.animate(
-      [box(from), box({ left: origin.left, top: origin.top, width: origin.width })],
-      { duration: EXIT_MS, easing: EASE, fill: "forwards" },
-    );
+    if (typeof holder.animate === "function") {
+      const origin = bubble.getBoundingClientRect();
+      holder.animate([{ transform: "none" }, { transform: shift(origin, from) }], { duration: EXIT_MS, easing: EASE, fill: "forwards" });
+    }
     setTimeout(done, EXIT_MS);
   };
-  const after = (then: () => void) => () => close(then);
+  const after = (now: () => void) => () => close({ now });
+  const settled = (later: () => void) => () => close({ later });
 
-  useModalDialog(dialogRef, () => close());
+  useModalDialog(dialogRef, () => close(), () => !leavingRef.current);
 
-  useLayoutEffect(() => {
+  const arrange = () => {
     const holder = holderRef.current!;
     const menu = menuRef.current!;
     const bar = barRef.current;
-    const clone = bubble.cloneNode(true) as HTMLElement;
-    for (const node of [clone, ...clone.querySelectorAll("[id]")]) node.removeAttribute("id");
-    copyCanvases(bubble, clone);
-    carryScope(bubble, holder, dialogRef.current?.parentElement);
-    clone.style.cssText = "max-width:none;width:100%;margin:0;scale:none;visibility:visible";
-    holder.replaceChildren(clone);
-    const hidden = bubble.style.visibility;
-    bubble.style.visibility = "hidden";
-
     const origin = bubble.getBoundingClientRect();
-    const row = (bubble.closest(`[${MESSAGE_ROW}]`) ?? bubble).getBoundingClientRect();
-    const width = Math.max(origin.width, row.width);
-    const left = Math.min(origin.left, row.left);
-    holder.style.width = `${width}px`;
-    const view = window.innerHeight;
-    const barSpace = bar ? bar.offsetHeight + GAP : 0;
-    const menuSpace = menu.offsetHeight + GAP;
-    const height = Math.min(holder.scrollHeight, Math.max(view - 2 * EDGE - barSpace - menuSpace, 72));
-    const lowest = view - EDGE - menuSpace - height;
-    const top = Math.max(EDGE + barSpace, Math.min(origin.top, lowest));
-    holder.style.height = `${height}px`;
-    holder.dataset.clipped = holder.scrollHeight > height + 1 ? "true" : "false";
-    Object.assign(holder.style, { left: `${left}px`, top: `${top}px` });
-    const place = (element: HTMLElement) => {
-      const x = alignLeft ? left : left + width - element.offsetWidth;
-      element.style.left = `${Math.max(EDGE, Math.min(x, window.innerWidth - EDGE - element.offsetWidth))}px`;
-    };
-    if (bar) {
-      bar.style.bottom = `${view - top + GAP}px`;
-      place(bar);
-    }
-    menu.style.top = `${top + height + GAP}px`;
-    place(menu);
-    final.current = { left, top, width };
+    const column = copyColumn(origin, (bubble.closest(`[${MESSAGE_ROW}]`) ?? bubble).getBoundingClientRect());
+    holder.style.width = `${column.width}px`;
+    holder.style.height = "";
+    menu.style.maxHeight = "";
+    const fit = spotlightFit({
+      view: { width: window.innerWidth, height: window.innerHeight },
+      originTop: origin.top,
+      column,
+      copyHeight: holder.scrollHeight,
+      bar: bar && { width: bar.offsetWidth, height: bar.offsetHeight },
+      menu: { width: menu.offsetWidth, height: menu.offsetHeight },
+      alignLeft,
+    });
+    Object.assign(holder.style, { left: `${column.left}px`, top: `${fit.top}px`, height: `${fit.copy}px` });
+    holder.dataset.clipped = String(fit.clipped);
+    if (bar) Object.assign(bar.style, { left: `${fit.barLeft}px`, bottom: `${fit.barBottom}px` });
+    Object.assign(menu.style, { left: `${fit.menuLeft}px`, top: `${fit.menuTop}px`, maxHeight: `${fit.menuMax}px` });
+    final.current = { left: column.left, top: fit.top, width: column.width };
+    return origin;
+  };
+
+  useLayoutEffect(() => {
+    const holder = holderRef.current!;
+    const restore = liftCopy(bubble, holder);
+    const origin = arrange();
     if (!reducedMotion() && typeof holder.animate === "function") {
       holder.animate(
-        [{ ...box({ left: origin.left, top: origin.top, width: origin.width }), scale: "0.97" }, { ...box(final.current), scale: "1" }],
+        [{ transform: shift(origin, final.current!), scale: "0.97" }, { transform: "none", scale: "1" }],
         { duration: ENTER_MS, easing: EASE },
       );
     }
@@ -314,7 +362,7 @@ function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onR
     window.addEventListener("resize", resize);
     return () => {
       window.removeEventListener("resize", resize);
-      bubble.style.visibility = hidden;
+      restore();
     };
   }, []);
 
@@ -326,26 +374,26 @@ function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onR
   }, []);
 
   useLayoutEffect(() => {
-    const bar = barRef.current;
-    const holder = final.current;
-    if (!bar || !holder) return;
-    const x = alignLeft ? holder.left : holder.left + holder.width - bar.offsetWidth;
-    bar.style.left = `${Math.max(EDGE, Math.min(x, window.innerWidth - EDGE - bar.offsetWidth))}px`;
-    if (more) bar.querySelector<HTMLButtonElement>("button")?.focus();
+    if (!more) return;
+    arrange();
+    barRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
   }, [more]);
 
-  const groups = rowsFor({ bubble, threadId, botId, message, text, onReply, after, reported, dispatch });
+  const groups = rowsFor({ bubble, threadId, botId, message, text, onReply, after, settled, reported, dispatch });
   const pick = (emoji: Reaction) => {
+    if (leavingRef.current) return;
     react(emoji);
     close();
   };
   const pickLocal = (emoji: string) => {
+    if (leavingRef.current) return;
     toggleLocalReaction(key, emoji);
     close();
   };
 
   return (
-    <div className="message-spotlight" data-leaving={leaving || undefined} data-side={alignLeft ? "left" : "right"}>
+    <div className="message-spotlight" data-leaving={leaving || undefined} data-side={alignLeft ? "left" : "right"} inert={leaving}
+      onContextMenu={(event) => event.preventDefault()}>
       <div className="message-spotlight-backdrop" aria-hidden="true" onClick={() => close()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t("chat.messageActions")} tabIndex={-1} className="message-spotlight-layer">
         <div ref={holderRef} className="message-spotlight-bubble chat-column" aria-hidden="true" inert />
@@ -381,7 +429,7 @@ function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onR
                 <button key={row.key} type="button" role="menuitem" disabled={row.disabled} onClick={row.onSelect} className="message-spotlight-row">
                   <span className="message-spotlight-icon">{row.icon}</span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate">{row.label}</span>
+                    <span className="message-spotlight-label">{row.label}</span>
                     {row.meta && <span className="message-spotlight-meta">{row.meta}</span>}
                   </span>
                 </button>
@@ -393,39 +441,6 @@ function Spotlight({ bubble, threadId, botId, message, text, side, canReact, onR
       </div>
     </div>
   );
-}
-
-/** The lifted copy sits outside the chat: it takes the chat's custom properties and data attributes, and the pixels of
- * its canvases, which cloneNode leaves blank. */
-function carryScope(bubble: HTMLElement, holder: HTMLElement, root: HTMLElement | null | undefined) {
-  const computed = getComputedStyle(bubble);
-  for (let index = 0; index < computed.length; index++) {
-    const name = computed[index]!;
-    if (name.startsWith("--")) root?.style.setProperty(name, computed.getPropertyValue(name));
-  }
-  const scope = bubble.closest<HTMLElement>("[data-simple-rows], .chat-column");
-  for (const attribute of scope?.attributes ?? []) {
-    if (attribute.name.startsWith("data-")) holder.setAttribute(attribute.name, attribute.value);
-  }
-  const look = bubble.closest<HTMLElement>(`[${MESSAGE_ROW}]`)?.dataset.look;
-  if (look) holder.dataset.look = look;
-}
-
-function copyCanvases(from: HTMLElement, to: HTMLElement) {
-  const sources = from.querySelectorAll("canvas");
-  to.querySelectorAll("canvas").forEach((canvas, index) => {
-    const source = sources[index];
-    if (!source) return;
-    try {
-      canvas.getContext("2d")?.drawImage(source, 0, 0);
-    } catch {
-      // A canvas drawn from another origin is tainted and cannot be read; its copy stays blank.
-    }
-  });
-}
-
-function box({ left, top, width }: Box): Keyframe {
-  return { left: `${left}px`, top: `${top}px`, width: `${width}px` };
 }
 
 function moveAmong(event: KeyboardEvent<HTMLElement>, selector: string, back: string[], forward: string[]) {

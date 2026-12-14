@@ -8,9 +8,11 @@ export const MORE_EMOJI = ["😮", "🙏", "🔥", "💯", "👏", "🤔", "😢
 type Saved = { reactions: Record<string, string[]>; reports: string[] };
 
 const KEY = "omb-local-message-mock-v1";
+const REPORTS_KEPT = 500;
 const EMPTY: Saved = { reactions: {}, reports: [] };
 const listeners = new Set<() => void>();
 let saved: Saved | null = null;
+let stored = true;
 
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((each): each is string => typeof each === "string") : [];
 
@@ -27,29 +29,51 @@ function parse(value: unknown): Saved {
   return { reactions: kept, reports: strings(reports) };
 }
 
-function read(): Saved {
-  if (saved) return saved;
+function load(): Saved | null {
   try {
-    saved = parse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+    return parse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
   } catch {
-    saved = EMPTY;
+    return null;
   }
+}
+
+function persist(value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, value);
+    stored = true;
+  } catch {
+    // Private windows and full storage keep the value for this session only.
+    stored = false;
+  }
+}
+
+function read(): Saved {
+  saved ??= load() ?? EMPTY;
   return saved;
 }
 
-function write(next: Saved) {
-  saved = next;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Private windows and full storage keep the value for this session only.
-  }
-  for (const listener of listeners) listener();
+const announce = () => { for (const listener of listeners) listener(); };
+
+function update(change: (current: Saved) => Saved) {
+  saved = change((stored ? load() : null) ?? read());
+  persist(JSON.stringify(saved));
+  announce();
+}
+
+function fromAnotherWindow(event: StorageEvent) {
+  if (event.key !== null && event.key !== KEY) return;
+  saved = null;
+  announce();
 }
 
 const subscribe = (listener: () => void) => {
+  if (!listeners.size) window.addEventListener("storage", fromAnotherWindow);
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.removeEventListener("storage", fromAnotherWindow);
+  };
 };
 
 export const messageKey = (threadId: string, messageId: string) => `${threadId}:${messageId}`;
@@ -61,13 +85,14 @@ export function useLocalReactions(key: string): readonly string[] {
 }
 
 export function toggleLocalReaction(key: string, emoji: string) {
-  const current = read();
-  const mine = current.reactions[key] ?? [];
-  const next = mine.includes(emoji) ? mine.filter((each) => each !== emoji) : [...mine, emoji];
-  const reactions = { ...current.reactions };
-  if (next.length) reactions[key] = next;
-  else delete reactions[key];
-  write({ ...current, reactions });
+  update((current) => {
+    const mine = current.reactions[key] ?? [];
+    const next = mine.includes(emoji) ? mine.filter((each) => each !== emoji) : [...mine, emoji];
+    const reactions = { ...current.reactions };
+    if (next.length) reactions[key] = next;
+    else delete reactions[key];
+    return { ...current, reactions };
+  });
 }
 
 export function useReportedLocally(key: string): boolean {
@@ -75,16 +100,11 @@ export function useReportedLocally(key: string): boolean {
 }
 
 export function reportLocally(key: string) {
-  const current = read();
-  if (!current.reports.includes(key)) write({ ...current, reports: [...current.reports, key] });
+  update((current) => (current.reports.includes(key) ? current : { ...current, reports: [...current.reports, key].slice(-REPORTS_KEPT) }));
 }
 
 export function resetLocalMessageMock() {
   saved = null;
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing stored.
-  }
-  for (const listener of listeners) listener();
+  persist(null);
+  announce();
 }
