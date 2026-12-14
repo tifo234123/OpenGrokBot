@@ -277,6 +277,21 @@ describe("Add agent: the create-bot card", () => {
     expect(face()).toBe("happy");
   });
 
+  it("saves the first swatch as the skin's ink and draws it from the skin, never as a hex", async () => {
+    const { calls, request } = server();
+    const { made } = await ask(request);
+    await click(sheet()!.querySelector("[data-add-agent-color='mono']")!);
+    const stops = [...sheet()!.querySelectorAll("[data-add-agent-preview] radialGradient stop")];
+    expect(stops.map((stop) => stop.getAttribute("style"))).toEqual([
+      expect.stringContaining("var(--color-ink)"), expect.stringContaining("var(--color-ink)"),
+    ]);
+    expect(stops.map((stop) => stop.getAttribute("stop-color"))).toEqual([null, null]);
+    await type("Ada");
+    await click(create());
+    await finish(made);
+    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({ color: "silver", mascotBody: "pebble", mascotBodyColor: "ink" });
+  });
+
   it("folds into its compact layout while the name is typed, and Escape unfolds it before it closes the card", async () => {
     await ask(server().request);
     const input = sheet()!.querySelector("input")!;

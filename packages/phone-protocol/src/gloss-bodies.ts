@@ -5,7 +5,7 @@
  * migration; the others are new ids. Geometry is in a 200×200 box, the body centred and filling 184 units.
  */
 
-export const GLOSS_BODY_IDS = ["pebble", "droplet", "softcube", "bean", "softstar", "puff", "bloom", "clover", "wedge", "gem", "lozenge", "spark"] as const;
+export const GLOSS_BODY_IDS = ["pebble", "droplet", "softcube", "bean", "softstar", "puff", "bloom", "quad", "mound", "gem", "lozenge", "glint"] as const;
 
 export type GlossBodyId = "cursor" | (typeof GLOSS_BODY_IDS)[number];
 
@@ -119,9 +119,9 @@ export const GLOSS_BODIES: Record<GlossBodyId, GlossBody> = {
     sheen: 0.35,
     edge: false,
   },
-  clover: {
-    id: "clover",
-    name: "Clover",
+  quad: {
+    id: "quad",
+    name: "Quad",
     d: "M 167.66 100 A 48 48 0 0 1 100 167.66 A 48 48 0 0 1 32.34 100 A 48 48 0 0 1 100 32.34 A 48 48 0 0 1 167.66 100 Z",
     eyes: [{ kind: "rect", x: 74, y: 82, width: 17, height: 36, rx: 8.5 }, { kind: "rect", x: 109, y: 82, width: 17, height: 36, rx: 8.5 }],
     light: "#CDEFA6",
@@ -130,9 +130,9 @@ export const GLOSS_BODIES: Record<GlossBodyId, GlossBody> = {
     sheen: 0.35,
     edge: false,
   },
-  wedge: {
-    id: "wedge",
-    name: "Wedge",
+  mound: {
+    id: "mound",
+    name: "Mound",
     d: "M 71.54 72.5 Q 100 26 128.46 72.5 L 163.34 129.5 Q 191.8 176 134.88 176 L 65.12 176 Q 8.2 176 36.66 129.5 Z",
     eyes: [{ kind: "circle", cx: 85, cy: 130, r: 10 }, { kind: "circle", cx: 115, cy: 130, r: 10 }],
     light: "#FFD0A0",
@@ -163,9 +163,9 @@ export const GLOSS_BODIES: Record<GlossBodyId, GlossBody> = {
     sheen: 0.35,
     edge: false,
   },
-  spark: {
-    id: "spark",
-    name: "Spark",
+  glint: {
+    id: "glint",
+    name: "Glint",
     d: "M 191.29 105.83 Q 188.57 111.66 182.08 115.96 Q 175.58 120.25 168.74 122.95 Q 161.9 125.64 157.04 127.88 Q 152.18 130.13 149.16 132.77 Q 146.14 135.41 143.58 138.21 Q 141.01 141.01 138.21 143.58 Q 135.41 146.14 132.77 149.16 Q 130.13 152.18 127.88 157.04 Q 125.64 161.9 122.95 168.74 Q 120.25 175.58 115.96 182.08 Q 111.66 188.57 105.83 191.29 Q 100 194 94.17 191.29 Q 88.34 188.57 84.04 182.08 Q 79.75 175.58 77.05 168.74 Q 74.36 161.9 72.12 157.04 Q 69.88 152.18 67.23 149.16 Q 64.59 146.14 61.79 143.58 Q 58.99 141.01 56.42 138.21 Q 53.86 135.41 50.84 132.77 Q 47.82 130.13 42.96 127.88 Q 38.1 125.64 31.26 122.95 Q 24.42 120.25 17.92 115.96 Q 11.43 111.66 8.71 105.83 Q 6 100 8.71 94.17 Q 11.43 88.34 17.92 84.04 Q 24.42 79.75 31.26 77.05 Q 38.1 74.36 42.96 72.12 Q 47.82 69.88 50.84 67.23 Q 53.86 64.59 56.42 61.79 Q 58.99 58.99 61.79 56.42 Q 64.59 53.86 67.23 50.84 Q 69.87 47.82 72.12 42.96 Q 74.36 38.1 77.05 31.26 Q 79.75 24.42 84.04 17.92 Q 88.34 11.43 94.17 8.71 Q 100 6 105.83 8.71 Q 111.66 11.43 115.96 17.92 Q 120.25 24.42 122.95 31.26 Q 125.64 38.1 127.88 42.96 Q 130.13 47.82 132.77 50.84 Q 135.41 53.86 138.21 56.42 Q 141.01 58.99 143.58 61.79 Q 146.14 64.59 149.16 67.23 Q 152.18 69.87 157.04 72.12 Q 161.9 74.36 168.74 77.05 Q 175.58 79.75 182.08 84.04 Q 188.57 88.34 191.29 94.17 Q 194 100 191.29 105.83 Z",
     eyes: [{ kind: "rect", x: 84, y: 86, width: 13, height: 28, rx: 6.5 }, { kind: "rect", x: 103, y: 86, width: 13, height: 28, rx: 6.5 }],
     light: "#E4CCFF",

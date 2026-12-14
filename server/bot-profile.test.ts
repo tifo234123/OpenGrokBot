@@ -118,7 +118,7 @@ describe("mascotBody", () => {
     });
   });
 
-  it.each(["puff", "bloom", "clover", "wedge", "gem", "lozenge", "spark"])("accepts the glossy body %s", (mascotBody) => {
+  it.each(["puff", "bloom", "quad", "mound", "gem", "lozenge", "glint"])("accepts the glossy body %s", (mascotBody) => {
     for (const strict of [true, false]) {
       expect(parseBotProfilePatch({ mascotBody } as never, strict)).toEqual({ ok: true, patch: { mascotBody } });
     }
@@ -129,7 +129,7 @@ describe("mascotBody", () => {
       ok: false,
       error:
         "mascotBody must be cursor, blob, circle, squircle, capsule, drop, shield, hexagon, diamond, star, " +
-        "pebble, droplet, softcube, bean, softstar, puff, bloom, clover, wedge, gem, lozenge, spark, " +
+        "pebble, droplet, softcube, bean, softstar, puff, bloom, quad, mound, gem, lozenge, glint, " +
         "pumpkin, ghost, witch, bat, cat, skull, monster, mummy, vampire, spider, " +
         "rocket, anaar, chakri, sparkler, bomb, laddu, chakli, jalebi, katli, karanji, " +
         "obj-controller, obj-barbell, obj-mug, obj-lightbulb, obj-chat, obj-sprout, obj-watering-can, obj-book, " +
