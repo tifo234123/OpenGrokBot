@@ -232,7 +232,7 @@ describe("Add agent: the instructions", () => {
     await act(async () => { await made; });
     expect(sheet()).toBeNull();
     expect(calls).toEqual([]);
-    expect(vi.mocked(openBot)).toHaveBeenCalledWith(fixture.dispatch, creator, false);
+    expect(vi.mocked(openBot)).toHaveBeenCalledWith(fixture.dispatch, creator, true);
     expect(getDraft(localStorage, "bot:personality-creator:creator-main")).toBe("I'm creating an agent called Ada, with the Droplet look in Coral. Help me write its system prompt.");
   });
 
