@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sounds = vi.hoisted(() => ({ enabled: true, finished: true, reports: true }));
 vi.mock("./notification-preferences", () => ({

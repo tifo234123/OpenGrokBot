@@ -162,7 +162,7 @@ describe("a Home tile", () => {
   });
 
   it("shows the Live call badge in place of any other mark", async () => {
-    await draw({ bot: scout({ unread: true }), liveCall: { status: "active", botId: "scout" } as BotRowProps["liveCall"] });
+    await draw({ bot: scout({ unread: true }), liveCall: { status: "active", botId: "scout" } as unknown as BotRowProps["liveCall"] });
     expect(marks()).toEqual(["live-call"]);
     expect(tile().getAttribute("aria-label")).toBe("Scout · On a Live call · Unread");
   });

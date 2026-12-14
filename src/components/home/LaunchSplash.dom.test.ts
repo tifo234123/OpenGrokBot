@@ -10,7 +10,7 @@ import { LaunchSplash } from "./LaunchSplash";
 
 let root: Root;
 let container: HTMLElement;
-let underneath: ReturnType<typeof vi.fn>;
+let underneath: ReturnType<typeof vi.fn<(event: Event) => void>>;
 const splash = () => document.querySelector<HTMLElement>("[data-launch-splash]");
 const press = (key: string) => {
   const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
@@ -24,7 +24,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   sessionStorage.clear();
   Object.defineProperty(navigator, "webdriver", { configurable: true, value: false });
-  underneath = vi.fn();
+  underneath = vi.fn<(event: Event) => void>();
   window.addEventListener("keydown", underneath);
   container = document.createElement("div");
   document.body.append(container);
