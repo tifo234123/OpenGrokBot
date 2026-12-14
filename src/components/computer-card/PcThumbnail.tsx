@@ -19,7 +19,7 @@ export function PcThumbnail({ botId, threadId, bot, still, pointers: givenPointe
   const caption = t("computer.screenOf", { name: bot.name });
   return (
     <figure className="pc-thumb" data-pc-thumbnail="">
-      <PcScreen frame={frame} pointers={pointers} look={bot} pill onOpen={setFrom} openLabel={t("computer.pc.openAria", { name: bot.name })} className="pc-screen-thumb" />
+      <PcScreen frame={frame} pointers={pointers} look={bot} pill compact onOpen={setFrom} openLabel={t("computer.pc.openAria", { name: bot.name })} className="pc-screen-thumb" />
       <figcaption dir="auto" className="pc-thumb-caption">{caption}</figcaption>
       {from !== undefined && (
         <PcExpandedView botId={botId} threadId={threadId} bot={bot} from={from} still={still} pointers={givenPointers} onClose={() => setFrom(undefined)} />

@@ -4,7 +4,7 @@
 import type { PresenceFrame } from "./team-presence.ts"; import type { DefaultGroupKind, DepartmentMetaSnapshot } from "./departments.ts"; import type { BoardItemFrame } from "./board.ts"; import type { HandoffCardFields } from "./sign-in-request.ts";
 import type { DataBroadcast } from "./data-surface.ts";
 import type { ApprovalMode } from "./approval-mode.ts";
-import type { ToolScope } from "./tool-scope.ts"; import type { ToolGroup } from "./tool-groups.ts";
+import type { ToolScope } from "./tool-scope.ts"; import type { ToolGroup } from "./tool-groups.ts"; import type { PcPointerFrame } from "./pc-pointer.ts";
 import type { CommandAllowlistCandidate } from "./command-allowlist.ts";
 import type { TurnDigest } from "./digest.ts";
 import type { BotAvatarCrop, MascotFaceColor, MascotMaterial } from "./bot-avatar.ts";
@@ -970,8 +970,7 @@ export type ServerFrame =
   | { kind: "mcp.changed" } | { kind: "cli-login" } | { kind: "extension-login" }
   /** `surface` names what the frame shows: the bot's desktop (`computer`) or its built-in browser. */
   | { kind: "screen"; botId: string; threadId: string; png: string; mime?: string; surface?: "browser" | "computer"; place?: "local" }
-  /** Where a pointer is on the person's own computer, as fractions of the shown frame: theirs (`you`) or the bot's, where it acted. */
-  | { kind: "pointer"; botId: string; threadId: string; who: "you" | "bot"; x: number; y: number; at: number }
+  | PcPointerFrame
   /** A bot's computer is being set up or woken for a turn; the chat shows
    * one progress line until its first screen frame. `place` names a cloud
    * computer (absent: a Local VM). */

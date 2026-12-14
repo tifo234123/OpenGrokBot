@@ -1,15 +1,19 @@
 // Dev-only gallery of the bot working on this computer in Simple mode, served at /computer-pc-preview.html; not in the
 // packaged app. Frames are drawn here on a canvas (a stand-in desktop, never the real screen) and pushed as live frames.
-// ?view=cards|chat|thumb|expanded|starting&skin=midnight|carbon. window.pcPreview moves the pointers for frame captures.
+// ?view=cards|chat|thumb|expanded|starting|pointers&skin=midnight|carbon. window.pcPreview moves the pointers, says words
+// and draws marks for frame captures; `pointers` is two bots and the person on one 960px screen, driven by pcPreview.scene.
 import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import type { SignInRequestCardData } from "../shared/wire";
+import type { PcMark, PcPointerFrame, SignInRequestCardData } from "../shared/wire";
 import { ChatView } from "@/components/ChatView";
 import { HandoffCard } from "@/components/HandoffCard";
 import { PcExpandedView } from "@/components/computer-card/PcExpandedView";
 import { PcThumbnail } from "@/components/computer-card/PcThumbnail";
+import { ScreenMarks } from "@/components/computer-card/ScreenMarks";
+import { ScreenPointers, type BotOnScreen } from "@/components/computer-card/ScreenPointers";
 import { setAdvancedMode } from "@/lib/interface-mode";
 import { publishLiveFrame } from "@/lib/live-events";
+import { applyPointerFrame, pointerTone, type PcPointers } from "@/lib/pc-screen";
 import { applySkinChoice, SKIN_IDS, type SkinId } from "@/lib/skins";
 import { initialState, StoreContext, type AppState, type Bot, type Message } from "@/state/store";
 import "./styles.css";
@@ -101,6 +105,38 @@ function Cards({ only }: { only: string | null }) {
   );
 }
 
+const SCENE_BOTS = [
+  { id: "pepper", look: { name: "Pepper", color: "orange" as const, mascotBody: "droplet" as const } },
+  { id: "atlas", look: { name: "Atlas", color: "green" as const, mascotBody: "softcube" as const } },
+];
+type SceneFrame = Omit<PcPointerFrame, "kind" | "threadId">;
+let sceneSink: ((frame: SceneFrame) => void) | null = null;
+
+/** Two bots and the person on one picture, each pointer fed the frames the live wire would carry. */
+function Scene() {
+  const [state, setState] = useState<Record<string, PcPointers>>({});
+  useEffect(() => {
+    sceneSink = (frame) => setState((now) => ({ ...now, [frame.botId]: applyPointerFrame(now[frame.botId] ?? { you: null, bot: null }, { ...frame, kind: "pointer", threadId: THREAD }, Date.now()) }));
+    return () => { sceneSink = null; };
+  }, []);
+  const [still] = useState(() => desktop(0));
+  const bots: BotOnScreen[] = SCENE_BOTS.map((one) => ({ ...one, pointer: state[one.id]?.bot ?? null }));
+  const you = Object.values(state).map((one) => one.you).find(Boolean) ?? null;
+  const compact = params.get("compact") === "1";
+  const width = Number(params.get("width") ?? 960);
+  return (
+    <div className="flex h-dvh items-center justify-center bg-app" data-preview="pointers">
+      <div className="pc-screen" style={{ width, aspectRatio: "16 / 10", borderRadius: 8 }} data-pc-screen="">
+        <img src={still} alt="" className="pc-screen-img" draggable={false} />
+        {SCENE_BOTS.map((one) => (
+          <ScreenMarks key={one.id} marks={state[one.id]?.marks ?? []} color={pointerTone(one.look).fill} compact={compact} />
+        ))}
+        <ScreenPointers you={you} bots={bots} compact={compact} />
+      </div>
+    </div>
+  );
+}
+
 function Gallery() {
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -114,6 +150,7 @@ function Gallery() {
     return () => clearInterval(timer);
   }, []);
   void tick;
+  if (view === "pointers") return <Scene />;
   const only = params.get("state");
   if (view === "cards") return <Cards only={only} />;
   const picked = STATES.find((one) => one.id === (only ?? "needed"))!;
@@ -136,7 +173,9 @@ function Gallery() {
 }
 
 Object.assign(window, { pcPreview: {
-  pointer: (botId: string, who: "you" | "bot", x: number, y: number, at = Date.now()) => publishLiveFrame({ kind: "pointer", botId, threadId: THREAD, who, x, y, at }),
+  pointer: (botId: string, who: "you" | "bot", x: number, y: number, at = Date.now(), extra: { click?: boolean; say?: string; speaking?: boolean; marks?: PcMark[] } = {}) =>
+    publishLiveFrame({ kind: "pointer", botId, threadId: THREAD, who, x, y, at, ...extra }),
+  scene: (frame: Omit<SceneFrame, "at"> & { at?: number }) => sceneSink?.({ ...frame, at: frame.at ?? Date.now() }),
   frame: (botId: string) => publishLiveFrame({ kind: "screen", botId, threadId: THREAD, png: pixels(desktop(0)), mime: "image/jpeg", place: "local" }),
 } });
 

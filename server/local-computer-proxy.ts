@@ -4,7 +4,7 @@ import { runMcpBridge } from "./mcp-bridge.ts";
 import { LIST_CACHE_ENV } from "./mcp-list-front.ts";
 import { augmentedPath } from "./env-path.ts";
 import { HOST_FILE_TOOLS, hostFileRelay } from "./host-file-tools.ts";
-import { localComputerCallQuery, localComputerRelay, localComputerResultLine } from "./local-computer-guidance.ts";
+import { localComputerCallQuery, localComputerRelay, localComputerResultLine, SHOW_ON_SCREEN_TOOLS, showOnScreenRelay } from "./local-computer-guidance.ts";
 import { bridgeJournal } from "./saved-steps/journal-tap.ts";
 import { COMPUTER_HELPER_STOPPED } from "../shared/your-computer.ts";
 
@@ -48,8 +48,8 @@ runMcpBridge({
   gate: { url: url!, token: token!, describe: localComputerCallQuery },
   ...(tap ? { journal: tap } : {}),
   rewriteResponse: localComputerResultLine,
-  relay: fileRelay ? (call, child) => fileRelay(call) ?? screenRelay(call, child) : screenRelay,
-  ...(fileRelay ? { ownTools: HOST_FILE_TOOLS } : {}),
+  relay: (call, child) => showOnScreenRelay(call) ?? fileRelay?.(call) ?? screenRelay(call, child),
+  ownTools: [...SHOW_ON_SCREEN_TOOLS, ...(fileRelay ? HOST_FILE_TOOLS : [])],
   respawn: { stopped: COMPUTER_HELPER_STOPPED },
   ...(listCache ? { listCache } : {}),
 });

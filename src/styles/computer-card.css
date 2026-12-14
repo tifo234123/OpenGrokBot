@@ -112,40 +112,128 @@ button.pc-screen-profile:hover { filter: brightness(1.15); }
 .pc-thumb { margin: 0; }
 .pc-thumb-caption { margin-top: 8px; text-align: center; font-size: 13px; line-height: 18px; color: var(--color-ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Pointers: placed by fractions of the picture, moved with transform only. */
+/* Pointers: placed by fractions of the picture, moved with transform only. The bot's arrow and tag take its colour
+   (--pc-bot, with --pc-bot-ink on it); the person's stay white, so the bots' colours stand out. */
 .pc-pointers { position: absolute; inset: 0; pointer-events: none; }
 .pc-pointer {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 0;
+  left: 0;
   transform: translate(calc(var(--pc-x) * 100cqw), calc(var(--pc-y) * 100cqh));
-  transition: transform var(--pc-travel, 0ms) cubic-bezier(0, 0, 0.58, 1);
+  transition: transform var(--pc-travel, 0ms) cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
 }
-[dir="rtl"] .pc-pointer { inset-inline-start: auto; left: 0; }
 .pc-pointer svg { display: block; overflow: visible; }
-.pc-pointer-arrow-you path { fill: #000000; stroke: #ffffff; stroke-width: 1.4; stroke-linejoin: round; }
-.pc-pointer-arrow-bot path { fill: none; stroke: var(--bot-accent, var(--color-accent)); stroke-width: 1.6; stroke-linejoin: round; }
-.pc-pointer-dot {
-  position: absolute;
-  inset-block-start: 16px;
-  inset-inline-start: 11px;
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: var(--bot-accent, var(--color-accent));
-}
+.pc-pointer-arrow-you path { fill: #ffffff; stroke: #18181b; stroke-width: 1.5; stroke-linejoin: round; }
+.pc-pointer-arrow-bot path { fill: var(--pc-bot); stroke: #ffffff; stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
 .pc-pointer-label {
   position: absolute;
-  inset-block-start: 18px;
-  inset-inline-start: 12px;
+  inset-block-start: 17px;
+  left: 11px;
   padding: 1px 7px;
+  border: 1.5px solid #18181b;
   border-radius: 9999px;
-  background: #1f1f1f;
-  color: #ffffff;
+  background: #ffffff;
+  color: #18181b;
   font-size: 12px;
-  line-height: 16px;
+  line-height: 15px;
+  font-weight: 600;
   white-space: nowrap;
 }
+
+/* The tag beside the bot's arrow: its mascot and name in a pill that grows into a speech bubble. Width and height
+   ease between their auto sizes with interpolate-size (Chromium 129+); elsewhere the bubble opens at once. */
+.pc-tag {
+  interpolate-size: allow-keywords;
+  position: absolute;
+  inset-block-start: 15px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  padding: 3px 9px 3px 3px;
+  border: 2px solid #ffffff;
+  border-radius: 13px;
+  background: var(--pc-bot);
+  color: var(--pc-bot-ink);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+  transition: border-radius 240ms cubic-bezier(0.4, 0, 0.2, 1), padding 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.pc-tag[data-said="open"] { border-radius: 4px 14px 14px 14px; padding: 4px 11px 7px 4px; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+.pc-pointer[data-flip-x] .pc-tag, .pc-screen-card .pc-pointer[data-flip-x-narrow] .pc-tag { left: auto; right: 4px; }
+.pc-pointer[data-flip-x] .pc-tag[data-said="open"], .pc-screen-card .pc-pointer[data-flip-x-narrow] .pc-tag[data-said="open"] { border-radius: 14px 4px 14px 14px; }
+.pc-pointer[data-flip-y] .pc-tag { inset-block-start: auto; bottom: 2px; }
+.pc-pointer[data-flip-x] .pc-pointer-label { left: auto; right: 4px; }
+.pc-pointer[data-flip-y] .pc-pointer-label { inset-block-start: auto; bottom: 2px; }
+.pc-tag-head { display: flex; align-items: center; gap: 5px; }
+.pc-tag-mascot { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.pc-tag-mascot .gloss-body { animation: none; }
+.pc-say { display: block; overflow: hidden; width: 0; height: 0; transition: width 240ms cubic-bezier(0.4, 0, 0.2, 1), height 240ms cubic-bezier(0.4, 0, 0.2, 1); }
+.pc-tag[data-said="open"] .pc-say { width: auto; height: auto; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+@starting-style { .pc-tag[data-said="open"] .pc-say { width: 0; height: 0; } }
+.pc-say-text { opacity: 0; transition: opacity 120ms ease-out; }
+.pc-tag[data-said="open"] .pc-say-text { opacity: 1; transition-delay: 60ms; }
+@starting-style { .pc-tag[data-said="open"] .pc-say-text { opacity: 0; } }
+.pc-say-text {
+  display: -webkit-box;
+  width: max-content;
+  max-width: var(--pc-say-width, 220px);
+  padding: 2px 0 0 4px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pc-screen-card .pc-tag { --pc-say-width: 170px; font-size: 12px; }
+
+/* Sound bars beside the name while the bot's words are read aloud: a live status, so it loops while it lasts. */
+.pc-speaking { display: inline-flex; align-items: center; gap: 2px; height: 12px; margin-inline-start: 2px; }
+.pc-speaking > i { width: 2.5px; height: 4px; border-radius: 2px; background: currentColor; animation: pc-speak 900ms ease-in-out infinite; }
+.pc-speaking > i:nth-child(2) { height: 9px; animation-delay: 150ms; }
+.pc-speaking > i:nth-child(3) { height: 12px; animation-delay: 300ms; }
+.pc-speaking > i:nth-child(4) { height: 7px; animation-delay: 450ms; }
+
+/* A thumbnail keeps the arrows and the bot's mascot in a dot of its colour. */
+.pc-pointer[data-compact] .pc-tag { inset-block-start: 11px; left: 7px; padding: 1px; border-width: 1.5px; border-radius: 9999px; }
+.pc-pointer[data-compact] .pc-tag-mascot { width: 12px; height: 12px; }
+.pc-pointer[data-compact] svg { width: 10px; height: 14px; }
+
+/* A click: one ring in the bot's colour where the pointer lands, after its glide. */
+.pc-ripple {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 38px;
+  height: 38px;
+  border: 2.5px solid var(--pc-bot);
+  border-radius: 9999px;
+  opacity: 0;
+  animation: pc-ripple 450ms ease-out both;
+}
+.pc-pointer[data-compact] .pc-ripple { left: -9px; top: -9px; width: 20px; height: 20px; }
+
+/* The bot's marks over the picture, never in it. */
+.pc-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35)); }
+.pc-mark {
+  fill: none;
+  stroke: var(--pc-mark);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+  transition: opacity 400ms ease-out;
+}
+.pc-marks[data-compact] .pc-mark { stroke-width: 2px; }
+.pc-screen-card .pc-mark { stroke-width: 3px; }
+.pc-mark[data-mark-phase="draw"] { animation: pc-mark-draw 300ms cubic-bezier(0.45, 0, 0.25, 1) both; }
+.pc-mark[data-mark-phase="fade"] { opacity: 0; }
 
 /* The full view: a scrim over the whole window and the screen at 81% of its width. */
 .pc-expanded { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; outline: none; }
@@ -196,6 +284,9 @@ button.pc-screen-profile:hover { filter: brightness(1.15); }
 .pc-dots > span:nth-child(3) { animation-delay: calc(350ms + 517ms); }
 
 @keyframes pc-spin { to { rotate: 360deg; } }
+@keyframes pc-speak { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
+@keyframes pc-ripple { 0% { transform: scale(0.3); opacity: 0.9; } 100% { transform: scale(1.4); opacity: 0; } }
+@keyframes pc-mark-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes pc-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pc-mascot-fold {
   0% { transform: scale(1, 1); opacity: 1; }
@@ -208,10 +299,12 @@ button.pc-screen-profile:hover { filter: brightness(1.15); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame { animation: none !important; }
-  .pc-starting-mascot { opacity: 0; }
-  .pc-pointer, .pc-open-pill, .pc-button, .pc-screen-profile { transition: none; }
+  .pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame, .pc-speaking > i, .pc-mark, .pc-tag-mascot .gloss-eyes { animation: none !important; }
+  .pc-starting-mascot, .pc-ripple { opacity: 0; }
+  .pc-ripple { animation: none; }
+  .pc-pointer, .pc-open-pill, .pc-button, .pc-screen-profile, .pc-tag, .pc-say, .pc-say-text, .pc-mark { transition: none; }
 }
-:root[data-reduced-motion="true"] :is(.pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame) { animation: none !important; }
-:root[data-reduced-motion="true"] .pc-starting-mascot { opacity: 0; }
-:root[data-reduced-motion="true"] :is(.pc-pointer, .pc-open-pill, .pc-button, .pc-screen-profile) { transition: none; }
+:root[data-reduced-motion="true"] :is(.pc-badge-icon, .pc-dots > span, .pc-starting, .pc-starting-mascot, .pc-dots, .pc-first-frame, .pc-speaking > i, .pc-mark, .pc-tag-mascot .gloss-eyes) { animation: none !important; }
+:root[data-reduced-motion="true"] :is(.pc-starting-mascot, .pc-ripple) { opacity: 0; }
+:root[data-reduced-motion="true"] .pc-ripple { animation: none; }
+:root[data-reduced-motion="true"] :is(.pc-pointer, .pc-open-pill, .pc-button, .pc-screen-profile, .pc-tag, .pc-say, .pc-say-text, .pc-mark) { transition: none; }
