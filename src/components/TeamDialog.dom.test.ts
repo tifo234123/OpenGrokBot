@@ -122,6 +122,6 @@ describe("New bot's own small dialog", () => {
     const select = document.querySelector<HTMLSelectElement>("[data-new-bot-name] select")!;
     expect([...select.options].map((option) => option.textContent)).toEqual(["Only me", "Everyone in Acme"]);
     expect(select.value).toBe("me");
-    expect(document.querySelector("[data-new-bot-name] h2")?.textContent).toBe("Add agent");
+    expect(document.querySelector("[data-new-bot-name] h2")?.textContent).toBe("Add bot");
   });
 });
