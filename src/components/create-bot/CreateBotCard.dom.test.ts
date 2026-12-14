@@ -421,7 +421,7 @@ describe("Add agent: the create-bot card", () => {
   });
 
   const leave = {
-    Escape: () => sheet()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })),
+    Escape: () => sheet()!.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })),
     "the close button": () => sheet()!.querySelector<HTMLElement>("[aria-label='Close']")!.click(),
     "a press on the scrim": () => sheet()!.parentElement!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
   };
