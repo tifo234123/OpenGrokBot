@@ -148,6 +148,28 @@ Rules:
   reference skins; every change is checked in both. The other skins restyle
   tokens, so a change that only uses tokens works there too.
 
+### Carbon and Onyx (owner's call, D7)
+
+Two skins hold the colours of the reference app the owner asked us to match,
+measured from its recordings: **Carbon** (chat #222222, sidebar #131313, bot
+bubble #303030, your own #ebebe6 with #1a1a1a ink) and **Onyx** (chat
+#0a0a0a, sidebar #111111, sheets #171717, controls #262626, bot bubble
+#212121, your own #505050). Carbon is the skin of a new install; an install
+that ran before keeps its skin, and System still follows the computer.
+
+- Their shared tokens clear every pair `pnpm check:contrast` measures. Where a
+  measured grey would fail a pair on another surface, the skin keeps it in a
+  `--look-*` token (sidebar times #8c8c8c, search #8a8a8a, header line
+  #2a2a2a, the Computer card and its badge) that
+  [`src/styles/grok-skins.css`](src/styles/grok-skins.css) paints only where
+  it was measured, in Simple mode.
+- One exception, measured: the composer's placeholder (#7c7b80 in Carbon,
+  #6a6a6a in Onyx) and the working status label (`--look-status-ink`, #767676
+  in Carbon) sit below 4.5:1. Both repeat what is already shown: the field's
+  `aria-label` names it, and the status mascot moves while the bot works.
+- Your own messages keep the skin's bubble under these two until you turn
+  **Use the bot's color for my messages** on.
+
 ## 4. Type
 
 Midnight and Daylight use **Geist** for text and **Geist Mono** for code, keys
@@ -197,6 +219,11 @@ Rules:
 - **Numbers that change in place** (timers, counts, usage) use
   `tabular-nums` so they don't jitter.
 
+- **Carbon and Onyx in Simple mode** (owner's call, D7, D9): the sidebar's
+  names are 15px at 415 (regular, as measured), its times and previews 13px,
+  the search field's text 15px, the chat header's name 15px at 500, and
+  message text 15 / 20px.
+
 ## 5. Shape
 
 Midnight and Daylight share one radius scale. Other skins, and phone-width
@@ -223,6 +250,10 @@ element's job and never a pixel value:
   lifted bubble and its round reaction bar.
 - **A nested shape is smaller than its container.** A card (12) in a dialog
   (14) is right; a 12px card inside a 12px menu is not.
+
+- **Carbon and Onyx in Simple mode** (owner's call, D7): bubbles are 14px
+  (Carbon) or 20px (Onyx), the selected sidebar row 10px, the search field
+  8px, the composer a full pill, and inline code 4px.
 
 ## 6. Space and layout
 
@@ -302,6 +333,15 @@ element's job and never a pixel value:
   icons flip with `rtl:-scale-x-100`.
 - **Design for 1440×900 and check it narrow.** Nothing may clip or overlap at
   the smallest window the app allows.
+
+- **Carbon and Onyx in Simple mode** (owner's call, D7, D8), at desktop
+  widths: sidebar rows 55px apart, their selected fill inset 16px from the
+  sidebar's edges, a 30px avatar; the search field 252 × 31px; the chat header
+  a 43px bar with a 1px line under it, the bot's 16px mascot beside its name at
+  the start; bubbles padded 12 / 9px, a sender's bubbles 6px apart; the
+  composer 43px tall, its + a 24px circle, its call button 27px; the jump to
+  latest circle 26px. These break the 4px grid and the control heights; they
+  are the reference app's.
 
 ## 7. Icons
 
@@ -480,6 +520,17 @@ Motion explains a change. It never decorates.
   `motion-reduce:transition-none` and every animation with
   `motion-reduce:animate-none`, or gate it in CSS on
   `prefers-reduced-motion` and `[data-reduced-motion="true"]`.
+
+
+### Carbon and Onyx (owner's call, D7; U4)
+
+In Simple mode under these two skins the scrollbar is a 3px overlay that is
+hidden at rest: it fades in over 200ms, ease-out, when a pane starts to
+scroll, stays while it scrolls, and fades out over 200ms once the pane has
+been still for 600ms (the linger is not measurable in the recordings; 600ms is
+the plan's default). With reduced motion it shows and hides at once. Sidebar
+rows change fill over 120ms, ease-out, colour only. Choosing either skin does
+not animate.
 
 ## 11. Words
 

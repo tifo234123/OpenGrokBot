@@ -5,6 +5,7 @@ import { landLookAtOnce } from "./look-change";
 import { hasPriorRun } from "./prior-run";
 import { windowPrefChanged } from "./window-pref-changes";
 import { ensureLiquidLens } from "./liquid-lens";
+import { syncOverlayScrollbars } from "./overlay-scrollbar";
 
 export { SKIN_IDS };
 export type SkinId = (typeof SKIN_IDS)[number];
@@ -30,14 +31,19 @@ export const SKINS: readonly Skin[] = [
   { id: "diwali", name: "Diwali", tagline: "Indigo night, lit in marigold and diya gold. Fireworks optional." },
   { id: "aurora", name: "Aurora", tagline: "Near-black, crossed by a band of green light. Glass on top." },
   { id: "glass", name: "Glass", tagline: "Heavy frosted glass. Your desktop shows through." },
+  { id: "carbon", name: "Carbon", tagline: "Charcoal with a warm white bubble. Quiet and flat." },
+  { id: "onyx", name: "Onyx", tagline: "Near-black, solid grey sheets, no glass." },
 ];
 
 /** "system" follows the OS between the light and dark skins below; anything else pins one skin. */
 export type SkinChoice = SkinId | "system";
 export const THEME_SKINS = { light: "daylight", dark: "midnight" } as const satisfies Record<"light" | "dark", SkinId>;
 
-export const DEFAULT_SKIN_CHOICE: SkinChoice = "system";
+export const DEFAULT_SKIN_CHOICE: SkinChoice = "carbon";
 export const PRIOR_INSTALL_SKIN: SkinId = "midnight";
+/** The skins measured from the reference app: their own bubble is the skin's, not the bot's colour, until the person
+ * chooses, and their scrollbars overlay the pane only while it scrolls. */
+export const REFERENCE_SKINS: readonly SkinId[] = ["carbon", "onyx"];
 
 const KEY = "omb-skin";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -101,6 +107,7 @@ function changeSkin(id: SkinId): void {
   if (document.documentElement.dataset.skin === id) return;
   landLookAtOnce();
   document.documentElement.dataset.skin = id;
+  syncOverlayScrollbars(REFERENCE_SKINS.includes(id));
 }
 
 /** Set while the window is transparent over the system's glass, so the Glass skin stops painting its stand-in wallpaper. */

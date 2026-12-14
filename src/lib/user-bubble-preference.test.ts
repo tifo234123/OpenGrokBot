@@ -57,6 +57,19 @@ describe("color my messages", () => {
     expect(preference.readColorUserBubbles()).toBe(false);
   });
 
+  it("draws the skin's own bubble in Simple mode under Carbon and Onyx until the person turns colour on", async () => {
+    local.setItem("omb-advanced-mode", "0");
+    vi.stubGlobal("document", { documentElement: { dataset: { skin: "carbon" } } });
+    const preference = await import("./user-bubble-preference");
+    expect(preference.readColorUserBubbles()).toBe(false);
+    expect(preference.useColorUserBubbles()).toBe(false);
+    document.documentElement.dataset.skin = "midnight";
+    expect(preference.readColorUserBubbles()).toBe(true);
+    document.documentElement.dataset.skin = "onyx";
+    local.setItem(preference.USER_BUBBLE_COLOR_KEY, "1");
+    expect(preference.readColorUserBubbles()).toBe(true);
+  });
+
   it("follows the mode when this device's storage cannot be read, which is Simple", async () => {
     vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => {} });
     const preference = await import("./user-bubble-preference");

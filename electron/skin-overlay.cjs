@@ -17,6 +17,8 @@ const SKIN_CHROME = Object.freeze({
   diwali: Object.freeze({ color: "#100d1f", symbolColor: "#cdbfdc" }),
   aurora: Object.freeze({ color: "#0b0c0b", symbolColor: "#b4bab4" }),
   glass: Object.freeze({ color: "#161618", symbolColor: "#b8b8bd" }),
+  carbon: Object.freeze({ color: "#222222", symbolColor: "#9a9a9a" }),
+  onyx: Object.freeze({ color: "#0a0a0a", symbolColor: "#8f8f8f" }),
 });
 
 const DEFAULT_SKIN = "midnight";
