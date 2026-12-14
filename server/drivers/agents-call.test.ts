@@ -238,6 +238,15 @@ describe("skill_manage", () => {
     expect(sent).toEqual([{ path: "/api/internal/skills/stage", body: expect.objectContaining({ action: "import", skill_md: "", source: "https://skills.sh/acme/skills/pdf" }) }]);
   });
 
+  it("tells the bot how to link a skill it just saved, and says nothing of it when the save failed", async () => {
+    const answer = (body: Record<string, unknown>) => context({ client: { api: async () => body, apiResponse: async () => ({ ok: true, status: 200, body: {} }) } });
+    const saved = await callTool("skill_manage", { action: "import", source: "https://skills.sh/acme/skills/pdf" }, answer({ state: "applied", name: "pdf" }));
+    expect(saved.text).toContain("To name this skill in chat, link it: [its name](openmausbot://skill/pdf).");
+    const failed = await callTool("skill_manage", { action: "import", source: "https://skills.sh/acme/skills/pdf" }, answer({ state: "failed", name: "pdf", error: "disk full" }));
+    expect(failed.isError).toBe(true);
+    expect(failed.text).not.toContain("openmausbot://skill/");
+  });
+
   it("tells bots they can import a skill from GitHub or skills.sh", () => {
     const tool = availableTools({ ...catalogProfileFromEnv({}), skillAuthoring: true }).find((entry) => entry.name === "skill_manage");
     expect(tool?.description).toContain("Also import from GitHub or skills.sh (source; reviewed like create)");

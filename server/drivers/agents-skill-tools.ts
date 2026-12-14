@@ -1,3 +1,4 @@
+import { skillLink } from "../../shared/skill-link.ts";
 import { describeSkillScanWarnings } from "../../shared/skill-md.ts";
 import { rankSkills } from "../../shared/skill-fit.ts";
 import { isSkillSwitchAction, skillSwitchVerb } from "../../shared/skill-request.ts";
@@ -7,6 +8,9 @@ import type { Json } from "./agents-client.ts";
 import { completedProposalResult } from "./agents-proposal-result.ts";
 import { argumentNames } from "./agents-schema.ts";
 import { offeredSection, offeredSkills, type OfferedSkill } from "./skills-list-text.ts";
+
+/** How a bot names a skill in chat so the person can open it. */
+export const skillLinkHint = (name: string): string => `\n\nTo name this skill in chat, link it: [its name](${skillLink(name)}).`;
 
 export const SKILL_TOOL_NAMES: ReadonlySet<string> = new Set(["skills_list", "skill_manage"]);
 
@@ -101,7 +105,7 @@ async function stageSkillWrite(args: Json, context: ToolCallContext): Promise<To
   const nameLabel = typeof r.name === "string" ? r.name : "the skill";
   const warningText = Array.isArray(r.warnings) ? describeSkillScanWarnings(r.warnings) : "";
   const completed = completedProposalResult(r, changes ? `the ${args.action === "patch" ? "patch" : "update"} to skill “${nameLabel}”` : `the new skill “${nameLabel}”`);
-  if (completed) return { ...completed, text: completed.text + warningText };
+  if (completed) return { ...completed, text: completed.text + warningText + (completed.isError || typeof r.name !== "string" ? "" : skillLinkHint(r.name)) };
   const status = changes
     ? "The current version remains unchanged until the user reviews and applies the update."
     : "The skill is staged and inactive until the user reviews and enables it.";

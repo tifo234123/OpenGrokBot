@@ -1,3 +1,6 @@
+import { FileText } from "lucide-react";
+import { skillLinkName } from "../../shared/skill-link";
+import { openSkill } from "./skills/SkillModal";
 import type { ReactNode } from "react";
 import { settingsLinkPage } from "../../shared/settings-link";
 import { isSettingsPage } from "./settings/settings-pages";
@@ -28,4 +31,19 @@ export function SettingsLink({ href, children }: { href: string; children?: Reac
 /** A Use my Mac link in an older bot message, as plain text. */
 export function UseMyComputerLink({ children }: { children?: ReactNode }) {
   return <span className="break-words">{children}</span>;
+}
+
+export { skillLinkName };
+
+/** A skill named in a chat line: the doc mark and the skill's name, which open its dialog. */
+export function SkillLink({ href, botId, children }: { href: string; botId?: string | null; children?: ReactNode }) {
+  const name = skillLinkName(href);
+  if (!name || !botId) return <span className="break-words">{children}</span>;
+  return (
+    <button type="button" data-skill-link={name} onClick={() => openSkill({ botId, name })}
+      className="skill-link inline-flex items-baseline gap-1 text-start [unicode-bidi:isolate] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+      <FileText size={14} aria-hidden="true" className="shrink-0 self-center" />
+      <span className="break-words">{children}</span>
+    </button>
+  );
 }

@@ -14,6 +14,8 @@ import { askPrimary, ASK_QUIET_BUTTON, AskCard, AskSettledLine } from "./AskCard
 import { CardHint } from "./CardHint";
 import { ConnectorAlsoUseful } from "./ConnectorAlsoUseful";
 import { GithubChatCard } from "./github/GithubChatCard";
+import { useAdvancedMode } from "@/lib/interface-mode";
+import { SimpleConnectCard } from "./plugins/SimpleConnectCard";
 
 const STATUS_CHECK_MS = 4_000;
 /** Composio marks an unfinished account EXPIRED shortly after its link lapses; the card keeps asking until it can say so. */
@@ -89,6 +91,7 @@ function AppConnectorCard({ botId, color, threadId, message }: ConnectorCardProp
     };
   }, [checkStatus, gone, connector.status]);
 
+  const advanced = useAdvancedMode();
   if (gone) return null;
 
   const connect = async (alias?: string) => {
@@ -152,6 +155,21 @@ function AppConnectorCard({ botId, color, threadId, message }: ConnectorCardProp
   const stopped = connector.stopped === true;
   const errorText = typeof error === "string" ? error : "";
   const labelNeeded = !authorizing && (requiresAccountAlias(errorText) || accountAliasTaken(errorText));
+
+  if (!advanced) {
+    return (
+      <SimpleConnectCard
+        connector={connector}
+        busy={busy}
+        error={refusal ?? (error ? (typeof error === "string" ? error : t(error.key)) : null)}
+        labelNeeded={labelNeeded ? { message: t(requiresAccountAlias(errorText) ? "connectors.aliasNeeded" : "connectors.aliasTaken") } : null}
+        label={label}
+        onLabel={setLabel}
+        onAuthorize={() => void connect(labelNeeded ? label.trim() : undefined)}
+        onResume={() => void resume()}
+      />
+    );
+  }
 
   if (stopped && !connected) {
     return (

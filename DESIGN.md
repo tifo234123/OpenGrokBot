@@ -440,6 +440,16 @@ element's job and never a pixel value:
   long-press, right-click or the context-menu key on a message) blurs and
   darkens the chat behind the lifted message, with the bot's colour glowing
   through, because the message is still in its place and goes back to it.
+- **Apps and skills (Simple mode).** By the owner's call (D11, D12), the
+  Apps modal, the in-chat connect card and the skill dialog match the
+  reference app the owner asked us to match (`src/styles/plugins.css`). The
+  modal is 62% of the window wide and 88% tall, radius 16, a 1px border and
+  no shadow, over a 65% black scrim; its titles are 19-21px, its category
+  chips 24px, its app icons 44px with a 22% radius. Its colours are skin
+  tokens, except under the two dark reference skins (onyx, carbon), where
+  the measured hex values apply. The connect card is 415px, radius 14, on the
+  card fill. A skill named in a reply is a link in the warning colour with a
+  document icon, and opens the skill dialog instead of an address.
 
 ## 9. Components
 
@@ -461,6 +471,10 @@ and use it everywhere, rather than styling a one-off.
 | Bot panel rows | `src/components/bot-panel/rows.tsx` (`NavRow`, `SwitchRow`, `Segmented`, `ItemRow` and more) |
 | A keyboard shortcut hint | `ShortcutHint` |
 | Copy to clipboard | `copyText` from `src/lib/copy-text.ts` |
+
+Simple mode's Apps modal and skill dialog use `.apps-modal` (see
+[section 8](#8-surfaces-and-depth)) instead of `.ui-modal`, and keep
+`useModalDialog` for focus, Escape and returning focus.
 
 ## 10. Motion
 
@@ -515,6 +529,14 @@ Motion explains a change. It never decorates.
   into it on close (A18), because that picture is what opens; before the
   first frame the bot's mascot, in white, folds into three dots over 250ms
   (A19) and the first frame fades in within 100ms.
+- **Apps and skills (Simple mode),** by the owner's call (D11): the modal
+  pops from 96% in 200ms over a scrim that fades in 200ms, and views slide in
+  240ms (the reference app's own timings for these are unmeasured, U6); a
+  view's compact title and the line under its header fade in over 300ms
+  once the large title scrolls away; rows answer hover in 100ms; the
+  connect card cross-fades between its states in 180ms. While the card waits
+  for a sign-in its gear turns once every 2s, a live status that ends when
+  the sign-in does. All of it holds still with reduced motion.
 - **Hover and press transitions are 120ms** on colour and opacity only. Don't
   animate layout. One exception: buttons (`.ui-button`, `.ui-icon-button`)
   and the sidebar's bot rows and pinned bots shrink to 98% while pressed, over

@@ -1,0 +1,211 @@
+/* Simple mode's Apps modal, connect card and skill dialog. Sizes and timings are measured from the reference app the
+   owner asked us to match (DESIGN.md section 8, "Apps and skills"). Colours come from the skin's tokens; the two
+   reference skins, once they exist, pin the measured values. */
+.apps-ui {
+  --apps-surface: color-mix(in srgb, var(--color-app) 55%, var(--color-menu));
+  --apps-border: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  --apps-field: var(--color-control);
+  --apps-pill: var(--color-raised);
+  --apps-pill-hover: var(--color-raised-hover);
+  --apps-hover: var(--color-control);
+  --apps-divider: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  --apps-muted: var(--color-ink-tertiary);
+  --apps-ok: var(--color-success);
+  --apps-bad: var(--color-danger);
+  --apps-move: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root:is([data-skin="onyx"], [data-skin="carbon"]) .apps-ui {
+  --apps-surface: #171717;
+  --apps-border: #262626;
+  --apps-field: #262626;
+  --apps-pill: #1f1f1f;
+  --apps-pill-hover: #252525;
+  --apps-hover: #262626;
+  --apps-divider: #303030;
+  --apps-muted: #8a8a8a;
+  --apps-ok: #34c77b;
+  --apps-bad: #f0506e;
+}
+
+.apps-scrim {
+  background: rgb(0 0 0 / 0.65);
+  animation: apps-fade 200ms ease-out both;
+}
+.apps-modal {
+  width: min(62vw, 100vw - 32px);
+  min-width: min(560px, 100vw - 32px);
+  height: min(88vh, 100vh - 32px);
+  border: 1px solid var(--apps-border);
+  border-radius: 16px;
+  background: var(--apps-surface);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.5);
+  animation: apps-pop 200ms var(--apps-move) both;
+}
+.apps-modal[data-closing] {
+  animation: apps-pop-out 200ms var(--apps-move) both;
+}
+.apps-scrim[data-closing] {
+  animation: apps-fade-out 200ms ease-out both;
+}
+@media (max-width: 640px) {
+  .apps-modal { width: 100vw; min-width: 0; height: 100dvh; border-radius: 0; border: 0; }
+}
+
+/* A view pushed inside the modal slides in from its end; popping slides the other way. */
+.apps-view { animation: apps-push 240ms var(--apps-move) both; }
+.apps-view[data-direction="back"] { animation-name: apps-pop-view; }
+[dir="rtl"] .apps-view { animation-name: apps-push-rtl; }
+[dir="rtl"] .apps-view[data-direction="back"] { animation-name: apps-pop-view-rtl; }
+
+.apps-title { font-size: 19px; line-height: 26px; font-weight: 500; letter-spacing: -0.01em; }
+.apps-big-title { font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -0.01em; }
+.apps-detail-title { font-size: 21px; line-height: 28px; font-weight: 500; letter-spacing: -0.01em; }
+.apps-section-title { font-size: 16px; line-height: 22px; font-weight: 500; }
+
+.apps-search {
+  height: 38px;
+  border-radius: 9999px;
+  background: var(--apps-field);
+  transition: box-shadow 120ms ease-out;
+}
+.apps-search[data-results] {
+  background: var(--apps-surface);
+  box-shadow: inset 0 0 0 1px var(--apps-border);
+}
+.apps-search:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent); }
+
+.apps-chip {
+  display: inline-flex;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  padding-inline: 11px;
+  font-size: 14px;
+  line-height: 20px;
+  background: var(--apps-field);
+  color: var(--color-ink);
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.apps-chip[aria-pressed="true"], .apps-chip[data-selected] {
+  background: var(--color-ink);
+  color: var(--color-app);
+}
+
+.apps-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 22%;
+  overflow: hidden;
+}
+.apps-icon[data-light] { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35); }
+
+.apps-row {
+  border-radius: 12px;
+  transition: background-color 100ms ease-out;
+}
+.apps-row[data-clickable]:hover, .apps-row[data-clickable]:focus-within { background: var(--apps-hover); }
+
+.apps-pill {
+  display: inline-flex;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding-inline: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  background: var(--apps-pill);
+  color: var(--color-ink);
+  transition: background-color 120ms ease-out;
+}
+.apps-pill:enabled:hover, a.apps-pill:hover { background: var(--apps-pill-hover); }
+.apps-pill:disabled { opacity: 0.5; }
+.apps-pill[data-tone="field"] { background: var(--apps-field); }
+.apps-pill[data-tone="field"]:enabled:hover { background: var(--apps-pill-hover); }
+
+.apps-status-ok { color: var(--apps-ok); }
+.apps-status-bad { color: var(--apps-bad); }
+.apps-muted { color: var(--apps-muted); }
+
+/* The large title scrolls away with the list while the compact one fades into the header over 300ms. */
+.apps-compact-title { opacity: 0; transition: opacity 300ms ease; }
+.apps-header-line { opacity: 0; transition: opacity 300ms ease; }
+[data-collapsed] > .apps-compact-title, [data-collapsed] > .apps-header-line { opacity: 1; }
+
+.apps-group {
+  border-radius: 12px;
+  background: var(--apps-field);
+}
+.apps-group > * + * { border-top: 1px solid var(--apps-divider); }
+
+.apps-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-ink) 18%, transparent) transparent;
+}
+
+/* Connect card: a state change crossfades over 180ms. */
+.connect-card {
+  width: min(415px, 100%);
+  border-radius: 14px;
+  background: var(--color-card);
+  padding: 12px;
+}
+.connect-card-state { animation: apps-fade 180ms ease-out both; }
+.connect-card-authorize {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 28%, transparent);
+  background: transparent;
+}
+.connect-card-authorize:enabled:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.connect-card-added {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+}
+
+/* Skill dialog */
+.skill-field {
+  width: 100%;
+  border-radius: 8px;
+  background: var(--apps-field);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 22px;
+  outline: none;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow 120ms ease-out;
+}
+.skill-field:focus { box-shadow: inset 0 0 0 1px var(--color-ink); }
+.skill-field[readonly] { color: var(--color-ink-secondary); }
+.skill-delete {
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  color: var(--color-danger);
+}
+.skill-delete:enabled:hover { background: color-mix(in srgb, var(--color-danger) 22%, transparent); }
+.skill-link {
+  color: var(--color-warning);
+  cursor: pointer;
+  text-decoration: none;
+  border-radius: 4px;
+}
+.skill-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+@keyframes apps-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes apps-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes apps-pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes apps-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
+@keyframes apps-push { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes apps-pop-view { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes apps-push-rtl { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes apps-pop-view-rtl { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .apps-scrim, .apps-modal, .apps-view, .connect-card-state { animation: none; }
+  .apps-row, .apps-chip, .apps-pill, .apps-compact-title, .apps-header-line { transition: none; }
+}
+:root[data-reduced-motion="true"] :is(.apps-scrim, .apps-modal, .apps-view, .connect-card-state) { animation: none; }
+:root[data-reduced-motion="true"] :is(.apps-row, .apps-chip, .apps-pill, .apps-compact-title, .apps-header-line) { transition: none; }
