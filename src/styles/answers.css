@@ -53,8 +53,6 @@
   vertical-align: -2px;
 }
 
-/* A lone picture beneath a reply: a wide one is a 16:9 card showing its top; any other keeps its own shape, uncropped,
-   its longer side the card's width. */
 [data-reply-shot] {
   width: min(258px, 100%);
   aspect-ratio: 16 / 9;
@@ -76,6 +74,9 @@
 }
 [data-reply-shot] > [data-image-shape="wide"] img {
   object-position: top;
+}
+[data-reply-shot] img {
+  transition: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduced-motion="true"]) [data-reply-shot] img {
