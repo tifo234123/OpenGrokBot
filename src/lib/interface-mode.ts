@@ -40,8 +40,9 @@ export function settleAdvancedModeDefault(): void {
 
 /** Marks the page `data-interface="simple"` or `"advanced"`, so a stylesheet can keep a rule to one mode. */
 function markInterfaceMode(): void {
-  if (typeof document === "undefined") return;
-  document.documentElement.dataset.interface = readAdvancedMode() ? "advanced" : "simple";
+  // Tests stub `document` with objects that have no root element.
+  const root = typeof document === "undefined" ? undefined : document.documentElement;
+  if (root?.dataset) root.dataset.interface = readAdvancedMode() ? "advanced" : "simple";
 }
 markInterfaceMode();
 
