@@ -8,17 +8,19 @@ import { setNewBotNameAsker, unwornColor, type NewBotAnswer, type NewBotAudience
 import { askPersonalityCreator, isPersonalityCreator } from "@/lib/personality-creator";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { imeComposing } from "@/lib/send-key";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { BOT_PROFILE_LIMITS } from "../../shared/bot-profile";
-import { GLOSS_BODY_IDS, type GlossBodyId } from "../../shared/gloss-bodies";
+import type { GlossBodyId } from "../../shared/gloss-bodies";
 import { GENERAL_AGENT_PROMPT } from "../../shared/personality-creator";
 import { AgentPromptStep, type PromptChoice } from "./AgentPromptStep";
 import { MausAvatar } from "./Avatar";
+import { CreateBotCard } from "./create-bot/CreateBotCard";
 import { Select } from "./Select";
 
 type Question = { department: string | undefined; team: boolean; answer: (value: NewBotAnswer | null) => void };
 
-const BODIES: readonly GlossBodyId[] = ["cursor", ...GLOSS_BODY_IDS];
+const BODIES: readonly GlossBodyId[] = ["cursor", "pebble", "droplet", "softcube", "bean", "softstar"];
 const FIRST_BODY: GlossBodyId = "pebble";
 const LABEL = "block text-[13px] text-ink-secondary";
 
@@ -41,7 +43,7 @@ const tabStop = <T extends string>(options: readonly T[], value: T, option: T) =
 
 /** Add agent: the bot's name, its avatar and colour, its instructions, and on a team who can use it, asked before it is
  * made. Inside a department it is that department's by default. A Personality Creator draft opens it filled in. */
-export function NewBotNameHost() {
+function AddAgentSheet() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [name, setName] = useState("");
   const [body, setBody] = useState<GlossBodyId>(FIRST_BODY);
@@ -160,4 +162,9 @@ export function NewBotNameHost() {
       </form>
     </div>, document.body,
   );
+}
+
+/** Simple mode asks with the create-bot card; Advanced mode keeps the compact sheet. */
+export function NewBotNameHost() {
+  return useAdvancedMode() ? <AddAgentSheet /> : <CreateBotCard />;
 }

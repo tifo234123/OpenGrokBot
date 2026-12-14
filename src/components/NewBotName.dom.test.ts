@@ -16,6 +16,7 @@ vi.mock("@/state/team-people", async (importOriginal) => ({
 }));
 const { NewBotNameHost } = await import("./NewBotName");
 const { makeNewBot } = await import("@/lib/new-bot");
+const { setAdvancedMode } = await import("@/lib/interface-mode");
 const { openBot } = await import("@/state/thread-navigation");
 const { getDraft } = await import("@/lib/drafts");
 const { GENERAL_AGENT_PROMPT } = await import("../../shared/personality-creator");
@@ -63,6 +64,7 @@ async function ask(request: never, action: Extract<Action, { type: "newBot" }> =
 let root: Root;
 beforeEach(async () => {
   setLocale("en");
+  setAdvancedMode(true);
   fixture.team = null;
   fixture.dispatch.mockClear();
   vi.mocked(openBot).mockClear();
@@ -230,7 +232,7 @@ describe("Add agent: the instructions", () => {
     await act(async () => { await made; });
     expect(sheet()).toBeNull();
     expect(calls).toEqual([]);
-    expect(vi.mocked(openBot)).toHaveBeenCalledWith(fixture.dispatch, creator, false);
+    expect(vi.mocked(openBot)).toHaveBeenCalledWith(fixture.dispatch, creator, true);
     expect(getDraft(localStorage, "bot:personality-creator:creator-main")).toBe("I'm creating an agent called Ada, with the Droplet look in Coral. Help me write its system prompt.");
   });
 

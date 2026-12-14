@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAgentDraft } from "./agent-draft.ts";
+import { AGENT_DRAFT_BODIES, parseAgentDraft } from "./agent-draft.ts";
 
 const catalog = new Set(["gmail", "googlecalendar", "slack"]);
 const draft = (fields: Record<string, unknown>) => JSON.stringify({ name: "Inbox Helper", body: "droplet", color: "coral", summary: "Sorts email.", systemPrompt: "You are an email helper.", apps: ["gmail"], ...fields });
 
 describe("parseAgentDraft", () => {
+  it("drafts in the six bodies the Personality Creator is told about, and no other", () => {
+    expect(AGENT_DRAFT_BODIES).toEqual(["pebble", "droplet", "softcube", "bean", "softstar", "cursor"]);
+    expect(parseAgentDraft(draft({ body: "glint" }), catalog)).toMatchObject({ body: "pebble" });
+  });
+
   it("reads a well-formed draft as written", () => {
     expect(parseAgentDraft(draft({}), catalog)).toEqual({
       name: "Inbox Helper", body: "droplet", color: "coral", summary: "Sorts email.", systemPrompt: "You are an email helper.", apps: ["gmail"],

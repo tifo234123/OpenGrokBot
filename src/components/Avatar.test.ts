@@ -39,7 +39,7 @@ describe("MausAvatar body", () => {
   });
 
   it("draws each glossy character with its own body", () => {
-    for (const bodyId of ["pebble", "droplet", "softcube", "bean", "softstar"] as const) {
+    for (const bodyId of ["pebble", "droplet", "softcube", "bean", "softstar", "puff", "bloom", "quad", "mound", "gem", "lozenge", "glint"] as const) {
       expect(render({ bodyId })).toContain(`data-gloss-body="${bodyId}"`);
     }
   });

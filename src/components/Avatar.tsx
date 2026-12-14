@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { avatarMarks, type AvatarKind } from "@/lib/avatar-marks";
 import { MAUS_COLORS, type MausColor, type MausMotion, type MausState } from "@/lib/mascot";
 import type { CursorAvatarHandle } from "./CursorAvatar";
-import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, mascotBodyColorSchema, mascotMaterialSchema, type BotAvatarCrop, type MascotFaceColor, type MascotMaterial } from "../../shared/bot-avatar";
+import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, MASCOT_BODY_INK, mascotBodyColorSchema, mascotMaterialSchema, type BotAvatarCrop, type MascotFaceColor, type MascotMaterial } from "../../shared/bot-avatar";
 import { isCarvedBody, type BotBodyId } from "../../shared/bot-body";
 import { engineBody } from "../../shared/object-bodies";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
@@ -17,7 +17,10 @@ export const EYE_SCALE = 1.12;
 export const MOUTH_WEIGHT = 11;
 
 /** A bot's own body colour when it picked one, else undefined. */
-const customFill = (value: unknown): string | undefined => mascotBodyColorSchema.safeParse(value).data;
+const customFill = (value: unknown): string | undefined => {
+  const fill = mascotBodyColorSchema.safeParse(value).data;
+  return fill === MASCOT_BODY_INK ? undefined : fill;
+};
 
 const roomGradients = new Map<MausColor, [string, string, string]>();
 

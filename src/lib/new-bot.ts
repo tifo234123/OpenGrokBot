@@ -52,8 +52,9 @@ export function announceNewBot(dispatch: (action: Action) => void, bot: Bot, war
 
 /** Who a new team bot is for: its department's people, everyone in the team, or only the person making it. */
 export type NewBotAudience = "department" | "everyone" | "me";
-/** A new bot's avatar: one of the glossy bodies, worn in one of the bot colours. */
-export interface NewBotLook { mascotBody: GlossBodyId; color: MausColor }
+/** A new bot's avatar: one of the glossy bodies, worn in one of the bot colours, or in `bodyColor` (`#rrggbb`) when
+ * the body's tint differs from the bot colour. */
+export interface NewBotLook { mascotBody: GlossBodyId; color: MausColor; bodyColor?: string }
 /** `audience` counts only on a team. `soul`: its instructions, saved as its standing instructions. */
 export interface NewBotAnswer { name: string; audience: NewBotAudience; look: NewBotLook; soul: string }
 /** What the Add agent sheet opens filled in with, from a Personality Creator draft. `apps`: catalog slugs the agent will need. */
@@ -66,14 +67,25 @@ export function unwornColor(bots: ReadonlyArray<Pick<Bot, "color">>): MausColor 
 
 /** A glossy body keeps its own palette unless it is given a body colour, so the bot colour is given as one too. */
 export function lookSettings(look: NewBotLook) {
-  return { color: look.color, mascotBody: look.mascotBody, mascotBodyColor: MAUS_COLORS[look.color].toLowerCase(), avatarCrop: "mascot" as const };
+  return { color: look.color, mascotBody: look.mascotBody, mascotBodyColor: (look.bodyColor ?? MAUS_COLORS[look.color]).toLowerCase(), avatarCrop: "mascot" as const };
 }
 
 type NameAsker = (department: string | undefined, team: boolean, prefill?: NewBotPrefill) => Promise<NewBotAnswer | null>;
 let nameAsker: NameAsker | null = null;
+/** What became of an answer the asker gave, for an asker that stays up while the bot is made. `refused` shows why the
+ * server made nothing and resolves to the person's next answer; it returns null when the asker is no longer showing
+ * that answer, and the refusal is reported as it is without an asker. */
+export interface NewBotOutcome {
+  made: (answer: NewBotAnswer) => void;
+  refused: (answer: NewBotAnswer, message: string) => Promise<NewBotAnswer | null> | null;
+}
+let nameOutcome: NewBotOutcome | null = null;
 /** Where New bot asks for the bot's name and look, and on a team (`team`) who can use it: the sheet mounted with the
  * app; null takes it away. `department`: the one the bot is filed in, which its people then see. */
-export function setNewBotNameAsker(ask: NameAsker | null): void { nameAsker = ask; }
+export function setNewBotNameAsker(ask: NameAsker | null, outcome?: NewBotOutcome): void {
+  nameAsker = ask;
+  nameOutcome = ask ? outcome ?? null : null;
+}
 
 type Placement = { section?: string; visibility?: "everyone" };
 
@@ -133,9 +145,11 @@ async function createNewBot(section: string | undefined, bots: readonly Bot[], t
 
 const defaultsTemplate = async (request: typeof api) => startingTemplate(await request<BotDefaultsAnswer>("/api/bot-defaults"), true);
 
+const failure = (cause: unknown) => t("newBot.failed", { error: cause instanceof Error ? cause.message : String(cause) });
+
 const failed = (action: Extract<Action, { type: "newBot" }>, dispatch: (action: Action) => void, cause: unknown) => {
   if (isBotLimitRefusal(cause)) return;
-  const message = t("newBot.failed", { error: cause instanceof Error ? cause.message : String(cause) });
+  const message = failure(cause);
   if (action.onError) action.onError(message);
   else dispatch({ type: "error", message });
 };
@@ -147,32 +161,47 @@ export async function makeNewBot(action: Extract<Action, { type: "newBot" }>, bo
   showThreads: boolean, request: typeof api = api): Promise<void> {
   const team = currentTeamPeople();
   let asked: { name: string; look: NewBotLook; soul: string; chosen?: Placement; template?: NewBotDefaults; shared: boolean } | undefined;
+  let answer: NewBotAnswer | null = null;
+  let department: string | undefined;
+  let template: NewBotDefaults | undefined;
+  const placed = (given: NewBotAnswer): NonNullable<typeof asked> => team
+    ? { name: given.name, look: given.look, soul: given.soul, chosen: audiencePlacement(given.audience, department), template, shared: given.audience !== "me" }
+    : { name: given.name, look: given.look, soul: given.soul, shared: false };
   if (nameAsker) {
     dispatch({ type: "botCreationPending", on: false });
-    let template: NewBotDefaults | undefined;
     try {
       if (team && team.admin !== false && !remoteClient()) template = await defaultsTemplate(request);
     } catch (cause) {
       failed(action, dispatch, cause);
       return;
     }
-    const department = action.section?.trim() || template?.profile.section?.trim() || undefined;
-    const answer = await nameAsker(department, team !== null, action.prefill);
+    department = action.section?.trim() || template?.profile.section?.trim() || undefined;
+    answer = await nameAsker(department, team !== null, action.prefill);
     if (answer === null) return;
-    asked = team
-      ? { name: answer.name, look: answer.look, soul: answer.soul, chosen: audiencePlacement(answer.audience, department), template, shared: answer.audience !== "me" }
-      : { name: answer.name, look: answer.look, soul: answer.soul, shared: false };
+    asked = placed(answer);
     dispatch({ type: "botCreationPending", on: true });
   }
   let made: Awaited<ReturnType<typeof createNewBot>>;
-  try {
-    made = await createNewBot(action.section, bots, team, request, asked ?? {});
-  } catch (cause) {
-    failed(action, dispatch, cause);
-    return;
+  for (;;) {
+    try {
+      made = await createNewBot(action.section, bots, team, request, asked ? { ...asked, template: asked.template && structuredClone(asked.template) } : {});
+      break;
+    } catch (cause) {
+      const again = answer && nameOutcome?.refused(answer, failure(cause));
+      if (!again) {
+        failed(action, dispatch, cause);
+        return;
+      }
+      dispatch({ type: "botCreationPending", on: false });
+      answer = await again;
+      if (answer === null) return;
+      asked = placed(answer);
+      dispatch({ type: "botCreationPending", on: true });
+    }
   }
   if (asked?.shared && !action.preserveSelection) setTeamSide("team");
   announceNewBot(dispatch, made.bot, made.warnings, { preserveSelection: action.preserveSelection, showThreads, source: "blank", paused: made.paused });
+  if (answer) nameOutcome?.made(answer);
   if (made.startsOnAsk) dispatch({ type: "notice", notice: { kind: "note", botName: null, text: t("newBot.startsOnAsk", { name: made.bot.name }) } });
   action.onCreated?.(made.bot);
 }

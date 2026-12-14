@@ -30,6 +30,7 @@ describe("the pointer's colour", () => {
   it("is the mascot's own colour, else the bot's identity colour, else the accent", () => {
     expect(agentCursorFill({ color: "blue", mascotBodyColor: "#12ab34", mascotBody: "bean" })).toBe("#12ab34");
     expect(agentCursorFill({ color: "orange", mascotBody: "bean" })).toBe("#1F72C2");
+    expect(agentCursorFill({ color: "silver", mascotBodyColor: "ink", mascotBody: "bean" })).toBe("var(--color-ink)");
     expect(agentCursorFill({ color: "blue", mascotBodyColor: "not a colour" })).toBe("var(--identity-blue)");
     expect(agentCursorFill({ color: "blue", mascotBody: "cursor" })).toBe("var(--identity-blue)");
     expect(agentCursorFill(undefined)).toBe("var(--color-accent)");

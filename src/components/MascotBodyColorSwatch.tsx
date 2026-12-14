@@ -2,6 +2,7 @@ import { useRef } from "react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { bodyColorCss } from "@/lib/bot-look";
 import { MAUS_COLORS } from "@/lib/mascot";
 import type { Bot } from "@/state/store";
 import type { AvatarPatch } from "./avatar-editing";
@@ -40,7 +41,7 @@ export function MascotBodyColorSwatch({ bot, disabled, onPatch, className, selec
         className={cn("rounded-full p-[3px] disabled:opacity-50", className, custom && selectedClassName)}
         style={{ background: RAINBOW }}
       >
-        <span className={cn("block size-full rounded-full", !custom && holeClassName)} style={custom ? { background: custom } : undefined} />
+        <span className={cn("block size-full rounded-full", !custom && holeClassName)} style={custom ? { background: bodyColorCss(custom) } : undefined} />
       </button>
       <input
         ref={input}
@@ -48,7 +49,7 @@ export function MascotBodyColorSwatch({ bot, disabled, onPatch, className, selec
         tabIndex={-1}
         aria-hidden="true"
         className="sr-only"
-        value={custom ?? MAUS_COLORS[bot.color].toLowerCase()}
+        value={custom?.startsWith("#") ? custom : MAUS_COLORS[bot.color].toLowerCase()}
         onChange={(event) => onPatch({ mascotBodyColor: event.target.value.toLowerCase() })}
       />
     </>
