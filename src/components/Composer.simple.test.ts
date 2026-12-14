@@ -244,6 +244,9 @@ describe("the Simple composer in a bot chat", () => {
     expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("History is on");
     const send = container.querySelector<HTMLButtonElement>('button[aria-label="Sends when Atlas is done"]')!;
     expect(send.getAttribute("title")).toBe("Sends when Atlas is done");
+    expect(send.style.backgroundColor).toBe("");
+    expect(send.className.split(" ")).toEqual(expect.arrayContaining(["bg-raised", "text-ink-secondary"]));
+    expect(send.className).not.toContain("hover:opacity-90");
   });
 
   it("says whether History is on, with the History and reply style controls beside the field, and none in a room", () => {

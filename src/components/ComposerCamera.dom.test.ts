@@ -7,6 +7,11 @@ import { ComposerCamera } from "./ComposerCamera";
 
 type FakeStream = { getTracks: () => { stop: ReturnType<typeof vi.fn> }[] };
 
+function fakeStream(): FakeStream {
+  const track = { stop: vi.fn() };
+  return Object.assign(new MediaStream(), { getTracks: () => [track] }) as unknown as FakeStream;
+}
+
 let root: Root;
 let container: HTMLDivElement;
 let streams: FakeStream[];
@@ -45,10 +50,8 @@ beforeEach(() => {
   made = [];
   revoked = [];
   open = vi.fn(async () => {
-    const track = { stop: vi.fn() };
-    const stream: FakeStream = { getTracks: () => [track] };
-    streams.push(stream);
-    return stream;
+    streams.push(fakeStream());
+    return streams.at(-1);
   });
   vi.stubGlobal("navigator", { ...navigator, mediaDevices: { getUserMedia: open } });
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
@@ -115,7 +118,7 @@ describe("the composer's camera", () => {
     open.mockImplementationOnce(() => new Promise<FakeStream>((resolve) => { grant = resolve; }));
     mount();
     flushSync(() => root.render(null));
-    const late: FakeStream = { getTracks: (() => { const track = { stop: vi.fn() }; return () => [track]; })() };
+    const late = fakeStream();
     grant(late);
     await settle();
     expect(stops(late)).toBe(1);
