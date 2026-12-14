@@ -56,7 +56,7 @@ beforeEach(() => {
       document.dispatchEvent(new Event("pointerlockchange"));
     },
   });
-  Object.defineProperty(HTMLElement.prototype, "requestPointerLock", {
+  Object.defineProperty(Element.prototype, "requestPointerLock", {
     configurable: true,
     value(this: HTMLElement) {
       lock.requests += 1;

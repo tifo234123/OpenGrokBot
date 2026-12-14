@@ -177,6 +177,7 @@ const { PopupSection, SettingPopup } = await import("./bot-panel/SettingPopup");
 const { ConfirmDialog } = await import("./ConfirmDialog");
 const { CheckWorkSetting } = await import("./bot-settings/CheckWorkSetting");
 const { BotApiCard } = await import("./bot-settings/BotApiCard");
+const { takeComputerFullScreen } = await import("@/lib/computer-panel-focus");
 
 afterAll(() => vi.unstubAllGlobals());
 
@@ -782,6 +783,16 @@ describe("the Details tab", () => {
     click(row);
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "toggleSettings", open: false });
     expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "toggleComputer", open: true });
+  });
+
+  it("asks for the computer as a full-screen page from the settings row in Simple mode only", () => {
+    const bot = makeBot();
+    const press = () => click(find(capture(() => ComputerCard({ bot })), "data-panel-action", "open-computer"));
+    press();
+    expect(takeComputerFullScreen(bot.id)).toBe(true);
+    fixture.advanced = true;
+    press();
+    expect(takeComputerFullScreen(bot.id)).toBe(false);
   });
 
   it("holds the closing panel for the computer only when the computer is not already open", () => {

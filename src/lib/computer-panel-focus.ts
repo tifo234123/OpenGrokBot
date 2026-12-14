@@ -47,6 +47,13 @@ export function askComputerFullScreen(botId: string): void {
   else pendingFullScreen = botId;
 }
 
+/** One shot per request: whether the bot's computer was asked for full screen and nothing has shown it yet. */
+export function takeComputerFullScreen(botId: string): boolean {
+  if (pendingFullScreen !== botId) return false;
+  pendingFullScreen = null;
+  return true;
+}
+
 /** The control that can show the bot's computer full screen takes the requests for its bot, each once. */
 export function useComputerFullScreenRequests(botId: string | undefined, open: () => void): void {
   const latest = useRef(open);
@@ -57,10 +64,7 @@ export function useComputerFullScreenRequests(botId: string | undefined, open: (
     if (!botId) return;
     const take = () => latest.current();
     fullScreenOpeners.set(botId, take);
-    if (pendingFullScreen === botId) {
-      pendingFullScreen = null;
-      take();
-    }
+    if (takeComputerFullScreen(botId)) take();
     return () => {
       if (fullScreenOpeners.get(botId) === take) fullScreenOpeners.delete(botId);
     };

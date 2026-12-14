@@ -37,8 +37,7 @@ vi.mock("@/lib/desktop-connection", () => ({
     return true;
   },
 }));
-vi.mock("@/state/store", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/state/store")>(),
+vi.mock("@/state/store", () => ({
   api: async (path: string, init: { method?: string; body?: string }) => {
     fixture.api.push([path, init]);
     if (fixture.apiFails) throw new Error("offline");
@@ -232,7 +231,7 @@ describe("the live desktop full screen in Simple mode", () => {
         document.dispatchEvent(new Event("pointerlockchange"));
       },
     });
-    Object.defineProperty(HTMLElement.prototype, "requestPointerLock", {
+    Object.defineProperty(Element.prototype, "requestPointerLock", {
       configurable: true,
       value(this: HTMLElement) {
         if (lock.refuse) return Promise.reject(new Error("refused"));
@@ -335,8 +334,10 @@ describe("the live desktop full screen in Simple mode", () => {
   it("shows the click hint to a mouse that has let go of the pointer", async () => {
     await connect();
     turnTrackpadOn();
+    await settle();
     expect(document.body.textContent).not.toContain("Press Esc to let go");
     flushSync(() => document.exitPointerLock());
+    await settle();
     expect(document.body.textContent).toContain("Click the desktop to move its pointer like a trackpad. Press Esc to let go.");
   });
 
