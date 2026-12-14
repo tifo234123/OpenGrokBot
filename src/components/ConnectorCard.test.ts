@@ -1,10 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Message } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { ConnectorCard } from "./ConnectorCard";
+// Simple mode renders SimpleConnectCard; these cases pin the Advanced card.
+vi.mock("@/lib/interface-mode", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/interface-mode")>(), useAdvancedMode: () => true }));
 
 const view = (connector: Partial<NonNullable<Message["connector"]>>) => renderToStaticMarkup(createElement(ConnectorCard, {
   botId: "atlas",

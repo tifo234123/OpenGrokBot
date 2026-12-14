@@ -15,6 +15,8 @@ vi.mock("@/state/store", async () => ({
   useStore: () => { throw new Error("outside the app"); },
 }));
 import { ConnectorCard } from "./ConnectorCard";
+// Simple mode renders SimpleConnectCard; these cases pin the Advanced card.
+vi.mock("@/lib/interface-mode", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/interface-mode")>(), useAdvancedMode: () => true }));
 
 const SENTENCE = "Finish this sign-in in Apps → MCP servers.";
 const AUTH_URL = "https://mcp.linear.app/authorize?client_id=maus&state=s3cr3t";

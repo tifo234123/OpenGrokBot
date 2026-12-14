@@ -9,6 +9,8 @@ import { disconnectAccountConfirmation } from "./PluginsPanel";
 import { rowsBody, secretRow } from "./mcp-draft";
 import { ConnectorCard } from "./ConnectorCard";
 import { McpServersPanel } from "./McpServersPanel";
+// Simple mode renders SimpleConnectCard; these cases pin the Advanced card.
+vi.mock("@/lib/interface-mode", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/interface-mode")>(), useAdvancedMode: () => true }));
 
 vi.mock("@/state/store", async (original) => ({
   ...(await original<typeof import("@/state/store")>()),

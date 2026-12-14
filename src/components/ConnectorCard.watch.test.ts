@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Message } from "@/state/store";
 import { setLocale, t } from "@/lib/i18n";
+// Simple mode renders SimpleConnectCard; these cases pin the Advanced card.
+vi.mock("@/lib/interface-mode", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/interface-mode")>(), useAdvancedMode: () => true }));
 
 const api = vi.hoisted(() => vi.fn());
 // CardHint reads the store when there is one; this card is drawn outside any.

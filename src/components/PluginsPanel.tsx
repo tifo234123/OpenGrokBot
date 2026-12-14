@@ -49,6 +49,8 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSection } from "./AppsSection";
 import { AppTile, tileStanding, useTileActions, type ConnectWhom } from "./AppTile";
 import { useAppTileWindow } from "./app-tile-window";
+import { SimplePluginsModal } from "./plugins/SimplePluginsModal";
+import type { PluginsModel } from "./plugins/plugins-model";
 import { clearPluginsSearch, onPluginsSearch, pendingPluginsSearch } from "@/lib/plugins-search";
 import { appCatalogMemory, loadAppCatalog, onAppCatalog, type AppCatalog, type CatalogPagination, type ConnectorSetup } from "@/lib/app-catalog-cache";
 export { ServiceIcon, type ToolkitCard } from "./ServiceIcon";
@@ -114,7 +116,8 @@ export function botsUsingService(bots: Bot[], instances: InstanceInfo[], slug: s
   return botsForApps(bots, instances).filter((bot) => botAppScope(bot, slug) !== null);
 }
 
-export function PluginsPanel() {
+/** `simple`: Simple mode's modal, which shows the same apps and connections in its own views. */
+export function PluginsPanel({ simple = false }: { simple?: boolean } = {}) {
   const surface = useStoreSelector((state) => state.pluginsSurface);
   const bots = useStoreSelector((state) => state.bots);
   const instances = useStoreSelector((state) => state.instances);
@@ -510,6 +513,25 @@ export function PluginsPanel() {
     ? "bg-ink text-app"
     : "bg-control/70 text-ink-secondary hover:bg-raised-hover hover:text-ink";
 
+  const dialogs = (
+    <>
+      <ConfirmDialog open={disconnecting !== null} layer="z-[60]" tone="danger" title={t("connectors.disconnect")} confirmLabel={t("connectors.disconnect")}
+        body={disconnecting ? `${disconnectAccountConfirmation(disconnecting.label, disconnecting.account)}${forYou ? ` ${t("connectors.disconnectForYou")}` : ""}` : ""} onCancel={() => setDisconnecting(null)}
+        onConfirm={() => { if (disconnecting) disconnectAccount(disconnecting.slug, disconnecting.account.id); setDisconnecting(null); }} />
+      {appGrants.changing && (
+        <AppGrantPrompt
+          key={appGrants.changing}
+          app={cards?.find((card) => card.slug === appGrants.changing)?.label ?? appGrants.changing}
+          slug={appGrants.changing}
+          bots={appGrants.bots}
+          onDone={appGrants.done}
+          onDismiss={appGrants.dismiss}
+        />
+      )}
+    </>
+  );
+  if (simple) return <SimplePluginsModal model={simpleModel()}>{dialogs}</SimplePluginsModal>;
+
   return (
     <div
       className="glass-popup-frame"
@@ -779,19 +801,7 @@ export function PluginsPanel() {
             </div>
           )}
         </div>
-        <ConfirmDialog open={disconnecting !== null} layer="z-[60]" tone="danger" title={t("connectors.disconnect")} confirmLabel={t("connectors.disconnect")}
-          body={disconnecting ? `${disconnectAccountConfirmation(disconnecting.label, disconnecting.account)}${forYou ? ` ${t("connectors.disconnectForYou")}` : ""}` : ""} onCancel={() => setDisconnecting(null)}
-          onConfirm={() => { if (disconnecting) disconnectAccount(disconnecting.slug, disconnecting.account.id); setDisconnecting(null); }} />
-        {appGrants.changing && (
-          <AppGrantPrompt
-            key={appGrants.changing}
-            app={cards?.find((card) => card.slug === appGrants.changing)?.label ?? appGrants.changing}
-            slug={appGrants.changing}
-            bots={appGrants.bots}
-            onDone={appGrants.done}
-            onDismiss={appGrants.dismiss}
-          />
-        )}
+        {dialogs}
       </div>
     </div>
   );
@@ -813,6 +823,57 @@ export function PluginsPanel() {
 
   function githubPair(card: ToolkitCard) {
     return <Fragment key="github-pair"><div data-native-card="github" className="contents"><GithubAppCard /></div>{renderTile(card)}</Fragment>;
+  }
+
+  function simpleModel(): PluginsModel {
+    const notices = (
+      <>
+        {stale && <div className="mb-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-[13px] text-warning"><TriangleAlert size={14} className="mt-px shrink-0" /><span>{t("connectors.stale")}<SavedKeysReset /></span></div>}
+        {setupNotice && <div className={cn("mb-3 rounded-xl px-4 py-3 text-[13px]", setupNotice.tone === "warning" ? "bg-warning/10 text-warning" : "bg-control/50 text-ink-secondary")}>{t(setupNotice.key)}</div>}
+        {error && <div role="alert" className="mb-3 rounded-xl bg-danger/10 px-3 py-2 text-[13px] text-danger">{typeof error === "string" ? error : t(error.key)}</div>}
+      </>
+    );
+    const suggested = suggestions.cards.filter((card) => !isConnected(card.slug));
+    const simpleSections = [
+      ...(sectioned && suggested.length ? [{ id: "suggested", title: t("apps.section.suggested"), cards: suggested }] : []),
+      ...sections.flatMap((section) => section.kind === "category"
+        ? [{ id: section.category, title: appCategoryLabel(section.category), cards: section.cards, ...(section.more ? { viewAll: () => pickCategory(section.category) } : {}) }]
+        : []),
+    ];
+    const team = teamName !== null && ownAppsPossible();
+    return {
+      dialogRef, scrollRef: tileWindow.scrollRef, gridRef: tileWindow.gridRef, close,
+      typed, setSearch, searching, loading: cards === null,
+      status, cards: shownCards ?? [], connectedCards, connectedCount,
+      inline: ranked.inline, more: moreCategories, category, pickCategory: (next) => { setCategory(next); setTab("marketplace"); },
+      sections: simpleSections, listTitle,
+      renderList: (row) => tileWindow.render(row),
+      showAll: allCapped ? { count: allCards.length, onClick: () => setShowAllApps(true) } : null,
+      notices,
+      nativeCards: (
+        <>
+          <McpServersPanel hostedCards={{ shown: (id) => !inCategoryView && shownHosted.has(id), onConnections: setHostedConnected, onServers: setMcpServers }} refreshKey={cardsRefresh} />
+          <div data-native-card="github" className={githubHere ? "contents" : "hidden"}><GithubAppCard refreshKey={cardsRefresh} /></div>
+          <div data-native-card="x" className={showX && !inCategoryView ? "contents" : "hidden"}><XCard refreshKey={cardsRefresh} onConnection={setXConnected} /></div>
+          <div data-native-card="email" className={showEmail && !inCategoryView ? "contents" : "hidden"}><EmailCard refreshKey={cardsRefresh} onConnection={setEmailConnected} /></div>
+          <div data-native-card="postiz" className={postizHere ? "contents" : "hidden"}><PostizCard refreshKey={cardsRefresh} onConnection={setPostizConnected} /></div>
+        </>
+      ),
+      empty: cards !== null && allShown.length === 0 && !nativeCardsShown && simpleSections.length === 0,
+      row: (card) => {
+        const serviceStatus = status[card.slug];
+        const unavailableReason = policy?.apps && !policy.apps.allowAll && !policy.apps.allowlist.includes(card.slug) ? t("policy.managedBy", { organization: policy.organizationName })
+          : managedConnectorUnavailableReason(mode, card.slug) ? t("connectors.selfHostOnlyReason") : null;
+        const busy = busySlug === card.slug;
+        return { serviceStatus, pendingUrl: pendingUrls[card.slug], busy, disabled: !configured || inventoryPhase !== "ready" || busy, unavailableReason,
+          included: tileStanding(card, serviceStatus).included, phase: inventoryPhase };
+      },
+      actions: tileActions,
+      usedBy: botLists.usedBy,
+      canChangeBots: appGrants.canChange,
+      asksFirst: (slug) => team && !hasActiveConnection(status[slug]) && !status[slug]?.accounts?.length,
+      aliasSlug, aliasDraft, bots,
+    };
   }
 
   function renderTile(card: ToolkitCard) {

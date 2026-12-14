@@ -682,6 +682,24 @@ describe("a Use my Mac link in an older bot message", () => {
   });
 });
 
+describe("a skill link in a bot message", () => {
+  const text = "Saved [Research and Report](openmausbot://skill/research-and-report). Assign a topic any time.";
+
+  it("opens the skill from a button with a document icon, never as an address", () => {
+    const markup = renderToStaticMarkup(createElement(ThreadRefsContext.Provider, { value: { threads: [], currentBotId: "scout" } }, createElement(ChatMarkdown, { text })));
+    expect(markup).toMatch(/<button type="button" data-skill-link="research-and-report" class="skill-link[^"]*"><svg[^>]*lucide-file-text/);
+    expect(markup).toContain(">Research and Report<");
+    expect(markup).not.toContain('href="openmausbot://');
+    expect(chatUrlTransform("openmausbot://skill/research-and-report")).toBe("openmausbot://skill/research-and-report");
+  });
+
+  it("is plain text when no bot owns the message", () => {
+    const markup = renderToStaticMarkup(createElement(ChatMarkdown, { text }));
+    expect(markup).toContain(">Research and Report<");
+    expect(markup).not.toContain("data-skill-link");
+  });
+});
+
 describe("application and rejected Markdown links", () => {
   it.each([
     ["[Open Chief](obsidian://open?vault=botbrain&file=agents%2Fchief)", "obsidian://open?vault=botbrain&file=agents%2Fchief"],
