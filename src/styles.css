@@ -21,6 +21,7 @@
 @import "./styles/bot-settings.css";
 @import "./styles/answers.css";
 @import "./styles/home.css";
+@import "./styles/grok-skins.css";
 
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover
@@ -1208,6 +1209,217 @@
   --identity-chrome: #B3BAC4;
 }
 
+
+/* ── Carbon ────────────────────────────────────────────────────────────────
+   Charcoal, measured from the reference app's promo window: sidebar #131313
+   beside a #222222 chat, a #303030 bot bubble and a warm off-white bubble of
+   your own. The --look-* tokens hold measured values the shared tokens cannot
+   take without failing a contrast pair elsewhere; src/styles/grok-skins.css
+   paints them in Simple mode only.
+   ───────────────────────────────────────────────────────────────────────── */
+[data-skin="carbon"] {
+  --code-color-scheme: dark;
+  --color-app: #222222;
+  --color-panel: #131313;
+  --color-frame: var(--color-panel);
+  --color-raised: #252427;
+  --color-raised-hover: #2c2b2e;
+  --color-composer: #262626;
+  --color-composer-ring: #2e2e2e;
+  --color-card: #303030;
+  --color-menu: #2b2b2b;
+  --color-menu-hover: color-mix(in srgb, var(--color-raised) 70%, transparent);
+  --color-menu-active: var(--color-raised);
+  --color-inset: #252525;
+  --color-control: #3a3a3a;
+  --color-hairline: #404040;
+
+  --color-ink: #f2f2f2;
+  --color-ink-secondary: #9a9a9a;
+  --color-ink-tertiary: #9a9a9a;
+
+  --color-accent: #3b82f6;
+  --color-accent-border: #5b96f7;
+  --color-accent-text: #8ab4fa;
+  --color-focus: #5b96f7;
+  --color-accent-ink: #06101f;
+  --color-bubble-user: #ebebe6;
+  --color-bubble-user-ink: #1a1a1a;
+
+  --color-success: #22c55e;
+  --color-danger: #ff7a8e;
+  --color-danger-ink: #2a0508;
+  --color-success-ink: #052e16;
+  --color-warning: #e8a33d;
+  --color-scrollbar: #4a4a4a;
+  --color-maus-line: #f2f2f2;
+
+  --color-edge: #1a1a17;
+
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", system-ui, sans-serif;
+  --tracking-ui: 0.012em;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-4xl: 18px;
+  --identity-green: #009d59;
+  --identity-blue: #4588e8;
+  --identity-red: #de6066;
+  --identity-orange: #E78531;
+  --identity-purple: #9978d3;
+  --identity-cyan: #0EA5C6;
+  --identity-pink: #db5c93;
+  --identity-yellow: #D8A729;
+  --identity-teal: #01A492;
+  --identity-coral: #E5634E;
+  --identity-silver: #A8ADB4;
+  --identity-chrome: #B3BAC4;
+
+  --look-search: #252525;
+  --look-search-line: #2f2f2f;
+  --look-search-ink: #8a8a8a;
+  --look-row-name: #f2f2f2;
+  --look-row-time: #8c8c8c;
+  --look-row-preview: #9a9a9a;
+  --look-row-selected: #252427;
+  --look-header-line: #2a2a2a;
+  --look-header-icon: #8a8a8a;
+  --look-bubble-radius: 14px;
+  --look-bubble-user-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  --look-meta-ink: #8c8c8c;
+  --look-status-ink: #767676;
+  --look-composer-plus: #3a3a3a;
+  --look-composer-plus-ink: #7c7b80;
+  --look-placeholder: #7c7b80;
+  --look-mic: #f4f3f8;
+  --look-mic-ink: #000000;
+  --look-code: #2a2a2a;
+  --look-code-ink: #d0d0d0;
+  --look-jump: #282828;
+  --look-initials: #252522;
+  --look-unread: #3b82f6;
+  --look-online: #22c55e;
+  --look-computer-card: #303030;
+  --look-badge: #4a3a28;
+  --look-badge-ink: #e8a33d;
+  --look-take-over: #f0f0f0;
+  --look-take-over-ink: #1a1a1a;
+  --look-done: #3a3a3a;
+  --look-done-ink: #f2f2f2;
+  --look-pointer-label: #1f1f1f;
+}
+
+/* ── Onyx ──────────────────────────────────────────────────────────────────
+   Near-black, measured from the reference app at rest: a #0a0a0a chat, a
+   #111111 sidebar, solid #171717 sheets with #262626 controls, a #212121 bot
+   bubble and a #505050 bubble of your own. No glass anywhere.
+   ───────────────────────────────────────────────────────────────────────── */
+[data-skin="onyx"] {
+  --code-color-scheme: dark;
+  --color-app: #0a0a0a;
+  --color-panel: #111111;
+  --color-frame: var(--color-panel);
+  --color-raised: #1f1f1f;
+  --color-raised-hover: #1a1a1a;
+  --color-composer: #282828;
+  --color-composer-ring: #333333;
+  --color-card: #212121;
+  --color-menu: #171717;
+  --color-menu-hover: color-mix(in srgb, var(--color-raised) 70%, transparent);
+  --color-menu-active: var(--color-raised);
+  --color-inset: #171717;
+  --color-control: #262626;
+  --color-hairline: #333333;
+
+  --color-ink: #f2f2f2;
+  --color-ink-secondary: #8f8f8f;
+  --color-ink-tertiary: #8f8f8f;
+
+  --color-accent: #3b82f6;
+  --color-accent-border: #5b96f7;
+  --color-accent-text: #8ab4fa;
+  --color-focus: #5b96f7;
+  --color-accent-ink: #06101f;
+  --color-bubble-user: #505050;
+  --color-bubble-user-ink: #ffffff;
+
+  --color-success: #34c77b;
+  --color-danger: #f0506e;
+  --color-danger-ink: #2a0508;
+  --color-success-ink: #052e16;
+  --color-warning: #e8a33d;
+  --color-scrollbar: #363634;
+  --color-maus-line: #f2f2f2;
+
+  --color-edge: #1a1a1a;
+
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", system-ui, sans-serif;
+  --tracking-ui: 0.012em;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-4xl: 20px;
+  --identity-green: #009957;
+  --identity-blue: #377FE6;
+  --identity-red: #D94B52;
+  --identity-orange: #E78531;
+  --identity-purple: #8a64cc;
+  --identity-cyan: #0EA5C6;
+  --identity-pink: #D84F8B;
+  --identity-yellow: #D8A729;
+  --identity-teal: #01A492;
+  --identity-coral: #E5634E;
+  --identity-silver: #A8ADB4;
+  --identity-chrome: #B3BAC4;
+
+  --look-search: #171717;
+  --look-search-line: #2a2a2a;
+  --look-search-ink: #8a8a8a;
+  --look-row-name: #f2f2f2;
+  --look-row-time: #8a8a8a;
+  --look-row-preview: #8a8a8a;
+  --look-row-selected: #1f1f1f;
+  --look-header-line: #1a1a1a;
+  --look-header-icon: #8a8a8a;
+  --look-bubble-radius: 20px;
+  --look-bubble-user-shadow: none;
+  --look-meta-ink: #8a8a8a;
+  --look-status-ink: #8a8a8a;
+  --look-composer-plus: #353535;
+  --look-composer-plus-ink: #a1a1a1;
+  --look-placeholder: #6a6a6a;
+  --look-mic: #ffffff;
+  --look-mic-ink: #000000;
+  --look-code: #2a2a2a;
+  --look-code-ink: #d0d0d0;
+  --look-jump: #282828;
+  --look-initials: #1f1f1f;
+  --look-unread: #3b82f6;
+  --look-online: #22c55e;
+  --look-computer-card: #212121;
+  --look-badge: #3a2e20;
+  --look-badge-ink: #e8a33d;
+  --look-take-over: #f0f0f0;
+  --look-take-over-ink: #1a1a1a;
+  --look-done: #262626;
+  --look-done-ink: #f2f2f2;
+  --look-pointer-label: #1f1f1f;
+  --look-profile: #050505;
+  --look-tab-pill: #1f1f1f;
+  --look-sheet-line: #2a2a2a;
+  --look-scrim: rgb(0 0 0 / 0.65);
+}
+
 /* Every popover and menu in the menu tone, flat in Midnight and on a soft lift in Daylight. A popover's rim is its
    border, never a ring, so clearing box-shadow leaves the rim. */
 .popover-surface {
@@ -1226,17 +1438,17 @@
 
 /* In Midnight and Daylight a primary action is a neutral pill: white on dark, black on light. Unlayered, so it wins
    over the accent fill a call site may still carry. */
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .ui-button-primary {
+:root:is([data-skin="midnight"], [data-skin="daylight"], [data-skin="carbon"], [data-skin="onyx"]) .ui-button-primary {
   border-color: transparent;
   background: var(--color-ink);
   color: var(--color-app);
 }
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .ui-button-primary:not(:disabled):is(:hover, :active) {
+:root:is([data-skin="midnight"], [data-skin="daylight"], [data-skin="carbon"], [data-skin="onyx"]) .ui-button-primary:not(:disabled):is(:hover, :active) {
   background: color-mix(in srgb, var(--color-ink) 88.5%, var(--color-app));
   color: var(--color-app);
   filter: none;
 }
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .ui-button-primary:disabled {
+:root:is([data-skin="midnight"], [data-skin="daylight"], [data-skin="carbon"], [data-skin="onyx"]) .ui-button-primary:disabled {
   opacity: 1;
   background: color-mix(in srgb, var(--color-ink) 13%, transparent);
   color: color-mix(in srgb, var(--color-ink) 30%, transparent);
@@ -3370,6 +3582,30 @@ html[data-cloud-intent-morph] [data-tour="composer"] { view-transition-name: clo
   }
 }
 
+/* Carbon's own bubble is warm off-white with near-black ink, so its editor, quotes and controls take Midnight's inverted
+   context in that ink. */
+@scope ([data-skin="carbon"]) to ([data-skin]) {
+  .bg-bubble-user {
+    --color-ink: #1a1a1a;
+    --color-ink-secondary: #3f3f3d;
+    --color-ink-tertiary: #5a5a57;
+    --color-panel: #f3f3ef;
+    --color-inset: #dfdfda;
+    --color-raised: #d9d9d4;
+    --color-raised-hover: #cdcdc8;
+    --color-control: #d9d9d4;
+    --color-hairline: #b5b5b0;
+    --color-accent: #0a64c8;
+    --color-accent-text: #0a5ab4;
+    --color-accent-ink: #ffffff;
+    --color-focus: #0a64c8;
+    --color-danger: #c22336;
+    --color-danger-ink: #ffffff;
+    --color-success: #18794e;
+    --color-success-ink: #ffffff;
+  }
+}
+
 /* Pop's own bubble is ink on cream: the same inverted context, with butter,
    coral and mint as the fills that carry ink text on it. */
 @scope ([data-skin="pop"]) to ([data-skin]) {
@@ -3810,7 +4046,7 @@ button:disabled.bg-danger {
   outline-offset: -1.5px;
 }
 :root,
-:is([data-skin="midnight"], [data-skin="foundry"], [data-skin="graphite"], [data-skin="dusk"], [data-skin="halloween"], [data-skin="diwali"], [data-skin="aurora"], [data-skin="glass"]) {
+:is([data-skin="midnight"], [data-skin="foundry"], [data-skin="graphite"], [data-skin="dusk"], [data-skin="halloween"], [data-skin="diwali"], [data-skin="aurora"], [data-skin="glass"], [data-skin="carbon"], [data-skin="onyx"]) {
   --radius-menu: 12px;
   --menu-shadow: 0 14px 32px -10px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.35);
 }

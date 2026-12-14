@@ -10657,6 +10657,8 @@
   "skins.tagline.diwali": "Indigo night, lit in marigold and diya gold. Fireworks optional.",
   "skins.tagline.aurora": "Near-black, crossed by a band of green light. Glass on top.",
   "skins.tagline.glass": "Heavy frosted glass. Your desktop shows through.",
+  "skins.tagline.carbon": "Charcoal with a warm white bubble. Quiet and flat.",
+  "skins.tagline.onyx": "Near-black, solid grey sheets, no glass.",
   "automations.calendar.cronMove": "Open this automation to change its repeating schedule.",
   "automations.calendar.moveSeries": "Move every time it repeats?",
   "automations.address.copyAddressFailed": "Couldn't copy the address",

@@ -1,0 +1,195 @@
+/* Carbon and Onyx in Simple mode: the sizes, measured greys and overlay scrollbar of the reference app the owner asked
+   us to match (DESIGN.md sections 3 to 6, 10). Advanced mode and every other skin never match these selectors. */
+
+@property --overlay-thumb {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root:is([data-skin="carbon"], [data-skin="onyx"])[data-interface="simple"] {
+  /* The overlay thumb belongs to the pane that scrolls (src/lib/overlay-scrollbar.ts), never to the panes inside it. */
+  * {
+    --overlay-thumb: 0;
+  }
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-width: 2px;
+    background-color: color-mix(in srgb, var(--color-scrollbar) calc(var(--overlay-thumb) * 100%), transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: var(--color-scrollbar);
+  }
+
+  [data-day-separator] {
+    color: var(--look-meta-ink);
+  }
+
+  [data-chat-bubble="simple"] {
+    padding: 9px 12px;
+    border-radius: var(--look-bubble-radius);
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-chat-bubble="simple"][data-look="user-bubble"]:not(.user-bubble-colored) {
+    box-shadow: var(--look-bubble-user-shadow);
+  }
+  /* Two bubbles of one sender stand 6px apart: the 16px row gap pulled up by 10. */
+  [data-simple-rows] [data-message-row].-mt-2 {
+    margin-top: -10px;
+  }
+
+  .chat-md code:not(pre code) {
+    border-radius: 4px;
+    background-color: var(--look-code);
+    color: var(--look-code-ink);
+  }
+
+  [data-look="composer"] {
+    padding: 3.5px 8px;
+    box-shadow: 0 0 0 1px var(--color-composer-ring);
+  }
+  button:has(> [data-composer-plus]) {
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+  }
+  [data-call-button="composer"] {
+    width: 27px;
+    height: 27px;
+  }
+  [data-composer-plus] {
+    width: 24px;
+    height: 24px;
+    background-color: var(--look-composer-plus);
+    color: var(--look-composer-plus-ink);
+    box-shadow: none;
+  }
+  .composer-field {
+    font-size: 15px;
+  }
+  .composer-field::placeholder {
+    color: var(--look-placeholder);
+  }
+  [data-composer-end="mic"] {
+    width: 27px;
+    height: 27px;
+    background-color: var(--look-mic);
+    color: var(--look-mic-ink);
+    box-shadow: none;
+  }
+  [data-composer-end="mic"]:hover {
+    background-color: color-mix(in srgb, var(--look-mic) 88%, var(--look-mic-ink));
+    color: var(--look-mic-ink);
+  }
+
+  [data-look="chat"] .chathead-glass.size-7 {
+    width: 26px;
+    height: 26px;
+    background-color: var(--look-jump);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: var(--color-ink);
+  }
+}
+
+@media (min-width: 768px) {
+  :root:is([data-skin="carbon"], [data-skin="onyx"])[data-interface="simple"] {
+    [data-sidebar-search-field] {
+      padding-inline: 0;
+    }
+    [data-sidebar-search-field] > div {
+      width: 252px;
+      max-width: 100%;
+      height: 31px;
+      margin-inline: auto;
+      border-radius: 8px;
+      border-color: var(--look-search-line);
+      background-color: var(--look-search);
+      color: var(--look-search-ink);
+    }
+    [data-sidebar-search-field] input {
+      font-size: 15px;
+    }
+    [data-sidebar-search-field] input::placeholder {
+      color: var(--look-search-ink);
+    }
+
+    [data-look="sidebar"] [data-look="sidebar-bot"]:not([data-sidebar-tile]) {
+      height: 55px;
+      margin-block: -1px;
+      margin-inline: 4px;
+      width: calc(100% - 8px);
+      padding-inline: 8px;
+      border-radius: 10px;
+      transition: background-color 120ms ease-out;
+    }
+    [data-look="sidebar"] [data-look="sidebar-bot"]:not([data-sidebar-tile]) > span:first-child {
+      zoom: calc(30 / 36);
+    }
+    [data-look="sidebar"] [data-look="sidebar-bot"]:not([data-sidebar-tile]) .text-\[14px\].font-medium {
+      font-size: 15px;
+      font-weight: var(--font-weight-normal);
+      color: var(--look-row-name);
+    }
+    [data-look="sidebar"] [data-look="sidebar-bot"]:not([data-sidebar-tile]) .tabular-nums {
+      font-size: 13px;
+      color: var(--look-row-time);
+    }
+    [data-look="sidebar"] [data-look="sidebar-bot"]:not([data-sidebar-tile]) .text-\[13px\].text-ink-secondary {
+      color: var(--look-row-preview);
+    }
+
+    [data-chathead-float] [data-look="chat-header"][data-chathead-stacked] {
+      height: 43px;
+      min-height: 43px;
+      align-items: center;
+      padding-block: 0;
+      border-bottom: 1px solid var(--look-header-line);
+      background-color: var(--color-app);
+    }
+    .glass-bar[data-chathead-float]:has(> [data-chathead-stacked])::after {
+      content: none;
+    }
+    [data-look="chat"]:has([data-chathead-stacked]) .glass-scroller[data-top-fade] {
+      --top-fade: 0px;
+    }
+    [data-chathead-float] [data-chathead-stacked] > [data-chathead-row] {
+      justify-content: space-between;
+    }
+    [data-chathead-float] [data-chathead-stacked] [data-chathead-identity] {
+      position: static;
+      justify-content: flex-start;
+    }
+    [data-chathead-float] [data-chathead-stacked] > [data-chathead-row] > [data-chathead-controls] {
+      margin-top: 0;
+      color: var(--look-header-icon);
+    }
+    [data-chathead-stack] {
+      flex-direction: row;
+      gap: 8px;
+    }
+    [data-chathead-mascot] {
+      zoom: calc(16 / 48);
+      margin-bottom: 0;
+    }
+    [data-chathead-name] {
+      height: auto;
+      padding: 0;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    [data-bot-hero-name] {
+      font-size: 15px;
+      font-weight: 500;
+    }
+  }
+}
