@@ -24,17 +24,17 @@ describe("the trackpad pointer", () => {
 
   it("pins at the desktop's edges", () => {
     const view = { width: 1280, height: 800 };
-    expect(moveTrackpadPointer({ x: 0.9, y: 0.1 }, { dx: 500, dy: -500, elapsedMs: 16 }, view)).toEqual({ x: 1, y: 0 });
+    expect(moveTrackpadPointer({ x: 0.9, y: 0.1 }, { dxCssPx: 500, dyCssPx: -500, elapsedMs: 16 }, view)).toEqual({ x: 1, y: 0 });
   });
 
   it("moves relatively from where it was, by the share of the view the stroke covered", () => {
-    const moved = moveTrackpadPointer({ x: 0.25, y: 0.5 }, { dx: 10, dy: 0, elapsedMs: 100 }, { width: 950, height: 600 });
+    const moved = moveTrackpadPointer({ x: 0.25, y: 0.5 }, { dxCssPx: 10, dyCssPx: 0, elapsedMs: 100 }, { width: 950, height: 600 });
     expect(moved.x).toBeCloseTo(0.26);
     expect(moved.y).toBe(0.5);
   });
 
   it("stays put while the view has no size", () => {
-    expect(moveTrackpadPointer({ x: 0.25, y: 0.5 }, { dx: 10, dy: 10, elapsedMs: 100 }, { width: 0, height: 0 })).toEqual({ x: 0.25, y: 0.5 });
+    expect(moveTrackpadPointer({ x: 0.25, y: 0.5 }, { dxCssPx: 10, dyCssPx: 10, elapsedMs: 100 }, { width: 0, height: 0 })).toEqual({ x: 0.25, y: 0.5 });
   });
 });
 

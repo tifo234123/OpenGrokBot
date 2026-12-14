@@ -226,7 +226,7 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
     notice,
     onHandBack: handBack,
     handBackBusy: handingBack,
-    answer: waitingHelp ? { run: answerBot, busy: answering } : undefined,
+    answerWaitingBot: waitingHelp ? { run: answerBot, busy: answering } : undefined,
   };
 
   const view = (

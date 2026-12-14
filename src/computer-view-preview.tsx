@@ -42,7 +42,7 @@ const MOCK_CONTROLS: ComputerControls = {
   notice: null,
   onHandBack: () => undefined,
   handBackBusy: false,
-  answer: state === "waiting" ? { run: () => undefined, busy: false } : undefined,
+  answerWaitingBot: state === "waiting" ? { run: () => undefined, busy: false } : undefined,
 };
 
 function Preview() {

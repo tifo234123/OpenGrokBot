@@ -131,7 +131,7 @@ function pasteOnDesktop(client: RFB, text: string, held: string | null): boolean
 }
 
 /** Puts `text` on the desktop's clipboard and presses Ctrl+V there, as the local paste shortcut does. False when the
- * connection only watches, so nothing was pasted. */
+ * connection only watches and nothing was pasted. */
 export function pasteTextOnDesktop(client: RFB, text: string): boolean {
   return pasteOnDesktop(client, text, null);
 }

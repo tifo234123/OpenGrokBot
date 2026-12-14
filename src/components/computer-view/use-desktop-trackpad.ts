@@ -35,7 +35,6 @@ export function useDesktopFrame(screenRef: RefObject<HTMLElement | null>, connec
   return frame;
 }
 
-/** What drives trackpad mode here: a finger, a mouse the browser can lock, or nothing. */
 export function useTrackpadInput(): "touch" | "mouse" | null {
   const touch = useMediaQuery(TOUCH_SCREEN);
   if (touch) return "touch";
@@ -51,9 +50,7 @@ export function useTrackpadInput(): "touch" | "mouse" | null {
 export function useDesktopTrackpad(screenRef: RefObject<HTMLElement | null>, { enabled, connected, mouse, onLockRefused }: {
   enabled: boolean;
   connected: boolean;
-  /** The person drives with a mouse, which needs the pointer lock; fingers never do. */
   mouse: boolean;
-  /** The browser or the app would not lock the pointer. `neverHeld`: it has not once been locked in this view. */
   onLockRefused: (neverHeld: boolean) => void;
 }) {
   const [pointer, setPointer] = useState<DesktopPoint | null>(null);
@@ -121,7 +118,7 @@ export function useDesktopTrackpad(screenRef: RefObject<HTMLElement | null>, { e
     let lastMove = performance.now();
     const moveBy = (dx: number, dy: number) => {
       const now = performance.now();
-      place(moveTrackpadPointer(position.current ?? CENTRE, { dx, dy, elapsedMs: now - lastMove }, viewSize()));
+      place(moveTrackpadPointer(position.current ?? CENTRE, { dxCssPx: dx, dyCssPx: dy, elapsedMs: now - lastMove }, viewSize()));
       lastMove = now;
     };
     const press = (type: "mousedown" | "mouseup", button: number, buttons: number) => {

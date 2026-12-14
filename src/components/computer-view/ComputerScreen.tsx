@@ -21,19 +21,15 @@ export interface ComputerControls {
   type(text: string): void;
   copyToDevice(): Promise<ClipboardOutcome>;
   pasteFromDevice(): Promise<ClipboardOutcome>;
-  /** Gives the keyboard back to the desktop after a menu took it. */
   focusDesktop(): void;
-  /** False where nothing on this device can drive trackpad mode, so it is not offered. */
   trackpadAvailable: boolean;
   trackpad: boolean;
   onTrackpadChange(on: boolean): void;
   onRecentre(): void;
-  /** A short line shown above the buttons, such as why trackpad mode turned itself off. */
   notice: string | null;
   onHandBack(): void;
   handBackBusy: boolean;
-  /** Present while the bot waits on the person. Answering it is a separate act from handing control back. */
-  answer?: { run(): void; busy: boolean };
+  answerWaitingBot?: { run(): void; busy: boolean };
 }
 
 const OUTCOME_KEY: Record<ClipboardOutcome, LocaleKey> = {
@@ -83,7 +79,7 @@ export function ComputerScreen({ bot, name, status, backLabel, onBack, backRef, 
     setNotice(await action());
   };
   const noticeLine = notice ? t(OUTCOME_KEY[notice]) : controls?.notice ?? null;
-  const busy = Boolean(controls && (controls.handBackBusy || controls.answer?.busy));
+  const busy = Boolean(controls && (controls.handBackBusy || controls.answerWaitingBot?.busy));
 
   return (
     <>
@@ -145,13 +141,13 @@ export function ComputerScreen({ bot, name, status, backLabel, onBack, backRef, 
               <MenuRow Icon={ClipboardPaste} label={t("computerView.clipboard.paste")} onClick={() => void runClipboard(controls.pasteFromDevice)} />
             </PopupMenu>
             <div className="flex min-w-0 items-center gap-2">
-              {controls.answer ? (
+              {controls.answerWaitingBot ? (
                 <>
                   <button type="button" data-computer-hand-back onClick={controls.onHandBack} disabled={busy} aria-label={t("computer.handBack")} title={t("computer.handBack")} className="computer-glass computer-round-button" data-size="small">
                     {controls.handBackBusy ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
                   </button>
-                  <button type="button" data-computer-answer onClick={controls.answer.run} disabled={busy} className="computer-glass computer-pill min-w-0">
-                    {controls.answer.busy ? <Loader2 size={16} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Check size={16} className="shrink-0" aria-hidden="true" />}
+                  <button type="button" data-computer-answer onClick={controls.answerWaitingBot.run} disabled={busy} className="computer-glass computer-pill min-w-0">
+                    {controls.answerWaitingBot.busy ? <Loader2 size={16} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Check size={16} className="shrink-0" aria-hidden="true" />}
                     <span className="truncate">{t("computerView.answer", { name })}</span>
                   </button>
                 </>
@@ -205,8 +201,6 @@ export function ComputerStarting() {
 
 const MENU_ITEMS = '[role="menuitem"], [role="menuitemcheckbox"]';
 
-/** A round button and the menu it opens, as one dismiss root: the button closes its own menu, Escape closes it from
- * anywhere inside and puts focus back on the button, and the arrow keys walk the rows. */
 function PopupMenu({ name, side, size, label, open, onOpenChange, icon, children }: {
   name: "actions" | "clipboard";
   side: "below-end" | "above-start";

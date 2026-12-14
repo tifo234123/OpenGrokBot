@@ -35,13 +35,12 @@ export function trackpadGain(distance: number, elapsedMs: number): number {
   return Math.min(TRACKPAD_MAX_GAIN, TRACKPAD_MIN_GAIN + speed * TRACKPAD_GAIN_PER_SPEED);
 }
 
-/** The trackpad pointer after the person moved `delta` CSS pixels over a view of the desktop `view` CSS pixels large, pinned at the desktop's edges. */
-export function moveTrackpadPointer(from: DesktopPoint, delta: { dx: number; dy: number; elapsedMs: number }, view: Size): DesktopPoint {
-  if (view.width <= 0 || view.height <= 0) return from;
-  const gain = trackpadGain(Math.hypot(delta.dx, delta.dy), delta.elapsedMs);
+export function moveTrackpadPointer(from: DesktopPoint, stroke: { dxCssPx: number; dyCssPx: number; elapsedMs: number }, viewCssPx: Size): DesktopPoint {
+  if (viewCssPx.width <= 0 || viewCssPx.height <= 0) return from;
+  const gain = trackpadGain(Math.hypot(stroke.dxCssPx, stroke.dyCssPx), stroke.elapsedMs);
   return {
-    x: Math.min(Math.max(from.x + (delta.dx * gain) / view.width, 0), 1),
-    y: Math.min(Math.max(from.y + (delta.dy * gain) / view.height, 0), 1),
+    x: Math.min(Math.max(from.x + (stroke.dxCssPx * gain) / viewCssPx.width, 0), 1),
+    y: Math.min(Math.max(from.y + (stroke.dyCssPx * gain) / viewCssPx.height, 0), 1),
   };
 }
 
