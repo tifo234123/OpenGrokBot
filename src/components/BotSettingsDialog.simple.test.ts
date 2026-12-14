@@ -524,9 +524,9 @@ describe("the bot panel in Simple mode", () => {
     expect(switches(opened(bot, "voice").html)).toBe(0);
   });
 
-  it("tints the panel with the bot's colour through --bot-accent, and leaves a grey bot on the app's accent", () => {
-    expect(panel(makeBot()).nodes[0]!.props.style).toEqual({ "--bot-accent": "#009957" });
-    expect(panel(makeBot({ color: "silver" })).nodes[0]!.props.style).toEqual({});
+  it("tints the panel with the bot's colour through --bot-accent, and a mono bot on the skin's ink", () => {
+    expect(Object.keys(panel(makeBot()).nodes[0]!.props.style as object).sort()).toEqual(["--bot-accent", "--bot-accent-ink"]);
+    expect(panel(makeBot({ mascotBodyColor: "ink" })).nodes[0]!.props.style).toEqual({ "--bot-accent": "var(--color-ink)", "--bot-accent-ink": "var(--color-app)" });
   });
 });
 

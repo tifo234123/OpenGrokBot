@@ -13,7 +13,7 @@ import { DetailsTab } from "./DetailsTab";
 import { LibraryTab } from "./LibraryTab";
 import { NewThreadButton } from "./Conversations";
 import { ShareBotButton } from "../bot-access/ShareBotButton";
-import { botAccentStyle } from "./bot-accent-style";
+import { botAccentStyle } from "@/lib/bot-accent";
 import { closeBotPanelWithHero } from "./hero-transition";
 import { UnsavedChangesProvider, useLeaveGuard } from "./leave-guard";
 import { PAGES, TAB_LABEL, type PanelTab, type PanelTarget, type SettingPopupId, type SimplePageId } from "./page-registry";

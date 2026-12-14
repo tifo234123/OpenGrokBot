@@ -257,6 +257,7 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
     <CallCard
       label={t("call.live.with", { name: bot.name })}
       tint={bot.color}
+      accent={bot}
       botName={bot.name}
       avatar={<BotAvatar bot={bot} state={mascotState} size={36} />}
       screenAvatar={(idle) => idle ? <BotAvatar bot={bot} size={64} motion={idle.motion} motionKey={idle.motionKey} /> : <BotAvatar bot={bot} state={mascotState} size={64} />}

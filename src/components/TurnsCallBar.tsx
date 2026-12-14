@@ -3,6 +3,7 @@ import { Loader2, Square } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import type { CallLine } from "@/lib/call-transcript";
+import type { AccentBot } from "@/lib/bot-accent";
 import type { MausColor } from "@/lib/mascot";
 import { AdvancedCallCard } from "./call/AdvancedCallCard";
 import { CallCard, type CallSettingsControls } from "./call/CallCard";
@@ -15,7 +16,7 @@ export type TurnsPhase = "listening" | "sending" | "working" | "speaking";
 /** A Take turns call: in Simple mode a bar under the chat's header whose full screen shows the last line said, in
  * Advanced mode a card over the composer with the last lines said. The chat keeps the whole conversation. */
 export function TurnsCallBar({
-  advanced, callId, label, keysHint, avatar, screenAvatar, name, tint, phase, status, startedAt, lines = [], live, hint, holdHint = "", level,
+  advanced, callId, label, keysHint, avatar, screenAvatar, name, tint, accent, phase, status, startedAt, lines = [], live, hint, holdHint = "", level,
   muted, reading, note, noteFix, error, settings, onMute, onEnd, onSilence, onStopReading, onRetry,
 }: {
   advanced: boolean;
@@ -26,6 +27,7 @@ export function TurnsCallBar({
   screenAvatar?: (idle: CallIdleBeat | null) => ReactNode;
   name: string;
   tint?: MausColor;
+  accent?: AccentBot;
   phase: TurnsPhase;
   status: string;
   startedAt?: number;
@@ -106,6 +108,7 @@ export function TurnsCallBar({
   return (
     <CallCard
       {...shared}
+      accent={accent}
       screenAvatar={screenAvatar}
       startedAt={startedAt}
       settings={settings}

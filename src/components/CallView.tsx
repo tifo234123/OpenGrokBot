@@ -923,6 +923,7 @@ function Call({ bot }: { bot: Bot }) {
       settings={({ leave }) => <TurnsCallSettings leave={leave} />}
       name={bot.name}
       tint={bot.color}
+      accent={bot}
       phase={phase}
       status={status}
       lines={turnsCallLines(messages, earlier.current)}

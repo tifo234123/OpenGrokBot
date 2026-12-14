@@ -3,6 +3,7 @@ import { Mic, MicOff, PhoneOff, Settings } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { botAccentStyle, type AccentBot } from "@/lib/bot-accent";
 import type { MausColor } from "@/lib/mascot";
 import type { CallLine } from "@/lib/call-transcript";
 import { reducedMotion } from "../MenuMotion";
@@ -30,6 +31,8 @@ export interface CallCardProps {
   keysHint?: string;
   /** The bot's colour; a room's call has none and takes the accent. */
   tint?: MausColor;
+  /** The bot whose call this is: its screen, a portal outside the chat, takes that bot's accent pair. */
+  accent?: AccentBot;
   botName: string;
   avatar: ReactNode;
   /** The mascot on the full call screen; `idle` is set while the call is silent, for a mascot at rest that blinks now and
@@ -64,11 +67,6 @@ export interface CallCardProps {
 const title = (control: CallCardControl) => (control.chord ? `${control.label} (${control.chord.text})` : control.label);
 const PULL_OPENS_PX = 32;
 
-/** The bot's colour on a surface outside the chat, which sets `--bot-accent` only within itself. */
-function callAccentStyle(tint: MausColor | undefined): CSSProperties | undefined {
-  return tint ? ({ "--call-tint": `var(--identity-${tint})`, "--bot-accent": `var(--identity-${tint})` } as CSSProperties) : undefined;
-}
-
 const SHADE_OUT_MS = 450;
 const BAR_OUT_MS = 300;
 
@@ -77,7 +75,7 @@ type Screen = "closed" | "open" | "closing";
 /** A call as a glass bar under the chat's header: the bot's mascot, its voice as a line, and the call's round buttons.
  * Pulling its grabber down, clicking it or pressing the down arrow on it drops the full call screen over the chat. */
 export const CallCard = forwardRef<HTMLDivElement, CallCardProps>(function CallCard({
-  label, keysHint, tint, botName, avatar, screenAvatar, announce, state = "", startedAt, level, speaking, muted, ending = false, lines,
+  label, keysHint, tint, accent, botName, avatar, screenAvatar, announce, state = "", startedAt, level, speaking, muted, ending = false, lines,
   live = "", hint = "", mute, hangUp, settings, leading, children, dataset,
 }, ref) {
   const style = tint ? ({ "--call-tint": `var(--identity-${tint})` } as CSSProperties) : undefined;
@@ -255,7 +253,7 @@ export const CallCard = forwardRef<HTMLDivElement, CallCardProps>(function CallC
         <CallScreen
           id={screenId}
           label={label}
-          style={callAccentStyle(tint)}
+          style={{ ...style, ...botAccentStyle(accent) }}
           botName={botName}
           avatar={screenAvatar ?? (() => avatar)}
           quiet={!speaking && callWaveMode(level, speaking) === "quiet"}
