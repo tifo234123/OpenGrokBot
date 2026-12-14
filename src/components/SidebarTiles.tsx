@@ -1,5 +1,5 @@
 import { Crown, Loader2, Phone } from "lucide-react";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import { BOT_ROW_DRAG_TYPE } from "@/lib/sidebar-bot-drop";
 import { setPinnedCircleOrder } from "@/lib/sidebar-preferences";
 import { stateForBot } from "@/lib/mascot";
 import { useShowThreads } from "@/lib/thread-preferences";
-import { api, openBotRow, type Bot } from "@/state/store";
+import { api, openBotRow, type Action, type Bot } from "@/state/store";
 
 import { BotAvatar } from "./Avatar"; import { useMotionBeat } from "./mascot-beat";
 import { botTooltip } from "./BotModelBadge";
@@ -25,13 +25,19 @@ import { useBotUnread } from "./unread-notice";
 
 const RING = "ring-2 ring-[var(--tile)]";
 
+export function renameBot(dispatch: Dispatch<Action>, botId: string, name: string) {
+  if (window.ogb?.remoteClient?.active !== true) return dispatch({ type: "updateBot", botId, patch: { name } });
+  void api(`/api/bots/${botId}/profile`, { method: "PATCH", body: JSON.stringify({ name }) })
+    .then(({ bot: updated }) => dispatch({ type: "botPatched", bot: updated }))
+    .catch((cause) => dispatch({ type: "error", message: cause instanceof Error ? cause.message : String(cause) }));
+}
+
 type TileProps = BotRowProps & PinnedCircleDragProps & { primary?: boolean };
 
 export const SidebarBotTile = memo(function SidebarBotTile({ primary = false, drag, dragging, drop, prevId, nextId, ...row }: TileProps) {
   const { bot, selected, deleting, mascotMotion, pendingQueued, instances, liveCall, dispatch, onMenu, renameRequest } = row;
   const showThreads = useShowThreads();
   const liveMedia = useLiveMedia();
-  const remoteClient = typeof window !== "undefined" && window.ogb?.remoteClient?.active === true;
   const [renaming, setRenaming] = useState(false);
   const visible = useVisibleMessages(bot);
   const { waiting, working, failed, teammateWait, queued } = sidebarBotStatus(bot, pendingQueued, visible);
@@ -42,12 +48,6 @@ export const SidebarBotTile = memo(function SidebarBotTile({ primary = false, dr
   const label = [bot.name, bot.chiefOfStaff ? t("sidebar.bot.chiefOfStaff") : "", onLiveCall ? t("call.live.badge") : "", status, unread ? t("task.unread") : ""].filter(Boolean).join(" · ");
   const reorder = pinnedCircleDragHandlers(bot.id, { drag, dragging, prevId, nextId });
   const open = () => openBotRow(dispatch, bot, showThreads, selected);
-  const rename = (name: string) => {
-    if (!remoteClient) return dispatch({ type: "updateBot", botId: bot.id, patch: { name } });
-    void api(`/api/bots/${bot.id}/profile`, { method: "PATCH", body: JSON.stringify({ name }) })
-      .then(({ bot: updated }) => dispatch({ type: "botPatched", bot: updated }))
-      .catch((cause) => dispatch({ type: "error", message: cause instanceof Error ? cause.message : String(cause) }));
-  };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (renaming) return;
     if (event.key === "Enter" || event.key === " ") {
@@ -121,7 +121,7 @@ export const SidebarBotTile = memo(function SidebarBotTile({ primary = false, dr
           value={bot.name}
           editRequest={renameRequest}
           title={tooltip}
-          onCommit={rename}
+          onCommit={(name) => renameBot(dispatch, bot.id, name)}
           onEditingChange={setRenaming}
           className="min-w-0 truncate text-center text-[12px] leading-4 text-ink"
           inputClassName="w-full rounded bg-inset px-1 text-center text-[12px] leading-4"
@@ -131,9 +131,9 @@ export const SidebarBotTile = memo(function SidebarBotTile({ primary = false, dr
   );
 });
 
-/** How much of the grid's ends a framed window's corner takes (Sidebar's corner row): the rail's button at its left, Inbox,
- * Search and New at its right. */
-const CORNER_CLEAR = { left: 40, right: 112 } as const;
+/** How much of the grid's ends a framed window's corner takes (Sidebar's corner row): the rail's button at its left, Home,
+ * Inbox, Search and New at its right. */
+const CORNER_CLEAR = { left: 40, right: 148 } as const;
 
 type Edges = { left: number; right: number };
 

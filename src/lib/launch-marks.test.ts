@@ -55,6 +55,16 @@ describe("the page's launch marks", () => {
     expect(JSON.stringify(state.posts)).not.toMatch(/acme|token|google|fly\.dev|https?:/);
   });
 
+  it("count the bot list as drawn when its bots are Home's tiles, as on a narrow window in Simple mode", () => {
+    const state = page();
+    state.clock = 210;
+    state.present.add("[data-home-tile]");
+    state.changed();
+    state.clock = GIVE_UP_AFTER_MS;
+    state.timers[0]!.run();
+    expect(state.posts[0]!.marks.sidebarDrawn).toBe(210);
+  });
+
   it("go without a chat mark when no chat is drawn in time, and a chat already drawn is seen at once", () => {
     const none = page();
     none.clock = GIVE_UP_AFTER_MS;

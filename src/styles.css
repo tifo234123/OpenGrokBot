@@ -20,6 +20,7 @@
 @import "./styles/computer-view.css";
 @import "./styles/bot-settings.css";
 @import "./styles/answers.css";
+@import "./styles/home.css";
 
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover
@@ -3880,17 +3881,21 @@ button:disabled.bg-danger {
    chevron or icon overlay would otherwise drag over the field. A modal's
    full-window backdrop is cut out with its dialog, so a press on it over a
    header still closes the dialog instead of moving the window. The
-   full-screen live desktop covers the headers beneath it the same way. */
+   full-screen live desktop covers the headers beneath it the same way, and
+   so do Simple's Home, its banner and the launch splash. */
 [data-window-drag] :has(> :is(select, input)),
 [data-window-drag] :is(button, a[href], input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], [role="slider"], [role="separator"], [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])),
 :is([role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]),
 .fixed:has(> :is([role="dialog"], [role="alertdialog"], [aria-modal="true"])),
 [data-browser-transport],
-[data-live-desktop][data-expanded] {
+[data-live-desktop][data-expanded],
+[data-home-view],
+[data-home-banner],
+[data-launch-splash] {
   -webkit-app-region: no-drag;
 }
 
-/* Simple's sidebar in the window frame: the rail's button, Inbox, Search and New sit in its top corner
+/* Simple's sidebar in the window frame: the rail's button, Home, Inbox, Search and New sit in its top corner
    (Sidebar's corner row), and the bot tiles rise beside them while their first
    row leaves the corner free (SidebarTileGrid measures it). */
 [data-sidebar-top-row="corner"] + [data-sidebar-tiles][data-beside-corner] {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useBotListDrawer, type DrawerPlace } from "./use-bot-list-drawer";
 
 const START: DrawerPlace = { selectedId: "scout", botThread: "private", groupThread: undefined, view: "chat", pluginsOpen: false, settingsOpen: false };
@@ -168,4 +168,68 @@ it("comes back from the apps page reached from the list, and stays open as the p
   await press("[data-back]");
   await show(START);
   expect(expanded(), "closing the apps page is not going somewhere").toBe("true");
+});
+
+describe("Home's push and pop on a phone in Simple mode", () => {
+  let runs: Array<string | null>;
+
+  beforeEach(() => {
+    runs = [];
+    localStorage.setItem("omb-advanced-mode", "0");
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767.98px)", addEventListener: () => {}, removeEventListener: () => {} }));
+    Object.defineProperty(document, "startViewTransition", { configurable: true, value: (update: () => void) => {
+      runs.push(document.documentElement.getAttribute("data-home-nav"));
+      update();
+      return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} };
+    } });
+  });
+  afterEach(() => {
+    delete (document as { startViewTransition?: unknown }).startViewTransition;
+    document.documentElement.removeAttribute("data-home-nav");
+    localStorage.clear();
+  });
+
+  it("pops to Home from a chat and pushes into the chat picked there", async () => {
+    await press('[aria-label="Open bot list"]');
+    expect(runs).toEqual(["pop"]);
+    await show({ ...START, selectedId: "other" });
+    expect(expanded()).toBe("false");
+    expect(runs).toEqual(["pop", "push"]);
+  });
+
+  it.each([
+    ["another page", { view: "routines" }],
+    ["the apps page", { pluginsOpen: true }],
+    ["a bot's settings", { settingsOpen: true }],
+  ] as const)("leaves Home for %s with no transition", async (_where, change) => {
+    await press('[aria-label="Open bot list"]');
+    await show({ ...START, ...change });
+    expect(expanded()).toBe("false");
+    expect(runs).toEqual(["pop"]);
+  });
+
+  it("runs none for the back button, either way", async () => {
+    await press('[aria-label="Open bot list"]');
+    await press("[data-back]");
+    expect(expanded()).toBe("false");
+    await press('[aria-label="Open bot list"]');
+    await show({ ...START, selectedId: "other" });
+    await press("[data-back]");
+    expect(expanded()).toBe("true");
+    expect(runs).toEqual(["pop", "pop", "push"]);
+  });
+
+  it("runs none over a page that is not a chat", async () => {
+    await show({ ...START, view: "routines" });
+    await press('[aria-label="Open bot list"]');
+    await press('[data-row="close"]');
+    expect(runs).toEqual([]);
+  });
+
+  it("runs none where the list sits beside the chat", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    await press('[aria-label="Open bot list"]');
+    await show({ ...START, selectedId: "other" });
+    expect(runs).toEqual([]);
+  });
 });

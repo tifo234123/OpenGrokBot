@@ -763,6 +763,7 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
         ) : iconOnly ? (
           <span
             ref={triggerRef}
+            data-home-glass={circle || undefined}
             className={cn(
               "relative flex items-center justify-center rounded-xl transition-colors",
               rail ? "size-10" : "size-[46px]",

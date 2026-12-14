@@ -52,6 +52,7 @@ import { PHONE_LAYOUT } from "@/lib/use-media-query";
 import { BotContextMenu, BotListItem, Sidebar, TeamMenuItems } from "./Sidebar";
 const drawSidebar = (Sidebar as unknown as { type: (props: import("react").ComponentProps<typeof Sidebar>) => import("react").ReactNode }).type;
 import { NEW_DEPARTMENT } from "./SidebarBotDrag";
+import { HomeBotGrid } from "./home/HomeBotGrid";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { TeamDialog } from "./lazy-screens";
@@ -142,6 +143,28 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe("the phone's bot list", () => {
+  const tiled = () => render().filter((node) => node.type === HomeBotGrid).flatMap((node) => (node.props.bots as Bot[]).map((one) => one.id));
+
+  it("draws every bot as a Home tile in Simple mode, and none as a list row", () => {
+    fixture.phone = true;
+    expect(tiled()).toEqual(["atlas", "bea", "cleo", "dodo", "echo"]);
+    expect(listed()).toEqual([]);
+  });
+
+  it("keeps its list rows in Advanced mode, with no Home tile", () => {
+    fixture.phone = true;
+    fixture.advanced = true;
+    expect(tiled()).toEqual([]);
+    expect(listed()).toEqual(["atlas", "bea", "cleo", "dodo", "echo"]);
+  });
+
+  it("keeps its list rows at desktop widths in Simple mode, with no Home tile", () => {
+    expect(tiled()).toEqual([]);
+    expect(listed()).toEqual(["atlas", "bea", "cleo", "dodo", "echo"]);
+  });
+});
 
 describe("Simple's sidebar before anyone drags", () => {
   it("looks as it did: the same sections and rows, nothing marked, each row ready to drag", () => {
