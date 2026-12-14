@@ -105,6 +105,7 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
   transcriptShown = true,
   hasMore = false,
   rests,
+  easeArrivals = false,
 }: {
   ownerId: string;
   threadId: string;
@@ -114,6 +115,8 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
   hasMore?: boolean;
   /** A card work rests on until the person answers it; the newest one stays drawn when the window has left it behind. */
   rests?: (row: T) => boolean;
+  /** Rows arriving at the end scroll into view with an ease instead of landing at once (Simple mode). */
+  easeArrivals?: boolean;
 }) {
   const focusMessage = useStoreSelector((state) => state.focusMessage);
   const olderPending = useStoreSelector((state) => Boolean(state.loadingOlder[threadId]));
@@ -255,8 +258,12 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
 
   const [, setFollowShown] = useState(follow);
   const navigationCount = useRef(0);
-  // A reply streaming in is followed smoothly; anything else (a switch, history loading, a sent message) lands at once.
-  const smoothFollow = useCallback(() => hasLiveReply(threadId) && !reducedMotion(), [threadId]);
+  // A reply streaming in is followed smoothly, and with easeArrivals so is any new row; anything else (a switch,
+  // history loading) lands at once.
+  const smoothFollow = useCallback((): boolean | "arrival" => {
+    const smooth = hasLiveReply(threadId) || (easeArrivals && "arrival");
+    return smooth && !reducedMotion() ? smooth : false;
+  }, [threadId, easeArrivals]);
   const followEvent = useCallback((event: TranscriptFollowEvent) => {
     const before = followNow.current.follow;
     const after = transitionTranscriptFollow(before, event);
@@ -347,12 +354,20 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
 
   // Before paint, so a conversation opens at its end with no frame elsewhere. `follow` is omitted on purpose: re-arming
   // only arms future content and never scrolls.
+  const pinned = useRef<{ key: string; length: number } | null>(null);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+    const before = pinned.current;
+    pinned.current = { key: transcriptKey, length: messages.length };
     if (!followRef.current) return noteLeftEnd();
-    haltBottomChase(el);
-    el.scrollTo({ top: el.scrollHeight });
+    // A row arriving in the conversation already on screen glides in; opening one still lands at its end at once.
+    const arrived = easeArrivals && before?.key === transcriptKey && messages.length > before.length && !reducedMotion();
+    if (arrived) followBottomGrowth(el, true, "arrival");
+    else {
+      haltBottomChase(el);
+      el.scrollTo({ top: el.scrollHeight });
+    }
     lastTop.current = el.scrollTop;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pinOn is the caller's dependency list
   }, [transcriptKey, messages.length, laterCount > 0, ...pinOn]);

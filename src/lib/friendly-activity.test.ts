@@ -7,28 +7,29 @@ const running = (name: string, extra: Partial<NonNullable<Message["tool"]>> = {}
   ({ id: "m", role: "bot", kind: "activity", at: 1, tool: { name, ...extra } });
 
 describe("Simple mode's working line", () => {
-  it("says something friendly while nothing is reported, rotating through a few", () => {
-    expect(friendlyNowPhrases(null).phrases).toEqual(["Thinking it through", "Mulling it over", "Working on it", "Chipping away"]);
-    expect(friendlyNowPhrases({ activity: "thinking" }).phrases[0]).toBe("Thinking it through");
+  it("says one word, Thinking, while nothing is reported, under the generic phase that draws dots", () => {
+    expect(friendlyNowPhrases(null)).toEqual({ phase: "friendly:generic", phrases: ["Thinking"] });
+    expect(friendlyNowPhrases({ activity: "thinking" })).toEqual({ phase: "friendly:generic", phrases: ["Thinking"] });
+    expect(friendlyNowPhrases({ activity: "connecting" }), "the engine starting up").toEqual({ phase: "friendly:generic", phrases: ["Thinking"] });
   });
 
-  it("names the kind of work in plain words, never a file name or size", () => {
+  it("names the kind of work in one plain phrase, never a file name or size", () => {
     expect(friendlyNowPhrases({ activity: "reply" }).phrases).toEqual(["Typing…"]);
-    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }).phrases).toEqual(["Working on it", "Chipping away"]);
+    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }).phrases).toEqual(["Working on it"]);
     expect(friendlyNowPhrases({ activity: "write", file: "scrape.py", bytes: 14_000, itemId: "w" }).phrases).toEqual(["Writing some code"]);
     expect(friendlyNowPhrases({ activity: "read", file: "notes.md", itemId: "r" }).phrases).toEqual(["Digging around"]);
     expect(friendlyNowPhrases({ activity: "web", itemId: "s" }).phrases).toEqual(["Digging around"]);
-    expect(friendlyNowPhrases(null, running("Bash")).phrases).toEqual(["Working on it", "Chipping away"]);
+    expect(friendlyNowPhrases(null, running("Bash")).phrases).toEqual(["Working on it"]);
     expect(friendlyNowPhrases(null, running("mcp__computer__click")).phrases).toEqual(["Clicking around"]);
     expect(friendlyNowPhrases(null, running("delegate_bot")).phrases).toEqual(["Checking in with the team"]);
   });
 
   it("reads a step by its tool, not the narration the server writes for calls", () => {
-    expect(friendlyNowPhrases(null, running("Bash", { spoken: "running a command" })).phrases).toEqual(["Working on it", "Chipping away"]);
+    expect(friendlyNowPhrases(null, running("Bash", { spoken: "running a command" })).phrases).toEqual(["Working on it"]);
   });
 
   it("says the search or page by name, and never a command or file name", () => {
-    expect(friendlyNowPhrases({ activity: "command", itemId: "x", target: "scrape.py" }).phrases).toEqual(["Working on it", "Chipping away"]);
+    expect(friendlyNowPhrases({ activity: "command", itemId: "x", target: "scrape.py" }).phrases).toEqual(["Working on it"]);
     expect(friendlyNowPhrases({ activity: "web", itemId: "s", target: "Acme construction leads" }).phrases).toEqual(["Searching the web for “Acme construction leads”"]);
     expect(friendlyNowPhrases(null, running("WebFetch", { step: { activity: "fetch", target: "linkedin.com" } })).phrases).toEqual(["Reading linkedin.com"]);
     expect(friendlyNowPhrases(null, running("Write", { step: { activity: "write", target: "report.md" } })).phrases).toEqual(["Writing it up"]);
@@ -42,7 +43,7 @@ describe("Simple mode's working line", () => {
     expect(toolService("Bash")).toBeNull();
     expect(toolService(`mcp__${"a-".repeat(40)}`)).toBeNull();
     expect(friendlyNowPhrases(null, running("mcp__notion__search")).phrases).toEqual(["Working in Notion"]);
-    expect(friendlyNowPhrases(null, running(`mcp__${"a-".repeat(40)}`)).phrases).toEqual(["Thinking it through", "Mulling it over", "Working on it", "Chipping away"]);
+    expect(friendlyNowPhrases(null, running(`mcp__${"a-".repeat(40)}`)).phrases).toEqual(["Thinking"]);
   });
 
   it("says what a page or write-up makes, never the file's name", () => {
@@ -52,7 +53,7 @@ describe("Simple mode's working line", () => {
     expect(friendlyNowPhrases(null, running("Write", { step: { activity: "write", target: "plan.docx" } })).phrases).toEqual(["Writing it up"]);
     expect(friendlyNowPhrases({ activity: "write", file: "build.py", itemId: "w" }).phrases).toEqual(["Writing some code"]);
     // The engine's report wins over a call still showing in the chat, as for the rest of the line.
-    expect(friendlyNowPhrases({ activity: "thinking" }, running("Write", { step: { activity: "write", target: "page.html" } })).phrases[0]).toBe("Thinking it through");
+    expect(friendlyNowPhrases({ activity: "thinking" }, running("Write", { step: { activity: "write", target: "page.html" } })).phrases[0]).toBe("Thinking");
     // The bot's own notes, a project's files and plain text are not a write-up for the person.
     for (const file of ["MEMORY.md", "SOUL.md", "README.md", "notes.md", "todo.md", "2026-11-26.md", ".plan.md", "requirements.txt", "robots.txt", "notes.txt"]) {
       expect(friendlyNowPhrases({ activity: "write", file, itemId: "w" }).phrases, file).toEqual(["Writing some code"]);
@@ -69,13 +70,12 @@ describe("Simple mode's working line", () => {
   it("names the conversation's work in place of words that only name the tool", () => {
     const subject = "Lisbon food trip";
     const work = "Working on Lisbon food trip";
-    // The work leads, and the usual words still rotate after it so a long turn's line never sits still.
-    expect(friendlyNowPhrases(null, undefined, subject)).toEqual({ phase: "friendly:task:Lisbon food trip",
-      phrases: [work, "Thinking it through", "Mulling it over", "Working on it", "Chipping away"] });
-    expect(friendlyNowPhrases({ activity: "thinking" }, undefined, subject).phrases[0]).toBe(work);
-    expect(friendlyNowPhrases({ activity: "write", file: "build.py", itemId: "w" }, undefined, subject).phrases).toEqual([work, "Writing some code"]);
-    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }, undefined, subject).phrases).toEqual([work, "Working on it", "Chipping away"]);
-    expect(friendlyNowPhrases(null, running("Bash"), subject).phrases).toEqual([work, "Working on it", "Chipping away"]);
+    // With no step running it is still the generic Thinking.
+    expect(friendlyNowPhrases(null, undefined, subject)).toEqual({ phase: "friendly:generic", phrases: ["Thinking"] });
+    expect(friendlyNowPhrases({ activity: "thinking" }, undefined, subject).phrases).toEqual(["Thinking"]);
+    expect(friendlyNowPhrases({ activity: "write", file: "build.py", itemId: "w" }, undefined, subject)).toEqual({ phase: "friendly:task:Lisbon food trip", phrases: [work] });
+    expect(friendlyNowPhrases({ activity: "command", itemId: "x" }, undefined, subject).phrases).toEqual([work]);
+    expect(friendlyNowPhrases(null, running("Bash"), subject).phrases).toEqual([work]);
     // What says more than the tool stays: a page, a search, a reply, a service, the team.
     expect(friendlyNowPhrases({ activity: "write", file: "lisbon.html", itemId: "w" }, undefined, subject).phrases).toEqual(["Putting the page together"]);
     expect(friendlyNowPhrases({ activity: "web", itemId: "s", target: "pastelarias Belém" }, undefined, subject).phrases).toEqual(["Searching the web for “pastelarias Belém”"]);

@@ -40,20 +40,26 @@
   .turn-presence .turn-settle .gloss-body { animation: none; }
 }
 
-/* Simple mode's phrase may wrap to a second line; the sheen's brighter copy clamps the same way. */
-.turn-phrase-wrap .thinking-sheen > span::before {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: break-word;
+/* Simple mode's label swap: opacity only, no slide. */
+@keyframes turn-label-in {
+  from { opacity: 0; }
 }
+@keyframes turn-label-out {
+  to { opacity: 0; }
+}
+.turn-label-in { animation: turn-label-in 250ms linear both; }
+.turn-label-out { animation: turn-label-out 250ms linear both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .turn-sprout, .turn-settle, .turn-step-in,
+  .turn-sprout, .turn-settle, .turn-step-in, .turn-label-in, .turn-label-out,
   .turn-presence[data-phase="out"] :is([data-turn-status], [data-turn-trail]) { animation: none; }
 }
-:root[data-reduced-motion="true"] :is(.turn-sprout, .turn-settle, .turn-step-in, .turn-mascot-in, .turn-mascot-out, .turn-answer),
+:root[data-reduced-motion="true"] :is(.turn-sprout, .turn-settle, .turn-step-in, .turn-mascot-in, .turn-mascot-out, .turn-answer, .turn-label-in, .turn-label-out),
 :root[data-reduced-motion="true"] .turn-presence :is([data-turn-status], [data-turn-trail], .gloss-eyes, .gloss-body) {
   animation: none !important;
 }
 :root[data-reduced-motion="true"] .turn-presence .thinking-sheen { display: none; }
+:root[data-reduced-motion="true"] .turn-label-out { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .turn-label-out { display: none; }
+}

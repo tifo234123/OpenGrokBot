@@ -334,8 +334,8 @@ describe("a place that is not answering", () => {
     expect(q(group(MINI))?.dataset.placeDimmed).toBe("true");
     expect(q(group("cloud"))?.dataset.placeDimmed).toBeUndefined();
     expect(q(`[data-sidebar-bot-row="${MINI}:forge"]`)?.getAttribute("aria-label") ?? q(`[data-sidebar-bot-row="${MINI}:forge"] [aria-label]`)?.getAttribute("aria-label") ?? "").not.toContain("Working");
-    expect(q(`[data-sidebar-bot-row="${MINI}:forge"] [data-activity="working"], [data-sidebar-bot-row="${MINI}:forge"] .bg-success`)).toBeNull();
-    expect(q('[data-sidebar-bot-row="cloud:atlas"] .bg-success, [data-sidebar-bot-row="cloud:atlas"] [data-activity="working"]'), "a place that answers still shows its work").not.toBeNull();
+    expect(q(`[data-sidebar-bot-row="${MINI}:forge"] [data-activity="working"], [data-sidebar-bot-row="${MINI}:forge"] .bg-success, [data-sidebar-bot-row="${MINI}:forge"] [data-mascot-dots="dots"]`)).toBeNull();
+    expect(q('[data-sidebar-bot-row="cloud:atlas"] [data-mascot-dots="dots"]'), "a place that answers still shows its work").not.toBeNull();
     expect(q(`[data-place-header="${MINI}"] [data-place-new-bot]`), "no new bot on a place that is away").toBeNull();
   });
 

@@ -12,6 +12,8 @@ type ChaseScroller = BottomFollowScroller & { scrollTop: number; clientHeight: n
 
 interface Chase {
   raf: number;
+  /** A timed glide: when it started and from where; a chase without one closes a share of the gap each frame. */
+  ease?: { from: number; start: number };
   /** Where the chase has got to, unrounded: a scroller that snaps scrollTop to device pixels would stall a chase that read it back. */
   pos: number;
   /** scrollTop as last read after the chase's own write; anything else moving it ends the chase. */
@@ -27,6 +29,9 @@ const CHASE_RATE = 40;
 const MAX_CHASE_FRAMES = 120;
 /** Growth past this share of the view lands at once instead of a long glide. */
 const SNAP_SHARE = 0.75;
+/** A row arriving at the end of a Simple-mode transcript scrolls into view over this long, easing out. */
+export const ARRIVAL_SCROLL_MS = 350;
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 
 const devicePixel = () => 1 / (typeof window !== "undefined" && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1);
 const bottomOf = (scroller: ChaseScroller) => Math.max(0, scroller.scrollHeight - scroller.clientHeight);
@@ -61,7 +66,11 @@ function step(scroller: ChaseScroller, chase: Chase, now: number): void {
   const dt = Math.min(Math.max(now - chase.lastTime, 4), 64) / 1000;
   chase.lastTime = now;
   chase.frames += 1;
-  chase.pos = Math.min(target, chase.pos + Math.max(remaining * (1 - Math.exp(-CHASE_RATE * dt)), pixel));
+  if (chase.ease) {
+    const progress = Math.min(1, (now - chase.ease.start) / ARRIVAL_SCROLL_MS);
+    if (progress >= 1) return land(scroller);
+    chase.pos = chase.ease.from + (target - chase.ease.from) * easeOutCubic(progress);
+  } else chase.pos = Math.min(target, chase.pos + Math.max(remaining * (1 - Math.exp(-CHASE_RATE * dt)), pixel));
   scroller.scrollTop = chase.pos;
   const after = scroller.scrollTop;
   if (after === top || chase.pos >= target) return land(scroller);
@@ -69,10 +78,11 @@ function step(scroller: ChaseScroller, chase: Chase, now: number): void {
   chase.raf = requestAnimationFrame((time) => step(scroller, chase, time));
 }
 
-/** Keeps a following transcript at its end as it grows: at once, or, with `smooth` (a reply streaming in), by a glide
- * that closes most of the gap each frame and stops when it arrives, when the scroller stops moving, or when anything
- * else moves it. Returns whether it followed. */
-export function followBottomGrowth(scroller: BottomFollowScroller, following: boolean, smooth = false): boolean {
+/** Keeps a following transcript at its end as it grows: at once; with `smooth` (a reply streaming in) by a glide that
+ * closes most of the gap each frame; or with `"arrival"` by an ease-out over `ARRIVAL_SCROLL_MS` toward the end as it
+ * stands each frame. A glide stops when it arrives, when the scroller stops moving, or when anything else moves it.
+ * Returns whether it followed. */
+export function followBottomGrowth(scroller: BottomFollowScroller, following: boolean, smooth: boolean | "arrival" = false): boolean {
   if (!following) {
     haltBottomChase(scroller);
     return false;
@@ -93,7 +103,9 @@ export function followBottomGrowth(scroller: BottomFollowScroller, following: bo
   }
   if (active) active.frames = 0;
   if (gap <= devicePixel() / 2 || active) return true;
-  const chase: Chase = { raf: 0, pos: scroller.scrollTop, seen: scroller.scrollTop, lastTime: performance.now(), frames: 0 };
+  const start = performance.now();
+  const chase: Chase = { raf: 0, pos: scroller.scrollTop, seen: scroller.scrollTop, lastTime: start, frames: 0,
+    ...(smooth === "arrival" ? { ease: { from: scroller.scrollTop, start } } : {}) };
   chases.set(scroller, chase);
   chase.raf = requestAnimationFrame((time) => step(scroller, chase, time));
   return true;

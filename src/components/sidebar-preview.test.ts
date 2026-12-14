@@ -11,6 +11,12 @@ const screen = () => message({ kind: "screen", png: "frame", mime: "image/jpeg" 
 const bot = { id: "ada", name: "Ada", messages: [], busy: false } as unknown as Bot;
 
 describe("sidebar previews", () => {
+  it("reads Typing… while the bot works in Simple mode and Working… in Advanced", () => {
+    const busy = { ...bot, busy: true } as Bot;
+    expect(botPreview(busy, [message({ text: "Earlier answer" })], [], false)).toBe("Typing…");
+    expect(botPreview(busy, [message({ text: "Earlier answer" })], [], true)).toBe("Working…");
+  });
+
   it("says what a waiting bot waits for when it handed the person a step, and the plain wait otherwise", () => {
     const waiting = { ...bot, activity: "waiting-on-you" } as Bot;
     const step = (instruction: string, fields: object = {}) => message({ kind: "signin", signIn: { url: "", site: "", place: "browser", instruction, ...fields } } as Partial<Message>);

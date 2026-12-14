@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { EFFECTS, type CursorState } from "./CursorAvatar";
 import {
   FULL_FRAME_MS,
+  GLANCE_GAP_MS,
+  GLANCE_SPOTS,
+  glanceRandom,
   GLYPH_EASE_MS,
+  nextGlance,
   MOTION,
   SMALL_MASCOT_PX,
   SMOOTH_STEP_PX,
@@ -100,5 +104,24 @@ describe("mascot cadence", () => {
     expect(start).toBeGreaterThan(0);
     expect(delay("idle", 16, { faceUnitsPerMs: start })).toBeLessThan(Infinity);
     expect(morphUnitsPerMs(0, 0.99, 7, 40)).toBeLessThan(start / 50);
+  });
+});
+
+describe("the synced idle glance", () => {
+  it("moves to another spot after 1 to 3s, the same sequence for the same seed", () => {
+    const first = glanceRandom(7), second = glanceRandom(7);
+    let spot = 0;
+    for (let i = 0; i < 200; i++) {
+      const next = nextGlance(first, spot);
+      expect(nextGlance(second, spot)).toEqual(next);
+      expect(next.spot).not.toBe(spot);
+      expect(next.spot).toBeGreaterThanOrEqual(0);
+      expect(next.spot).toBeLessThan(GLANCE_SPOTS.length);
+      expect(next.holdMs).toBeGreaterThanOrEqual(1000);
+      expect(next.holdMs).toBeLessThanOrEqual(3000);
+      spot = next.spot;
+    }
+    expect(GLANCE_GAP_MS).toEqual([1000, 3000]);
+    expect(GLANCE_SPOTS[0]).toEqual([0, 0]);
   });
 });

@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
-import { FRAME_SLACK_MS, FULL_FRAME_MS } from "./mascot-motion";
+import { FRAME_SLACK_MS, FULL_FRAME_MS, GLANCE_SPOTS, glanceRandom, nextGlance } from "./mascot-motion";
 
 export type MascotFrame = (now: number) => number;
 
@@ -183,4 +183,44 @@ export function put(el: Element, name: string, value: string | null): void {
   if (name === "opacity") (el as SVGElement).style.opacity = value ?? "";
   else if (value === null) el.removeAttribute(name);
   else el.setAttribute(name, value);
+}
+
+export const GLANCE_SEED = 0x5eed;
+let glanceUsers = 0;
+let glanceTimer: ReturnType<typeof setTimeout> | undefined;
+
+function startGlance(root: HTMLElement): void {
+  const random = glanceRandom(GLANCE_SEED);
+  let spot = 0;
+  const step = () => {
+    const next = nextGlance(random, spot);
+    spot = next.spot;
+    const [x, y] = GLANCE_SPOTS[spot]!;
+    root.style.setProperty("--mascot-glance-x", `${x}px`);
+    root.style.setProperty("--mascot-glance-y", `${y}px`);
+    glanceTimer = setTimeout(step, next.holdMs);
+  };
+  root.setAttribute("data-mascot-glance", "");
+  glanceTimer = setTimeout(step, nextGlance(random, spot).holdMs);
+}
+
+function stopGlance(root: HTMLElement): void {
+  clearTimeout(glanceTimer);
+  glanceTimer = undefined;
+  root.removeAttribute("data-mascot-glance");
+  root.style.removeProperty("--mascot-glance-x");
+  root.style.removeProperty("--mascot-glance-y");
+}
+
+/** While any caller has it on, every mascot's eyes on the page glance together: one timer and one pair of CSS
+ * variables on the root, read by the stylesheet, so a long list of avatars costs nothing per frame. */
+export function useSyncedGlance(on: boolean): void {
+  useEffect(() => {
+    if (!on || typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (glanceUsers++ === 0) startGlance(root);
+    return () => {
+      if (--glanceUsers === 0) stopGlance(root);
+    };
+  }, [on]);
 }

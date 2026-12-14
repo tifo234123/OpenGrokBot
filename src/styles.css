@@ -12,6 +12,7 @@
 @import "./styles/motion.css";
 @import "./agent-cursor.css";
 @import "./styles/turn-status.css";
+@import "./styles/mascot-dots.css";
 @import "./styles/call.css";
 @import "./styles/chat-thread.css";
 @import "./styles/create-bot.css";

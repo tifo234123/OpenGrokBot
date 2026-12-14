@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotAnnouncement, InstanceInfo, Message } from "@/state/store";
+import { REPLY_HOLD_MS } from "@/state/held-reply";
 
 vi.mock("./DesktopCapabilities", async (importOriginal) => ({
   ...await importOriginal<typeof import("./DesktopCapabilities")>(),
@@ -144,6 +145,8 @@ describe("a long chat on screen", () => {
     await send({ kind: "bot", bot: { ...announced("b", "Bea"), busy: true, activity: "working" } });
     await runtime("b-thread", { type: "turn.started" });
     await say("b-thread", "Streaming ");
+    await new Promise((resolve) => setTimeout(resolve, REPLY_HOLD_MS + 50));
+    await settle();
     expect(liveRow()?.textContent).toContain("Streaming");
     const mark = renderMark();
     for (let word = 0; word < 20; word++) await say("b-thread", `word${word} `);

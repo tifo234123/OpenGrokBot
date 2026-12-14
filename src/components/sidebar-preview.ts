@@ -26,7 +26,7 @@ export function lastPreviewable<T extends { kind: string }>(messages: readonly T
 export function botPreview(bot: Bot, visible: Message[], instances: InstanceInfo[], advanced: boolean): string {
   if (bot.activity === "waiting-on-you") return waitingPreview(visible);
   if (bot.waitingForTeammates) return t("sidebar.preview.waitingOnTeammate");
-  if (bot.busy) return t("sidebar.preview.working");
+  if (bot.busy) return t(advanced ? "sidebar.preview.working" : "chat.typing");
   return lastLine(bot, visible, instances, advanced);
 }
 
