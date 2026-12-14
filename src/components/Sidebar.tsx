@@ -31,7 +31,7 @@ import { nextRename } from "@/lib/rename";
 import { useDesktopCapabilities, windowFramed } from "./DesktopCapabilities";
 import { MIN_QUERY } from "@/lib/search-hit";
 import { useDepartmentManageCheck, useDepartmentOpenCheck } from "@/lib/use-department-lead"; import { departmentRoomShown, openDepartmentRoom, SidebarDepartmentDialogs, TeamHubDefaultRow, type DefaultGroupRowDraw } from "./DefaultGroupRow"; import { ImportDialog, ShareTemplateDialog, TeamDialog, TeamLibraryPanel, TeamSettingsDialog } from "./lazy-screens";
-import { SidebarNewChatPanel } from "./SidebarNewChatPanel";
+import { SidebarNewChatPanel } from "./SidebarNewChatPanel"; import { NewChatRow } from "./new-chat/NewChatRow"; import { composing, startCompose, useCompose } from "./new-chat/compose-state";
 import { openCommandPalette } from "./CommandPalette";
 import { RenameTitle } from "./RenameTitle";
 import { BotProjectDialog, FolderActions, FolderIcon, navigateThreadMenu } from "./BotProjects";
@@ -144,7 +144,7 @@ export const GroupListItem = memo(function GroupListItem({ group, viewerEmail, d
   const store = useStoreRef(), { dispatch } = store;
   const bots = useStoreSelector((s) => s.bots, sameDrawnBots), instances = useStoreSelector((s) => s.instances);
   const advanced = useAdvancedMode(), feed = useRoomFeed(group);
-  const selected = useStoreSelector((s) => s.activeView === "chat" && s.selectedId === group.id);
+  const [composeOpen, chosen] = [useCompose().open, useStoreSelector((s) => s.activeView === "chat" && s.selectedId === group.id)], selected = chosen && !composeOpen;
   const [threadsOpen, setThreadsOpen] = useSearchDisclosure(`group:${group.id}`, query ?? "", searchMatchesThreads(query ?? "", group.tasks), selected);
   const wasSelected = useRef(selected);
   useEffect(() => {
@@ -652,7 +652,7 @@ export function botRowProps<State extends Pick<AppState, "activeView" | "selecte
   bot: Bot,
   layout: Pick<BotRowProps, "density" | "query" | "onMenu" | "renameRequest" | "botDrag" | "botDrop" | "botDragging" | "placeHere">,
 ): BotRowProps {
-  const selected = state.activeView === "chat" && state.selectedId === bot.id;
+  const selected = !composing() && state.activeView === "chat" && state.selectedId === bot.id;
   const reveal = state.revealThread;
   return {
     ...layout,
@@ -949,7 +949,8 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
   const attentionPinned = useAttentionPinned();
   const inboxSupport = useInboxSupport();
   const [newRoom, setNewRoom] = useState(false);
-  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false), compose = useCompose(), composeMore = useRef(compose.more);
+  useEffect(() => { if (compose.more !== composeMore.current) { composeMore.current = compose.more; setPlusOpen(true); } }, [compose.more]);
   const [newFolderBotId, setNewFolderBotId] = useState<string | null>(null);
   const [newTaskFolderBotId, setNewTaskFolderBotId] = useState<string | null>(null);
   const newTaskFolderBot = state.bots.find((bot) => bot.id === newTaskFolderBotId);
@@ -1110,13 +1111,13 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
     setSearchOpen(true);
     toggleCollapsed();
   };
-  const plusItem = cn(MENU_ITEM, "text-ink hover:bg-menu-hover"), plusBot = state.activeView === "chat" ? state.bots.find((candidate) => candidate.id === state.selectedId) : undefined, plusRoom = state.activeView === "chat" ? state.groups.find((candidate) => candidate.id === state.selectedId && !candidate.dm) : undefined, plusRoomBusy = Boolean(plusRoom && !roomFeedShows(state.config, plusRoom) && (plusRoom.busyBotId || plusRoom.working));
+  const composes = simple && !phone, plusItem = cn(MENU_ITEM, "text-ink hover:bg-menu-hover"), plusBot = state.activeView === "chat" ? state.bots.find((candidate) => candidate.id === state.selectedId) : undefined, plusRoom = state.activeView === "chat" ? state.groups.find((candidate) => candidate.id === state.selectedId && !candidate.dm) : undefined, plusRoomBusy = Boolean(plusRoom && !roomFeedShows(state.config, plusRoom) && (plusRoom.busyBotId || plusRoom.working));
   const plusControl = (
     <div ref={plusMenuRef} className="contents">
     <button
       ref={importReturnRef}
       data-home-glass={phone || undefined}
-      onClick={() => setPlusOpen((o) => !o)}
+      onClick={() => (composes ? startCompose() : setPlusOpen((o) => !o))}
       aria-label={remoteClient ? t("sidebar.new") : t("sidebar.newOrShare")}
       className={phone ? PHONE_TOP_BUTTON : corner ? SIMPLE_CORNER_BUTTON : rail || simple ? SIMPLE_TOP_BUTTON : cn(
         "flex items-center justify-center text-ink-secondary transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
@@ -1322,7 +1323,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
             </div>
           ))}
           {advanced && !q && density !== "icons" && <SidebarRecentConversations bots={sideLists.bots} groups={sideLists.groups} routineRuns={state.routineRuns} viewerEmail={viewerEmail} welcoming={welcoming} selectedId={state.activeView === "chat" && state.newChat?.botId !== state.selectedId ? state.selectedId : null} onOpen={(target) => { if (openThread(dispatch, target, state, showThreads) && phone) onClose(); }} />}{placeList && <PlaceListTop list={placeList} simple={simple} dispatch={dispatch}>{unsectionedChief && <BotListItem {...botRow(unsectionedChief)} />}</PlaceListTop>}
-          {sectionIds.map((id, index) => {
+          {composes && compose.open && !q && <NewChatRow />}{sectionIds.map((id, index) => {
             const sectionName = userSectionName(id), editable = oneList?.mirror ? null : sectionName;
             const sectionChiefItems = sectionName
               ? sectionChiefs.filter((bot) => bot.section === sectionName)

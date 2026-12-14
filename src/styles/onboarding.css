@@ -1,0 +1,35 @@
+/* Simple mode's first-run beats. Onboarding may run past the 300ms ceiling; the survey did not time these beats, so a
+   beat cross-fades over the menu's 200ms and the mascots drift on long, slow loops while the beat is open. */
+.onboarding-beat-in { animation: onboarding-fade-in 200ms ease-out both; }
+.onboarding-beat-out { animation: onboarding-fade-out 200ms ease-out both; }
+.onboarding-tile-on { box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.onboarding-caret { animation: caret-blink 1s step-end infinite; }
+
+.onboarding-team { position: relative; width: 340px; max-width: 100%; height: 150px; }
+.onboarding-team-compact { height: 64px; }
+.onboarding-float { position: absolute; animation: onboarding-drift 6s ease-in-out infinite; }
+.onboarding-float-a { inset-inline-start: 6%; top: 30%; }
+.onboarding-float-b { inset-inline-start: 41%; top: 0; animation-delay: -2s; animation-duration: 7s; }
+.onboarding-float-c { inset-inline-end: 6%; top: 36%; animation-delay: -4s; animation-duration: 6.5s; }
+.onboarding-team-compact .onboarding-float-a { top: 18%; }
+.onboarding-team-compact .onboarding-float-c { top: 24%; }
+.onboarding-pointer { animation: onboarding-point 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+@keyframes onboarding-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes onboarding-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes onboarding-drift {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(14px, -10px); }
+  66% { transform: translate(-10px, 8px); }
+}
+@keyframes onboarding-point {
+  0%, 100% { transform: translate(0, 0); }
+  40% { transform: translate(-70px, 34px); }
+  60% { transform: translate(-70px, 34px) scale(0.92); }
+  70% { transform: translate(-70px, 34px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-beat-in, .onboarding-beat-out, .onboarding-caret, .onboarding-float, .onboarding-pointer { animation: none; }
+}
+:root[data-reduced-motion="true"] :is(.onboarding-beat-in, .onboarding-beat-out, .onboarding-caret, .onboarding-float, .onboarding-pointer) { animation: none; }

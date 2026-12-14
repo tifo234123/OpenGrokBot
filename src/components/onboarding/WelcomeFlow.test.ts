@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The first run: straight into MausBot's chat, unless no AI works yet, when one screen asks for one first. What it saves,
+// The first run (Advanced mode here unless a case picks Simple, whose beats come first): straight into MausBot's chat, unless no AI works yet, when one screen asks for one first. What it saves,
 // where it lands, and that someone new gets no What's new.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -11,7 +11,7 @@ import { EMPTY_ONBOARDING, MET_CHIEF_HINT, WELCOME_VERSION } from "@/lib/onboard
 import type { InstanceInfo } from "@/state/store";
 
 const f = vi.hoisted(() => ({ state: {} as Record<string, unknown>, dispatch: vi.fn(), api: vi.fn(), onDone: vi.fn(), track: vi.fn(),
-  checks: [] as string[], usageData: vi.fn() }));
+  checks: [] as string[], usageData: vi.fn(), advanced: true }));
 vi.mock("@/state/store", () => ({ useStore: () => ({ state: f.state, dispatch: f.dispatch }), api: f.api }));
 vi.mock("@/state/api", () => ({ api: f.api }));
 vi.mock("@/lib/analytics", () => ({ track: f.track, setEmailGateDone: vi.fn(), emailGateDone: () => false, setAnalyticsEnabled: f.usageData }));
@@ -21,6 +21,7 @@ vi.mock("@/components/EngineSetup", async (original) => {
   return { ...(await original<typeof import("@/components/EngineSetup")>()),
     EngineSetup: ({ instance }: { instance: InstanceInfo }) => h("div", { "data-engine-setup": instance.instanceId }) };
 });
+vi.mock("@/lib/interface-mode", async (original) => ({ ...(await original<typeof import("@/lib/interface-mode")>()), useAdvancedMode: () => f.advanced }));
 vi.mock("@/lib/default-bot", async (original) => ({ ...(await original<typeof import("@/lib/default-bot")>()), useViewerEmail: () => null }));
 const { WelcomeFlow } = await import("./WelcomeFlow");
 
@@ -64,6 +65,7 @@ beforeEach(() => {
   f.api.mockReset();
   f.usageData.mockReset();
   f.checks = [];
+  f.advanced = true;
   f.api.mockImplementation(async (path: string, init?: { body?: string }) => {
     if (path.endsWith("/check")) { f.checks.push(path); return { ok: true }; }
     return path === "/api/instances" ? { instances: f.state.instances } : JSON.parse(init?.body ?? "{}");
@@ -289,6 +291,41 @@ describe("with no AI working yet", () => {
     expect(f.onDone, "Escape closed the dialog only").not.toHaveBeenCalled();
     await key("Escape");
     expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
+  });
+});
+
+describe("Simple mode's first run", () => {
+  const beat = () => host.querySelector("[data-welcome-beats]")?.getAttribute("data-welcome-beats");
+  const next = () => host.querySelector<HTMLButtonElement>("[data-welcome-next]")!;
+  const pressNext = async () => { await act(async () => { next().click(); }); };
+
+  it("plays the beats before the chat, holds Next on the role beat until one is picked, then opens the create-bot card", async () => {
+    f.advanced = false;
+    await show();
+    expect(host.querySelector("[data-welcome]")?.getAttribute("role")).toBe("dialog");
+    expect(f.onDone).not.toHaveBeenCalled();
+    const seen: (string | null | undefined)[] = [beat()];
+    for (let step = 0; step < 3; step++) { await pressNext(); seen.push(beat()); }
+    expect(seen).toEqual(["meet", "computer", "team", "role"]);
+    expect(next().disabled, "no role picked yet").toBe(true);
+    await act(async () => { host.querySelector<HTMLElement>("[data-role-tile=marketing]")!.click(); });
+    expect(next().disabled).toBe(false);
+    await pressNext();
+    expect(beat()).toBe("apps");
+    await pressNext();
+    expect(beat()).toBe("data");
+    await pressNext();
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
+    expect(f.dispatch).toHaveBeenCalledWith({ type: "newBot" });
+    expect(JSON.parse(localStorage.getItem("omb-onboarding-picks")!)).toMatchObject({ role: "marketing" });
+  });
+
+  it("Back returns to the beat before", async () => {
+    f.advanced = false;
+    await show();
+    await pressNext();
+    await act(async () => { host.querySelector<HTMLButtonElement>("[data-welcome-back]")!.click(); });
+    expect(beat()).toBe("meet");
   });
 });
 

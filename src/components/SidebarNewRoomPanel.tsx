@@ -2,11 +2,30 @@ import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { jevRoomRoutingOn } from "@/lib/group-routing";
 import { useStoreRef } from "@/state/store-ref";
+import type { Bot } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { t } from "@/lib/i18n";
 import { newRoomName, newRoomResponder } from "../../shared/new-room";
 import { BotPickerList } from "./BotPickerList";
+
+/** Makes a group chat of `members` and opens it; false when there is nobody to put in it. */
+export function startRoom(store: ReturnType<typeof useStoreRef>, members: readonly Bot[]): boolean {
+  if (!members.length) return false;
+  const memberIds = members.map((bot) => bot.id);
+  const sections = new Set(members.map((bot) => bot.section?.trim() ?? ""));
+  const section = sections.size === 1 ? [...sections][0] || undefined : undefined;
+  const current = store.state();
+  store.dispatch({
+    type: "createGroup",
+    memberIds,
+    name: newRoomName(members.map((bot) => bot.name), current.groups.map((group) => group.name)),
+    section,
+    setup: { bulletin: "", defaultResponder: newRoomResponder(memberIds, jevRoomRoutingOn(current.config)) },
+  });
+  track("room_created", { members: memberIds.length, context: Boolean(section) });
+  return true;
+}
 
 /** Sidebar → New group chat: pick the bots and start chatting. */
 export function NewRoomPanel({ onClose }: { onClose: () => void }) {
@@ -25,21 +44,7 @@ export function NewRoomPanel({ onClose }: { onClose: () => void }) {
       return next;
     });
   const create = () => {
-    const members = [...picked].flatMap((id) => bots.filter((bot) => bot.id === id));
-    if (!members.length) return;
-    const memberIds = members.map((bot) => bot.id);
-    const sections = new Set(members.map((bot) => bot.section?.trim() ?? ""));
-    const section = sections.size === 1 ? [...sections][0] || undefined : undefined;
-    const current = store.state();
-    store.dispatch({
-      type: "createGroup",
-      memberIds,
-      name: newRoomName(members.map((bot) => bot.name), current.groups.map((group) => group.name)),
-      section,
-      setup: { bulletin: "", defaultResponder: newRoomResponder(memberIds, jevRoomRoutingOn(current.config)) },
-    });
-    track("room_created", { members: memberIds.length, context: Boolean(section) });
-    onClose();
+    if (startRoom(store, [...picked].flatMap((id) => bots.filter((bot) => bot.id === id)))) onClose();
   };
   return (
     <div

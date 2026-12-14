@@ -20,6 +20,9 @@ import { MorphingMascot } from "./MorphingMascot";
 import { PalettePicker, ShapePicker } from "./LookPickers";
 import { reducedMotion } from "../MenuMotion";
 import { Select } from "../Select";
+import { useAdvancedMode } from "@/lib/interface-mode";
+import { SUGGESTION_LOOK } from "@/lib/onboarding-picks";
+import { Suggestions, type SuggestionFill } from "./Suggestions";
 
 type Question = { department: string | undefined; team: boolean; answer: (value: NewBotAnswer | null) => void };
 type Phase = "open" | "creating" | "leaving";
@@ -66,6 +69,7 @@ export function CreateBotCard() {
   const [promptChoice, setPromptChoice] = useState<PromptChoice>("general");
   const [promptText, setPromptText] = useState(GENERAL_AGENT_PROMPT);
   const dispatch = useStoreDispatch();
+  const simple = !useAdvancedMode();
   const showThreads = useShowThreads();
   const bots = useStoreSelector((state) => state.bots);
   const teamName = useStoreSelector((state) => state.config?.team?.name);
@@ -135,6 +139,16 @@ export function CreateBotCard() {
     setCheer((n) => n + 1);
   };
   const chooseBody = (id: GlossBodyId) => { if (!busy) setBody(id); };
+  const fill = ({ name: named, soul, suggestion }: SuggestionFill) => {
+    if (busy) return;
+    const look = SUGGESTION_LOOK[suggestion];
+    setName(named);
+    setBody(look.body);
+    chooseSwatch(look.swatch);
+    setPromptChoice("own");
+    setPromptText(soul);
+    input.current?.focus();
+  };
   const look = () => ({ mascotBody: body, color, bodyColor: tint });
   const create = () => {
     if (busy) return;
@@ -207,6 +221,7 @@ export function CreateBotCard() {
           </button>
           <span role="status" className="sr-only">{busy ? t("addAgent.creating") : ""}</span>
         </div>
+        {simple && !compact && !busy && <Suggestions onPick={fill} />}
       </CardFrame>
     </Layer>
   );

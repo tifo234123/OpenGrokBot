@@ -25,6 +25,9 @@
 @import "./styles/home.css";
 @import "./styles/grok-skins.css";
 @import "./styles/chat-events.css";
+@import "./styles/new-chat.css";
+@import "./styles/template-card.css";
+@import "./styles/onboarding.css";
 
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover

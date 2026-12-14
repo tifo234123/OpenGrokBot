@@ -702,6 +702,16 @@ on. Simple is the default for new installs.
   effort picker sits in that footer, next to the + menu both modes share.
 - **Switching modes never loses data.**
 
+### Simple mode: starting a chat, sharing a template, the first run
+
+Exceptions by the owner's call (2026-12-14: match the reference app in everything but its assets), Simple mode only. Advanced looks and behaves as before.
+
+- **The "+" starts a chat in place** (against §2's one place per thing): it adds a temporary **New chat** row at the top of the sidebar and turns the chat column into a "To:" picker (`src/components/new-chat/`). Its dropdown leads with Create new bot, Create group chat and **More…**, which opens the old + menu, so invite, departments, templates and import stay one click further. Picked bots become chips; Enter opens a 1:1 chat or a group (U12).
+- **A Share icon in the chat header** (against §2 "No new header buttons"): one menu item, **Share as template**, which asks the bot for its template the way the request message always did. Hidden on a team, whose header already has Share.
+- **The template card** is 290px with the skin's `rounded-4xl` corners and a 136px preview filled by a gradient of the bot's colour into the card (`src/styles/template-card.css`), and Publish / View details as two equal pills. The details popover (340px) replaces Details' inline list; Save folder stays the primary action where publishing can't happen here. GitHub and team publishing remain in Advanced.
+- **The first run's beats** (D18, D19): six beats in a 900×640 stage, 420px content, before the chat. The mini composer types at 35ms a character after 400ms; the three mascots drift on 6–7s loops and the pointer on a 3.2s loop (against §10 "No loops" and "Mascots hold still at rest"), all stopped under reduced motion. The role picked chooses the five suggestions on the create-bot card, and the apps picked are kept on this device for the plugins modal.
+- **Timings, unmeasured in the reference (U6):** the To: dropdown pops in over 200ms from 96%, a chip over 120ms, one beat cross-fades into the next over 200ms, the Publishing → Published badge cross-fades over 180ms, and its spinner turns once a second, linear.
+
 ## 14. Accessibility
 
 - **Never remove the focus ring without a replacement.** The global

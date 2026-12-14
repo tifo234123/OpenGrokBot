@@ -11,6 +11,8 @@ import { api } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { aiReadyForChat, FirstAiScreen } from "./FirstAiScreen";
 import { localDesktopPage } from "./welcome-viewer";
+import { useAdvancedMode } from "@/lib/interface-mode";
+import { WelcomeBeats } from "./beats/WelcomeBeats";
 
 /** A genuine first run on this computer's own page names the person after its account, where their profile has none
  * (never on a Cloud, a Team Cloud or a remote page). The name stays theirs to change in Settings. */
@@ -46,7 +48,8 @@ function trapTab(event: ReactKeyboardEvent<HTMLElement>, root: HTMLElement | nul
 
 /** The first run lands in the chat with MausBot, the person's Chief of Staff, whose greeting arrives there. Only a
  * computer with no AI working yet first shows one screen to connect one (FirstAiScreen). A hosted place's admin goes
- * straight to the chat: their organization provides the AI. `onDone` gets the bot to open. */
+ * straight to the chat: their organization provides the AI. In Simple mode the welcome's beats come first, and once
+ * in the chat the create-bot card opens with the bots their answers suggest. `onDone` gets the bot to open. */
 export function WelcomeFlow({ onDone, embedded = false, hosted = false }: {
   onDone: (botId: string | null) => void;
   embedded?: boolean;
@@ -59,11 +62,14 @@ export function WelcomeFlow({ onDone, embedded = false, hosted = false }: {
   const viewer = useViewerEmail();
   const root = useRef<HTMLDivElement>(null);
   const finishing = useRef(false);
-  const [screen, setScreen] = useState<"chat" | "connect" | null>(null);
+  const [screen, setScreen] = useState<"beats" | "chat" | "connect" | null>(null);
+  const [beatsSeen, setBeatsSeen] = useState(false);
+  const simple = !useAdvancedMode();
   // Ticked, unless this page or the server already turned it off: showing the welcome again never undoes an opt-out.
   const [usageData, setUsageData] = useState(() => usageDataOn());
   const settled = state.hydrated && viewer !== undefined && (hosted || state.instances.length > 0);
-  if (settled && screen === null) setScreen(hosted || state.instances.some(aiReadyForChat) ? "chat" : "connect");
+  const landing = () => (hosted || state.instances.some(aiReadyForChat) ? "chat" : "connect");
+  if (settled && screen === null) setScreen(simple && !hosted ? "beats" : landing());
 
   // A Cloud sheet opened over the welcome never switches the window away from it (CloudAddDialog).
   useEffect(() => (embedded ? undefined : showWelcome()), [embedded]);
@@ -79,7 +85,7 @@ export function WelcomeFlow({ onDone, embedded = false, hosted = false }: {
     if (finishing.current || !settled) return;
     finishing.current = true;
     // Every way out keeps an answer: the box's where it was shown, else the choice so far.
-    if (screen === "connect" && !usageDataForcedBy() && !offTheGrid()) void saveUsageData(usageData, true).then((config) => { if (config) dispatch({ type: "configStatus", config }); }, () => {});
+    if ((screen === "connect" || beatsSeen) && !usageDataForcedBy() && !offTheGrid()) void saveUsageData(usageData, true).then((config) => { if (config) dispatch({ type: "configStatus", config }); }, () => {});
     else settleAnalyticsChoice();
     track("onboarding_completed", { reason, at: screen === "connect" ? "meet" : "chat", replay: false });
     setEmailGateDone("submitted");
@@ -91,24 +97,27 @@ export function WelcomeFlow({ onDone, embedded = false, hosted = false }: {
       stageIntro(maus.id);
     }
     onDone(maus && meets ? maus.id : null);
+    if (beatsSeen) dispatch({ type: "newBot" });
     // Someone new (no welcome finished before, no reply yet) has no What's new to catch up on.
     const newcomer = !state.config?.onboarding?.completedAt && state.firstReply !== false;
     const patch = firstRunPatch(state.config?.onboarding, new Date(), newcomer ? skipWhatsNew() : []);
     void api<ConfigStatus>("/api/config", { method: "PUT", body: JSON.stringify(patch), signal: AbortSignal.timeout(10_000) })
       .then((config) => dispatch({ type: "configStatus", config }), () => {});
-  }, [settled, screen, usageData, embedded, hosted, state.bots, state.config, state.firstReply, viewer, dispatch, onDone]);
+  }, [settled, screen, beatsSeen, usageData, embedded, hosted, state.bots, state.config, state.firstReply, viewer, dispatch, onDone]);
 
   useEffect(() => {
     if (screen === "chat") finish("completed");
   }, [screen, finish]);
   useEffect(() => {
-    if (screen === "connect") root.current?.focus({ preventScroll: true });
+    if (screen === "connect" || screen === "beats") root.current?.focus({ preventScroll: true });
   }, [screen]);
+  const beatsDone = () => { setBeatsSeen(true); setScreen(landing()); };
   const connected = useCallback(() => finish("completed"), [finish]);
   const later = useCallback(() => finish("skipped"), [finish]);
 
   // Escape sets up later; Enter on the screen itself presses its first sign-in.
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (screen === "beats") { trapTab(event, root.current); return; }
     if (screen !== "connect") return;
     if (event.key === "Escape") {
       event.preventDefault();
@@ -126,15 +135,16 @@ export function WelcomeFlow({ onDone, embedded = false, hosted = false }: {
   return (
     <div
       ref={root}
-      role={screen === "connect" ? "dialog" : undefined}
-      aria-modal={screen === "connect" ? true : undefined}
-      aria-labelledby={screen === "connect" ? "welcome-title" : undefined}
+      role={screen === "connect" || screen === "beats" ? "dialog" : undefined}
+      aria-modal={screen === "connect" || screen === "beats" ? true : undefined}
+      aria-labelledby={screen === "connect" || screen === "beats" ? "welcome-title" : undefined}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       data-welcome={screen ?? "waiting"}
       className={embedded ? "relative h-full w-full overflow-y-auto bg-app outline-none" : "welcome-screen fixed inset-0 z-50 overflow-y-auto bg-app outline-none"}
     >
-      {screen === "connect" && <FirstAiScreen onConnected={connected} onLater={later} usageData={usageDataForcedBy() || offTheGrid() ? null : usageData} onUsageData={setUsageData} />}
+      {screen === "beats" && <WelcomeBeats usageData={usageDataForcedBy() || offTheGrid() ? null : usageData} onUsageData={setUsageData} onDone={beatsDone} />}
+      {screen === "connect" && <FirstAiScreen onConnected={connected} onLater={later} usageData={usageDataForcedBy() || offTheGrid() || beatsSeen ? null : usageData} onUsageData={setUsageData} />}
     </div>
   );
 }
