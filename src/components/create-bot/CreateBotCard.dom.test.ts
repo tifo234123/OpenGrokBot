@@ -20,6 +20,7 @@ const { setAdvancedMode } = await import("@/lib/interface-mode");
 const { openBot } = await import("@/state/thread-navigation");
 const { getDraft } = await import("@/lib/drafts");
 const { GENERAL_AGENT_PROMPT } = await import("../../../shared/personality-creator");
+const { BOT_LIMIT_CODE } = await import("../../../shared/bot-limit");
 const creator = { id: "personality-creator", threadId: "creator-main", mainThreadId: "creator-main", color: "chrome", tasks: [] };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,6 +37,29 @@ function server() {
     return {};
   });
   return { calls, request: request as never };
+}
+
+type Request = (path: string, init?: RequestInit) => Promise<unknown>;
+/** A server whose create request waits for `finishPost`. */
+function slowServer() {
+  let finishPost!: () => void;
+  const posted = new Promise<void>((resolve) => { finishPost = resolve; });
+  const { calls, request } = server();
+  const slow = (async (path: string, init?: RequestInit) => {
+    if (path === "/api/bots" && init?.method === "POST") await posted;
+    return (request as unknown as Request)(path, init);
+  }) as never;
+  return { calls, request: slow, finishPost };
+}
+/** A server that refuses the first create request with `refusal`. */
+function refusingServer(refusal: Error) {
+  const { calls, request } = server();
+  let refused = false;
+  const flaky = (async (path: string, init?: RequestInit) => {
+    if (path === "/api/bots" && init?.method === "POST" && !refused) { refused = true; throw refusal; }
+    return (request as unknown as Request)(path, init);
+  }) as never;
+  return { calls, request: flaky };
 }
 
 const sheet = () => document.querySelector<HTMLFormElement>("[data-new-bot-name]");
@@ -65,6 +89,7 @@ async function ask(request: never, action: Extract<Action, { type: "newBot" }> =
 
 let root: Root;
 beforeEach(async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
   setLocale("en");
   setAdvancedMode(false);
   fixture.team = null;
@@ -77,6 +102,8 @@ beforeEach(async () => {
   await act(async () => { root.render(createElement(NewBotNameHost)); });
 });
 afterEach(async () => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   await act(async () => root.unmount());
   document.body.innerHTML = "";
 });
@@ -252,6 +279,26 @@ describe("Add agent: the instructions", () => {
     await finish(made);
     expect(patched(calls)).toMatchObject({ name: "Inbox Helper", color: "teal", mascotBody: "bean", soul: "You sort my email." });
   });
+
+  it("rings no swatch for a drafted colour the palette doesn't have, and previews, names and saves that colour", async () => {
+    const prefill = { name: "Inbox Helper", look: { mascotBody: "bean" as const, color: "coral" as const }, soul: "You sort my email.", apps: [] };
+    const previewStops = () => [...sheet()!.querySelectorAll("[data-add-agent-preview] stop")].map((stop) => stop.getAttribute("stop-color"));
+    fixture.state = { config: null, bots: [{ color: "green" }, creator] };
+    const asked = await ask(server().request, { type: "newBot", prefill });
+    expect(sheet()!.querySelector("[data-add-agent-color][aria-checked='true']")).toBeNull();
+    expect(sheet()!.querySelector<HTMLElement>("[data-add-agent-color='mono']")!.tabIndex, "the row is still one tab stop").toBe(0);
+    expect(previewStops()).toContain("#e5634e");
+    await choose("creator");
+    await click(create());
+    await finish(asked.made);
+    expect(getDraft(localStorage, "bot:personality-creator:creator-main")).toBe("I'm creating an agent called Inbox Helper, with the Bean look in Coral. Help me write its system prompt.");
+
+    const { calls, request } = server();
+    const { made } = await ask(request, { type: "newBot", prefill });
+    await click(create());
+    await finish(made);
+    expect(patched(calls)).toMatchObject({ color: "coral", mascotBody: "bean", mascotBodyColor: "#e5634e" });
+  });
 });
 
 describe("Add agent: the create-bot card", () => {
@@ -259,18 +306,20 @@ describe("Add agent: the create-bot card", () => {
   const face = () => sheet()!.querySelector("[data-face]")!.getAttribute("data-face");
 
   it("morphs the preview's one outline from shape to shape, then opens its eyes; a colour makes it smile", async () => {
+    vi.useFakeTimers();
+    const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
     await ask(server().request);
     const start = outline();
     expect(sheet()!.querySelectorAll("[data-add-agent-preview] svg")).toHaveLength(1);
     await click(sheet()!.querySelector("[data-add-agent-body='puff']")!);
     expect(face()).toBe("happy");
-    await wait(120);
+    await advance(120);
     const midway = outline();
     expect(midway).not.toBe(start);
-    await wait(200);
+    await advance(200);
     const landed = outline();
     expect(landed).not.toBe(midway);
-    await wait(500);
+    await advance(500);
     expect(face(), "the eyes open once the new shape has settled").toBe("own");
     expect(outline()).toBe(landed);
     await click(sheet()!.querySelector("[data-add-agent-color='blue']")!);
@@ -293,7 +342,7 @@ describe("Add agent: the create-bot card", () => {
   });
 
   it("folds into its compact layout while the name is typed, and Escape unfolds it before it closes the card", async () => {
-    await ask(server().request);
+    const { made } = await ask(server().request);
     const input = sheet()!.querySelector("input")!;
     expect(document.activeElement).toBe(input);
     expect(sheet()!.hasAttribute("data-compact"), "opening doesn't fold it").toBe(false);
@@ -304,28 +353,139 @@ describe("Add agent: the create-bot card", () => {
     expect(sheet()).not.toBeNull();
     expect(sheet()!.hasAttribute("data-compact")).toBe(false);
     expect(sheet()!.querySelector("[inert]")).toBeNull();
+    await act(async () => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(sheet()).toBeNull();
+    await act(async () => { await made; });
+  });
+
+  it("keeps Tab inside the card, whether or not Create is a stop, and gives focus back to what opened it", async () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    await ask(server().request);
+    const tab = async (shiftKey = false) => {
+      const event = new KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true });
+      await act(async () => { document.activeElement!.dispatchEvent(event); });
+      return event.defaultPrevented;
+    };
+    const close = sheet()!.querySelector<HTMLElement>("[aria-label='Close']")!;
+    const lastChoice = sheet()!.querySelector<HTMLElement>("[data-add-agent-prompt='own']")!;
+    expect(create().disabled).toBe(true);
+    await act(async () => { lastChoice.focus(); });
+    expect(await tab()).toBe(true);
+    expect(document.activeElement).toBe(close);
+    expect(await tab(true)).toBe(true);
+    expect(document.activeElement).toBe(lastChoice);
+
+    await act(async () => { sheet()!.querySelector("input")!.focus(); });
+    await type("A");
+    expect(sheet()!.hasAttribute("data-compact")).toBe(true);
+    expect(await tab(), "the name is not the last stop").toBe(false);
+    await act(async () => { create().focus(); });
+    expect(await tab()).toBe(true);
+    expect(document.activeElement).toBe(close);
+
+    await click(close);
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 
   it("keeps the card up with a spinner in Create while the bot is made, then slides it away", async () => {
-    let finishPost!: () => void;
-    const posted = new Promise<void>((resolve) => { finishPost = resolve; });
-    const { request } = server();
-    const slow = (async (path: string, init?: RequestInit) => {
-      if (path === "/api/bots" && init?.method === "POST") await posted;
-      return (request as unknown as (path: string, init?: RequestInit) => Promise<unknown>)(path, init);
-    }) as never;
-    const { made } = await ask(slow);
+    const { request, finishPost } = slowServer();
+    const { made } = await ask(request);
     await type("Ada");
     await click(create());
     expect(sheet()!.getAttribute("aria-busy")).toBe("true");
     expect(create().querySelector(".animate-spin")).not.toBeNull();
     expect(create().disabled, "it keeps its look while it works").toBe(false);
-    await click(sheet()!.querySelector("[aria-label='Close']")!);
-    expect(sheet(), "nothing closes it mid-way").not.toBeNull();
     finishPost();
     await act(async () => { await made; });
     expect(sheet()!.getAttribute("data-phase")).toBe("leaving");
     await wait(260);
     expect(sheet()).toBeNull();
+  });
+
+  it("makes one bot however often Create is pressed while it is made, and still slides away", async () => {
+    const { calls, request, finishPost } = slowServer();
+    const { made } = await ask(request);
+    await type("Ada");
+    await click(create());
+    await click(create());
+    await act(async () => { sheet()!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    finishPost();
+    await act(async () => { await made; });
+    expect(sheet()!.getAttribute("data-phase")).toBe("leaving");
+    await wait(260);
+    expect(sheet()).toBeNull();
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
+  const leave = {
+    Escape: () => sheet()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })),
+    "the close button": () => sheet()!.querySelector<HTMLElement>("[aria-label='Close']")!.click(),
+    "a press on the scrim": () => sheet()!.parentElement!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
+  };
+  it.each(Object.keys(leave) as Array<keyof typeof leave>)("lets the person leave with %s while the bot is made, and the bot still arrives", async (way) => {
+    const { calls, request, finishPost } = slowServer();
+    const { made, dispatch } = await ask(request);
+    await type("Ada");
+    await click(create());
+    expect(sheet()!.getAttribute("aria-busy")).toBe("true");
+    const close = sheet()!.querySelector<HTMLButtonElement>("[aria-label='Close']")!;
+    expect([close.disabled, close.getAttribute("aria-disabled")]).toEqual([false, null]);
+    await act(async () => { leave[way](); });
+    expect(sheet()).toBeNull();
+    expect(calls.filter((call) => call.method === "PATCH"), "it is not made yet").toEqual([]);
+    finishPost();
+    await finish(made);
+    expect(sheet()).toBeNull();
+    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({ name: "Ada" });
+    expect(dispatch.mock.calls.map(([action]) => action.type)).toContain("botAdded");
+  });
+
+  it("stays open on a refusal with what was entered and the reason, and makes the bot on the next Create", async () => {
+    const { calls, request } = refusingServer(new Error("mascotBody: Invalid option"));
+    const { made, dispatch } = await ask(request);
+    await click(sheet()!.querySelector("[data-add-agent-body='softstar']")!);
+    await click(sheet()!.querySelector("[data-add-agent-color='amber']")!);
+    await click(sheet()!.querySelector("[data-add-agent-prompt='own']")!);
+    await typeIn(sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!, "You plan my trips.");
+    await type("Ada");
+    await click(create());
+    await wait(0);
+
+    expect(sheet()!.querySelector("[role='alert']")!.textContent).toBe("Couldn't make a new bot: mascotBody: Invalid option");
+    expect(sheet()!.getAttribute("aria-busy")).toBeNull();
+    expect(sheet()!.getAttribute("data-phase")).toBe("open");
+    expect(create().disabled).toBe(false);
+    expect(create().getAttribute("aria-disabled")).toBeNull();
+    expect(sheet()!.querySelector("input")!.value).toBe("Ada");
+    expect(sheet()!.querySelector("[data-add-agent-preview]")!.getAttribute("data-add-agent-preview")).toBe("softstar");
+    expect(sheet()!.querySelector("[data-add-agent-color][aria-checked='true']")!.getAttribute("data-add-agent-color")).toBe("amber");
+    expect(sheet()!.querySelector<HTMLTextAreaElement>("[data-add-agent-prompt-text]")!.value).toBe("You plan my trips.");
+    expect(dispatch.mock.calls.map(([action]) => action.type), "the card says it, not the app's error banner").not.toContain("error");
+
+    await click(create());
+    expect(sheet()!.querySelector("[role='alert']")).toBeNull();
+    await finish(made);
+    expect(sheet()).toBeNull();
+    expect(calls.find((call) => call.method === "PATCH")!.body).toMatchObject({
+      name: "Ada", mascotBody: "softstar", mascotBodyColor: "#f0a030", soul: "You plan my trips.",
+    });
+  });
+
+  it("shows the bot limit's refusal on the card too, and closing it then makes nothing", async () => {
+    const { calls, request } = refusingServer(Object.assign(new Error("This plan has all its bots."), { body: { code: BOT_LIMIT_CODE } }));
+    const { made } = await ask(request);
+    await type("Ada");
+    await click(create());
+    await wait(0);
+    expect(sheet()!.querySelector("[role='alert']")!.textContent).toBe("Couldn't make a new bot: This plan has all its bots.");
+    expect(sheet()!.querySelector("input")!.value).toBe("Ada");
+    expect(create().disabled).toBe(false);
+    await click(sheet()!.querySelector("[aria-label='Close']")!);
+    await act(async () => { await made; });
+    expect(sheet()).toBeNull();
+    expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
   });
 });
