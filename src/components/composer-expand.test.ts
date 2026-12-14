@@ -35,7 +35,7 @@ describe("watchFieldRoom", () => {
     shell.innerHTML = "<div data-composer-row><div data-composer-lead></div><textarea></textarea><div data-composer-actions><button></button></div></div>";
     const measure = vi.fn();
     const stop = watchFieldRoom(shell, measure);
-    expect(watched.map((element) => Object.keys((element as HTMLElement).dataset)[0])).toEqual(["composerRow", "composerLead", "composerActions"]);
+    expect(watched.map((element) => element.getAttributeNames()[0])).toEqual(["data-composer-row", "data-composer-lead", "data-composer-actions"]);
     fire();
     expect(measure).toHaveBeenCalledOnce();
     stop!();

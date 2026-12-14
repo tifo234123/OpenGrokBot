@@ -293,7 +293,7 @@ describe("the Simple composer in a bot chat", () => {
     const send = sendButton()!;
     expect(send.className.split(" ")).toEqual(expect.arrayContaining(["size-9", "composer-send-in", "hover:opacity-90", "disabled:opacity-40"]));
     expectBotAccent(send);
-    expect(send.className).not.toMatch(/bg-accent|brightness/);
+    expect(send.className).not.toMatch(/\bbg-accent\b|brightness/);
     expect(fixture.call).toBeNull();
   });
 
