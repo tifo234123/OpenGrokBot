@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SignInRequestCardData } from "../../shared/wire";
+import { setAdvancedMode } from "@/lib/interface-mode";
 import { initialState, StoreContext, type AppState, type Bot, type Message } from "@/state/store";
 import { HandoffSuggestion } from "./HandoffSuggestion";
 import { SignInRequestCard } from "./SignInRequestCard";
@@ -30,10 +31,11 @@ const handoff = (fields: Partial<SignInRequestCardData> = {}): SignInRequestCard
 });
 const row = (id: string, signIn: SignInRequestCardData): Message => ({ id, at: 1, role: "bot", kind: "signin", text: signIn.instruction ?? "", signIn } as Message);
 
-async function show(messages: Message[], index = messages.length - 1, config?: unknown) {
+async function show(messages: Message[], index = messages.length - 1, config?: unknown, scene: { busy?: boolean; held?: boolean } = {}) {
   const dispatch = vi.fn();
-  const bot = { id: "scout", name: "Scout", color: "teal", threadId: "t1", messages, tasks: [] } as unknown as Bot;
-  const state = { ...initialState, bots: [bot], selectedId: bot.id, connected: true, ...(config ? { config } : {}) } as AppState;
+  const bot = { id: "scout", name: "Scout", color: "teal", threadId: "t1", messages, tasks: [], busy: scene.busy } as unknown as Bot;
+  const state = { ...initialState, bots: [bot], selectedId: bot.id, connected: true, ...(config ? { config } : {}),
+    ...(scene.held ? { computerControl: { scout: { held: true, helpReason: null, help: null } } } : {}) } as AppState;
   const value = { state, dispatch, flushBotPatches: async () => null, refreshInstances: async () => {}, refreshModels: async () => {} };
   await act(async () => root.render(createElement(StoreContext.Provider, { value },
     createElement(SignInRequestCard, { botId: "scout", botName: "Scout", threadId: "t1", message: messages[index]! }))));
@@ -42,7 +44,10 @@ async function show(messages: Message[], index = messages.length - 1, config?: u
 }
 const button = (name: string) => [...container.querySelectorAll("button")].find((one) => one.textContent?.trim() === name);
 
-describe("a step the bot handed to the person", () => {
+describe("a step the bot handed to the person, in Advanced mode", () => {
+  beforeEach(() => setAdvancedMode(true));
+  afterEach(() => setAdvancedMode(false));
+
   it("shows the place, a title for its kind, the instruction, the live picture and three answers", async () => {
     await show([row("m1", handoff())]);
     const card = container.querySelector('[data-shell="kicker"]')!;
@@ -131,6 +136,66 @@ describe("a step the bot handed to the person", () => {
     await show([row("m1", { url: "https://notion.so", site: "notion.so", place: "browser" })]);
     expect(container.querySelector('[data-shell="kicker"]')).toBeNull();
     expect(container.textContent).toContain("notion.so");
+  });
+});
+
+describe("the Computer card in Simple mode", () => {
+  const card = () => container.querySelector("[data-pc-card]");
+  const buttons = () => [...card()!.querySelectorAll(".pc-card-actions button")].map((one) => one.textContent?.trim());
+
+  it("asks for action with the instruction, the screen and only Take over and I'm done", async () => {
+    await show([row("m1", handoff({ place: "cloud" }))]);
+    expect(card()!.getAttribute("data-pc-card")).toBe("needed");
+    expect(card()!.querySelector(".pc-card-title")?.textContent).toBe("Computer");
+    expect(card()!.querySelector(".pc-badge")?.textContent).toBe("Action needed");
+    expect(card()!.querySelector(".pc-card-text")?.textContent).toBe("Solve the check on the page.");
+    expect(card()!.querySelector(".pc-screen-card")).not.toBeNull();
+    expect(buttons()).toEqual(["Take over", "I'm done"]);
+    expect(button("Skip")).toBeUndefined();
+  });
+
+  it("says the person is in control while they hold the computer, and Take over waits", async () => {
+    await show([row("m1", handoff({ place: "local" }))], 0, undefined, { held: true });
+    expect(card()!.querySelector(".pc-badge")?.textContent).toBe("You're in control");
+    expect(card()!.querySelector(".pc-badge-dot")).not.toBeNull();
+    expect(button("Take over")!.disabled).toBe(true);
+    expect(button("I'm done")!.disabled).toBe(false);
+  });
+
+  it("shows Working without buttons once the person is done and the bot works on", async () => {
+    await show([row("m1", handoff({ place: "local", done: true, resumed: true }))], 0, undefined, { busy: true });
+    expect(card()!.querySelector(".pc-badge")?.textContent).toBe("Working");
+    expect(card()!.querySelector(".pc-card-actions")).toBeNull();
+  });
+
+  it("folds to the settled row once the bot's turn is over", async () => {
+    await show([row("m1", handoff({ place: "local", done: true, resumed: true }))]);
+    expect(card()).toBeNull();
+    expect(container.querySelector("[data-handoff-summary]")?.textContent).toBe("Done · Solve the check on the page.");
+  });
+
+  it("Take over on this computer takes the control lease", async () => {
+    await show([row("m1", handoff({ place: "local" }))]);
+    await act(async () => { button("Take over")!.click(); await new Promise((done) => setTimeout(done, 0)); });
+    const take = calls.find((call) => call.url.includes("/api/bots/scout/computer/control?threadId=t1"));
+    expect((take?.body as { action?: string } | undefined)?.action).toBe("take");
+  });
+
+  it("Take over elsewhere opens the place full size", async () => {
+    const dispatch = await show([row("m1", handoff({ place: "cloud" }))]);
+    await act(async () => button("Take over")!.click());
+    expect(dispatch).toHaveBeenCalledWith({ type: "openSignIn", botId: "scout", messageId: "m1", url: "", site: "", place: "cloud", expand: true, threadId: "t1" });
+  });
+
+  it("I'm done answers the step", async () => {
+    await show([row("m1", handoff({ place: "local" }))]);
+    await act(async () => { button("I'm done")!.click(); await new Promise((done) => setTimeout(done, 0)); });
+    expect(calls.find((call) => call.url.endsWith("/sign-in-cards/m1/done"))?.body).toEqual({ threadId: "t1" });
+  });
+
+  it("still offers the app a sign-in site belongs to", async () => {
+    await show([row("m1", handoff({ need: "sign_in", site: "github.com", url: "https://github.com/" }))]);
+    expect(container.querySelector("[data-handoff-suggestion]")?.textContent).toContain("Connect GitHub so Scout can work with it directly");
   });
 });
 

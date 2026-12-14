@@ -50,6 +50,7 @@ export function PcExpandedView({ botId, threadId, bot, from, onClose, still, poi
   const [frameAt, setFrameAt] = useState<number[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const closing = useRef(false);
+  const [startedEmpty] = useState(() => !frame);
 
   useEffect(() => { if (frame) setFrameAt((times) => [...times.slice(-1), Date.now()]); }, [frame]);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
@@ -69,8 +70,10 @@ export function PcExpandedView({ botId, threadId, bot, from, onClose, still, poi
   useLayoutEffect(() => {
     const box = stage.current;
     if (!from || !box || reduced()) return;
-    scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: PC_EXPAND_MS, easing: "ease-out" });
-    box.animate([{ transform: expandFrom(from, box.getBoundingClientRect()) }, { transform: "none" }], { duration: PC_EXPAND_MS, easing: "ease-out" });
+    const fade = scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: PC_EXPAND_MS, easing: "ease-out" });
+    const grow = box.animate([{ transform: expandFrom(from, box.getBoundingClientRect()) }, { transform: "none" }], { duration: PC_EXPAND_MS, easing: "ease-out" });
+    // A running grow would skew the next measurement of the stage.
+    return () => { fade?.cancel(); grow.cancel(); };
   }, [from]);
 
   return createPortal(
@@ -82,7 +85,7 @@ export function PcExpandedView({ botId, threadId, bot, from, onClose, still, poi
       {live && <span className="pc-expanded-live" role="img" aria-label={t("computer.pc.live")} />}
       <div ref={stage} className="pc-expanded-stage">
         {frame ? (
-          <PcScreen key="frame" frame={frame} pointers={pointers} look={bot} className="pc-screen-expanded pc-first-frame" />
+          <PcScreen key="frame" frame={frame} pointers={pointers} look={bot} className={startedEmpty ? "pc-screen-expanded pc-first-frame" : "pc-screen-expanded"} />
         ) : <PcStarting bot={bot} />}
       </div>
     </div>,

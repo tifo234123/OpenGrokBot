@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useComputerTakeover } from "../computer-takeover";
 import { handoffEnd, computerBadge, newestHandoff, type ComputerBadge } from "@/lib/handoff";
 import { t } from "@/lib/i18n";
@@ -22,8 +22,8 @@ export function useComputerBadge(botId: string, threadId: string, message: Messa
 
 /** Take over on this computer takes the control lease, so the bot's actions are refused while the person works; I'm done
  * gives it back and answers the step. Elsewhere Take over opens the place's own viewer, as in Advanced mode. */
-export function ComputerCardHost({ botId, threadId, message, badge, showScreen }: {
-  botId: string; threadId: string; message: Message; badge: ComputerBadge; showScreen: boolean;
+export function ComputerCardHost({ botId, threadId, message, badge, showScreen, children }: {
+  botId: string; threadId: string; message: Message; badge: ComputerBadge; showScreen: boolean; children?: ReactNode;
 }) {
   const dispatch = useStoreDispatch();
   const card = message.signIn!;
@@ -63,6 +63,6 @@ export function ComputerCardHost({ botId, threadId, message, badge, showScreen }
 
   return (
     <ComputerCard botId={botId} threadId={threadId} bot={look} place={card.place} instruction={card.instruction ?? ""} badge={badge}
-      showScreen={showScreen || badge === "working"} pending={pending} error={error} onTakeOver={takeOver} onDone={() => void done()} />
+      showScreen={showScreen || badge === "working"} pending={pending} error={error} onTakeOver={takeOver} onDone={() => void done()}>{children}</ComputerCard>
   );
 }

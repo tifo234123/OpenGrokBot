@@ -1,5 +1,5 @@
 import { Loader } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Surface } from "../../../shared/wire";
 import { cn } from "@/lib/cn";
 import { computerBadgeLabel, handoffPlaceLabel, type ComputerBadge } from "@/lib/handoff";
@@ -22,7 +22,7 @@ export function ComputerBadgePill({ badge }: { badge: ComputerBadge }) {
 
 /** A step the bot handed to the person on a computer, in Simple mode: what to do, the screen live with both pointers,
  * and Take over and I'm done until the person is done. */
-export function ComputerCard({ botId, threadId, bot, place, instruction, badge, showScreen, pending, error, onTakeOver, onDone, still, pointers: givenPointers }: {
+export function ComputerCard({ botId, threadId, bot, place, instruction, badge, showScreen, pending, error, onTakeOver, onDone, still, pointers: givenPointers, children }: {
   botId: string;
   threadId: string;
   bot: BotAvatarProps["bot"] & { name: string };
@@ -36,12 +36,13 @@ export function ComputerCard({ botId, threadId, bot, place, instruction, badge, 
   onDone: () => void;
   still?: string | null;
   pointers?: PcPointers;
+  children?: ReactNode;
 }) {
   const local = place === "local";
   const frame = usePcFrame(botId, threadId, still);
   const pointers = usePcPointers(botId, threadId, givenPointers);
   const [from, setFrom] = useState<DOMRect | null | undefined>(undefined);
-  const title = handoffPlaceLabel(place);
+  const title = t("handoff.place.computer");
   return (
     <section className="pc-card" data-pc-card={badge} aria-label={t("computer.pc.cardLabel", { instruction })}>
       <div className="pc-card-head">
@@ -54,7 +55,7 @@ export function ComputerCard({ botId, threadId, bot, place, instruction, badge, 
       ) : (
         <div className="pc-screen pc-screen-card">
           <HandoffPreview botId={botId} threadId={threadId} place={place} onOpen={onTakeOver} disabled={pending} still={still}
-            label={t("handoff.previewLabel", { name: bot.name, place: title })} />
+            label={t("handoff.previewLabel", { name: bot.name, place: handoffPlaceLabel(place) })} />
         </div>
       ))}
       {badge !== "working" && (
@@ -63,6 +64,7 @@ export function ComputerCard({ botId, threadId, bot, place, instruction, badge, 
           <button type="button" onClick={onDone} disabled={pending} aria-busy={pending || undefined} className={cn("pc-button", "pc-button-done")}>{t("handoff.done")}</button>
         </div>
       )}
+      {children}
       {error && <p role="alert" className="pc-card-error">{error}</p>}
       {from !== undefined && <PcExpandedView botId={botId} threadId={threadId} bot={bot} from={from} still={still} pointers={givenPointers} onClose={() => setFrom(undefined)} />}
     </section>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SignInRequestCardData } from "../../shared/wire";
-import { handoffEnd, handoffSummary, newestWaitingHandoff, PILL_ACTION, viewerPillState } from "./handoff";
+import { computerBadge, computerBadgeLabel, handoffEnd, handoffSummary, newestHandoff, newestWaitingHandoff, PILL_ACTION, viewerPillState } from "./handoff";
 
 const card = (fields: Partial<SignInRequestCardData> = {}): SignInRequestCardData =>
   ({ url: "", site: "", place: "browser", instruction: "Solve the check.", need: "captcha", ...fields });
@@ -52,5 +52,34 @@ describe("which open request shows the live picture", () => {
     expect(newestWaitingHandoff(rows)).toBe("b");
     expect(newestWaitingHandoff(rows.slice(0, 1))).toBe("a");
     expect(newestWaitingHandoff([{ id: "s", kind: "signin", signIn: card({ stopped: true }) }])).toBeNull();
+  });
+});
+
+describe("the Computer card's badge", () => {
+  it.each([
+    [null, false, false, "needed"],
+    [null, true, false, "control"],
+    [null, true, true, "control"],
+    ["done", false, true, "working"],
+    ["done", false, false, null],
+    ["skipped", false, true, null],
+    ["expired", false, true, null],
+  ] as const)("ended %s, held %s, turn live %s: %s", (end, held, turnLive, badge) => {
+    expect(computerBadge({ end, held, turnLive })).toBe(badge);
+  });
+
+  it.each([["needed", "Action needed"], ["control", "You're in control"], ["working", "Working"]] as const)("%s reads %s", (badge, label) => {
+    expect(computerBadgeLabel(badge)).toBe(label);
+  });
+
+  it("only the newest handoff can be Working, answered or not", () => {
+    const rows = [
+      { id: "a", kind: "signin", signIn: card({ done: true }) },
+      { id: "b", kind: "bot" },
+      { id: "c", kind: "signin", signIn: card({ done: true }) },
+      { id: "d", kind: "bot" },
+    ];
+    expect(newestHandoff(rows as never)).toBe("c");
+    expect(newestHandoff([{ id: "x", kind: "bot" }] as never)).toBeNull();
   });
 });

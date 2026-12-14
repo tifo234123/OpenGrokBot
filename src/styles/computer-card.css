@@ -165,7 +165,7 @@ button.pc-screen:focus-visible { outline: 2px solid var(--color-focus); outline-
   transition: color 120ms ease-out, background-color 120ms ease-out;
 }
 .pc-expanded-collapse:hover { color: #ffffff; background: rgb(255 255 255 / 0.08); }
-.pc-expanded-live { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; z-index: 1; width: 6px; height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--color-success) 40%, #000000); }
+.pc-expanded-live { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; z-index: 1; width: 6px; height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--color-success) 40%, #12120d); }
 
 /* Starting: the white mascot, then three white dots that rise and brighten in turn, centre, right, left (A19, A5). */
 .pc-starting { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; animation: pc-fade 100ms ease-out both; }

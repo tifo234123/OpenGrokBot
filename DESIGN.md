@@ -56,6 +56,9 @@ where they belong instead of adding new places.
   A third: Simple's **Home**, which covers
   the window at desktop widths, has a round **Close** button at the end of its
   own top row.
+  A fourth, Simple mode only (D5): a bare 14px **monitor** icon in
+  `ink-tertiary` that opens the bot's screen full size, where Advanced shows
+  the Watch pill only while a tool uses the screen.
 - **No count badges and no "needs you" summaries** above the sidebar list or
   in the header. A status mark on the row it belongs to is fine.
 - **Settings for one bot live in its bot panel.** App-wide settings live in
@@ -123,6 +126,13 @@ Rules:
   `.computer-screen` in `src/styles/computer-view.css`. Everything else on
   that page derives from them or uses the tokens, and its menus and help
   sheet are the app's own.
+  Simple mode's view of the person's own computer
+  (`src/styles/computer-card.css`) keeps the same black stage and draws the
+  two pointers (a black arrow outlined in white, the "You" pill's #1f1f1f),
+  the full view's scrim (#12120d at 70%) and its starting text (#cfcfcf) in
+  fixed colours, because they sit over a picture of a desktop, not over the
+  skin. The Computer card's surface and its badge's orange are tokens a skin
+  may set (`--color-computer-*`), falling back to `card` and `warning`.
 - **Hover and pressed fills are ink at low opacity:** `hover:bg-ink/[0.06]`,
   `active:bg-ink/[0.08]`. They work on every skin.
 - **Hierarchy comes from ink, not colour.** Use the three ink levels and
@@ -221,6 +231,9 @@ element's job and never a pixel value:
   the message spotlight's menu (see
   [section 8](#8-surfaces-and-depth)) is 28px, to sit as one shape with the
   lifted bubble and its round reaction bar.
+  A third, Simple mode only, measured from the reference app the owner asked
+  us to match: the in-chat Computer card is 14px with an 8px picture, and
+  the full view's screen rounds at 1% of its width.
 - **A nested shape is smaller than its container.** A card (12) in a dialog
   (14) is right; a 12px card inside a 12px menu is not.
 
@@ -455,6 +468,11 @@ Motion explains a change. It never decorates.
   settles with one blink while its status line fades. A second: Simple mode's
   + menu grows out of the + from 58% over 120ms and shrinks back into it over
   70ms (`useGrowMenuMotion`), because the + itself is what opens.
+  A third, Simple mode only: the full view of the person's computer grows out
+  of the picture it was opened from over 140ms, ease-out, and shrinks back
+  into it on close (A18), because that picture is what opens; before the
+  first frame the bot's mascot, in white, folds into three dots over 250ms
+  (A19) and the first frame fades in within 100ms.
 - **Hover and press transitions are 120ms** on colour and opacity only. Don't
   animate layout. One exception: buttons (`.ui-button`, `.ui-icon-button`)
   and the sidebar's bot rows and pinned bots shrink to 98% while pressed, over
@@ -471,6 +489,13 @@ Motion explains a change. It never decorates.
   grows and fades over 500ms every 3s, so a tiny mark on a busy desktop
   stays findable. It never travels between points, and holds still with
   reduced motion.
+  In Simple mode labelled pointers replace that dot (D14): the person's
+  arrow glides to each new place over 500ms, ease-out, and the bot's travels
+  between the points it acts at over the time between its two actions, never
+  more than 500ms. There the Computer card's Working badge also turns its
+  spinner once every 1.2s, linear (U2), and the full view's three white dots
+  wave until the first frame (A5, A19). All of them hold still with reduced
+  motion.
 - **Mascots hold still at rest** (except the preview on Simple mode's Add
   agent card, which idles while the card is open: the bot is being made). A
   mascot moves while its bot is doing something, for a beat that explains a change, and under the pointer (its

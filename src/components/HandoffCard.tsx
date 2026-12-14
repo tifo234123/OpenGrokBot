@@ -84,8 +84,26 @@ export function HandoffCard({ botId, botName, color: _color, threadId, message, 
     }
   };
 
+  const importDialog = importFor && (
+    <CookieImportDialog open={importing} botId={botId} botName={botName} threadId={importFor.threadId} site={importFor.site}
+      onClose={() => setImporting(false)}
+      onImported={(imported) => void answerSignIn(ref, "done", `imported the person's sign-in for ${imported.site} from their own ${imported.browser}`).catch(() => undefined)} />
+  );
+
   if (!advanced && badge) {
-    return <ComputerCardHost botId={botId} threadId={threadId} message={message} badge={badge} showScreen={preview} />;
+    return (
+      <>
+        <ComputerCardHost botId={botId} threadId={threadId} message={message} badge={badge} showScreen={preview}>
+          {importFor && badge !== "working" && (
+            <button type="button" onClick={() => setImporting(true)} data-handoff-import="" className={cn(ASK_QUIET_BUTTON, "-ms-2 mt-2")}>
+              <KeyRound size={14} aria-hidden="true" />{t("handoff.importSignIn")}
+            </button>
+          )}
+        </ComputerCardHost>
+        {importDialog}
+        {suggested && <HandoffSuggestion app={suggested.card} status={suggested.status} request={ref} botName={botName} />}
+      </>
+    );
   }
 
   if (end) {
@@ -163,11 +181,7 @@ export function HandoffCard({ botId, botName, color: _color, threadId, message, 
         )}
         {localError && <AskError>{localError}</AskError>}
       </AskCard>
-      {importFor && (
-        <CookieImportDialog open={importing} botId={botId} botName={botName} threadId={importFor.threadId} site={importFor.site}
-          onClose={() => setImporting(false)}
-          onImported={(imported) => void answerSignIn(ref, "done", `imported the person's sign-in for ${imported.site} from their own ${imported.browser}`).catch(() => undefined)} />
-      )}
+      {importDialog}
       {suggested && (
         <HandoffSuggestion app={suggested.card} status={suggested.status} request={ref} botName={botName} />
       )}

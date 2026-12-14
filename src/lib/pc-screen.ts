@@ -12,6 +12,8 @@ export interface PcPointer { who: "you" | "bot"; x: number; y: number; at: numbe
 export interface PcPointers { you: PcPointer | null; bot: PcPointer | null }
 
 const frameUrl = (png: string, mime?: string) => `data:${mime ?? "image/png"};base64,${png}`;
+/** The newest live frame per conversation, so a view opened from another starts on the picture the person just saw. */
+const lastLive = new Map<string, string>();
 
 /** The newest picture of the bot's computer: a live frame, else the last one its chat kept. `still` stands in for both. */
 export function usePcFrame(botId: string, threadId?: string, still?: string | null): string | null {
@@ -20,15 +22,20 @@ export function usePcFrame(botId: string, threadId?: string, still?: string | nu
     const row = rows.findLast((one) => one.kind === "screen" && Boolean(one.png));
     return row?.png ? frameUrl(row.png, row.mime) : null;
   });
-  const [live, setLive] = useState<string | null>(null);
+  const key = `${botId}\u0000${threadId ?? ""}`;
+  const [live, setLive] = useState<string | null>(() => lastLive.get(key) ?? null);
   useEffect(() => {
-    setLive(null);
+    setLive(lastLive.get(key) ?? null);
     if (still !== undefined) return;
     return listenLiveFrames({ screens: true, onFrame: (frame) => {
       if (frame.kind !== "screen" || frame.botId !== botId || (threadId && frame.threadId !== threadId) || frame.surface === "browser") return;
-      setLive(frameUrl(frame.png, frame.mime));
+      const url = frameUrl(frame.png, frame.mime);
+      lastLive.delete(key);
+      lastLive.set(key, url);
+      if (lastLive.size > 8) lastLive.delete(lastLive.keys().next().value!);
+      setLive(url);
     } });
-  }, [botId, threadId, still]);
+  }, [key, botId, threadId, still]);
   return still !== undefined ? still : live ?? kept;
 }
 
