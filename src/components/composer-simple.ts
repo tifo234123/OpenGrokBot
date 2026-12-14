@@ -6,17 +6,22 @@ import { BOT_BUTTON, botButtonStyle, botButtonTone, type BotButton } from "@/lib
 import { ELEVATED_COMPOSER } from "./elevated";
 
 /** Simple mode's composer pill on a wider screen: the field, the mic and the round button in one shell. */
-export const SIMPLE_COMPOSER = `${ELEVATED_COMPOSER} p-2 hover:ring-ink/[0.22] focus-within:ring-ink/[0.22] [transition:border-radius_300ms,box-shadow_150ms]`;
+export const SIMPLE_COMPOSER = `${ELEVATED_COMPOSER} p-1.5 hover:ring-ink/[0.22] focus-within:ring-ink/[0.22] [transition:border-radius_300ms,box-shadow_150ms]`;
 
 /** Simple mode's small round controls in the composer: the +, the mic and Stop beside the round button. */
 export const SIMPLE_CONTROL = "size-7 rounded-full bg-ink/[0.06] inset-ring-[0.5px] inset-ring-ink/[0.08] text-ink-tertiary hover:bg-ink/[0.09] hover:text-ink";
 
+export const SIMPLE_SEND: BotButton = {
+  className: "hover:opacity-90 disabled:opacity-40",
+  style: { backgroundColor: "var(--bot-accent, var(--color-accent))", color: "var(--bot-accent-ink, var(--color-accent-ink))" },
+};
+
 const ROOM_FILL = { fill: "var(--color-accent)", ink: "var(--color-accent-ink)" };
 const ROUND_FILL = { fill: "var(--color-ink)", ink: "var(--color-app)" };
 
-/** The round call, Send and Stop button. Simple mode's is one light disc on the dark composer (dark on the light skins),
- * the same for every bot and room, so a bot's colour stays on its avatar; Advanced's is the bot's own button, or the
- * accent in a room. */
+/** The round call, Send and Stop button. Simple mode's call and Stop are one light disc on the dark composer (dark on
+ * the light skins), the same for every bot and room, and its Send is `SIMPLE_SEND`; Advanced's is the bot's own button,
+ * or the accent in a room. */
 export function slotColors(color: Bot["color"] | undefined, room: boolean, simple = false): { fill: string; ink: string; button: BotButton } {
   if (simple) return { ...ROUND_FILL, button: { className: "hover:opacity-90 disabled:opacity-40", style: { backgroundColor: ROUND_FILL.fill, color: ROUND_FILL.ink } } };
   if (room) {

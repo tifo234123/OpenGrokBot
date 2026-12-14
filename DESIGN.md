@@ -119,7 +119,11 @@ Rules:
 - **Status colours mean status.** Use `danger` for destructive actions and
   errors only, never as decoration.
 - **Bot colours belong to bots.** Use `identity-*` only for things owned by
-  one bot: its mark, its bubble, `.bot-button`.
+  one bot: its mark, its bubble, `.bot-button`. One exception: the plates of
+  Simple mode's attach rows (see [section 7](#7-icons)) take four hues
+  from the same palette, each skin's own tone of it, so a way to attach keeps
+  its colour in every chat. Their glyphs are drawn in `app`, which clears
+  4.5:1 on all four in every skin.
 - **A new token goes in every skin.** `src/lib/skins.test.ts` fails
   otherwise. Run `pnpm check:contrast`: text clears 4.5:1 on every surface it
   sits on.
@@ -145,7 +149,7 @@ are never tracked. Titles of 17px and up keep `tracking-[-0.01em]`.
 | Sheet, section or Settings page title | 17px | 600 | `ink` |
 | Chat text, both modes | 15 / 22px (Small 13 / 20, Large 17 / 24 by choice) | 415 | `ink` |
 | Inline code | 0.93em of its text, on ink at 4% | 415 | `ink-secondary` |
-| Menu item (`MENU_ITEM`) | 14 / 18px; the composer's menu 14 / 20px in 32px rows | 415 | `ink` |
+| Menu item (`MENU_ITEM`) | 14 / 18px; the composer's menu 14 / 20px in 32px rows; Simple mode's + menu 15 / 22px | 415 | `ink` |
 | Body, rows, menu rows (`MENU_ROW`) | 13 / 18px | 415 | `ink` or `ink-secondary` |
 | Names in lists (bots in the sidebar 14 / 20px) | 13 / 18px | 500 | `ink` |
 | Sidebar group labels ("Bots", "Tools") | 13 / 18px | 415 | `ink-secondary` |
@@ -210,7 +214,8 @@ element's job and never a pixel value:
   chevrons at the end of a row, not before the label.
 - **Control heights: 24, 28, 32 or 36px** (Simple mode's Add agent card is the
   one exception: its name field is 54px and its Create pill 46px). Menu rows
-  are 30px (32px in the composer's menu). The chat header's controls and the sidebar's top buttons
+  are 30px (32px in the composer's menu; Simple mode's + menu is a 275px pane of glass at a 28px
+  radius, with 48px attach rows and 40px rows under them). The chat header's controls and the sidebar's top buttons
   are 36px; beside the thread tabs band both are 32px, on the same centre
   line. On touch screens, targets grow to 40–44px with the `touch:`
   variant.
@@ -288,7 +293,10 @@ element's job and never a pixel value:
   menus included. The only exceptions are a glyph on a filled control (the
   send arrow) and deliberately heavy marks (a check, a filled badge).
 - **Icons are bare.** Don't put them in tinted squares or circles. A bot's
-  avatar is the only mark that gets a plate.
+  avatar is the only mark that gets a plate. One exception: in Simple mode's
+  + menu each way to attach (photos or videos, take a photo, scan a document,
+  choose files) sits on a 32px round plate of its own hue, so the four are
+  told apart at a glance.
 - **Decorative icons get `aria-hidden="true"`.** An icon-only button needs an
   `aria-label`, and a `title` when its meaning isn't obvious.
 - **One icon, one meaning.** If an icon already means something in the app,
@@ -388,7 +396,9 @@ Motion explains a change. It never decorates.
   One exception: a working turn's mascot sprouts from a dot (20%) under the
   person's message and squashes as it lands, within 300ms, because that beat
   is the change: the bot has picked the message up. When the turn ends it
-  settles with one blink while its status line fades.
+  settles with one blink while its status line fades. A second: Simple mode's
+  + menu grows out of the + from 58% over 120ms and shrinks back into it over
+  70ms (`useGrowMenuMotion`), because the + itself is what opens.
 - **Hover and press transitions are 120ms** on colour and opacity only. Don't
   animate layout. One exception: buttons (`.ui-button`, `.ui-icon-button`)
   and the sidebar's bot rows and pinned bots shrink to 98% while pressed, over

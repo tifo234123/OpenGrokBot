@@ -1,0 +1,43 @@
+/* Simple mode's composer: the + menu of glass that grows out of the + and shrinks back into it, the send button's
+   arrival, the caret in the chat's bot colour, and the field's lighter fill while it has focus. */
+
+.composer-field {
+  caret-color: var(--bot-accent, var(--color-accent));
+}
+
+.composer-glass-menu {
+  border-radius: 28px;
+  transform-origin: bottom left;
+}
+.composer-glass-menu:dir(rtl) {
+  transform-origin: bottom right;
+}
+
+[data-look="composer"]:has(.composer-field:focus) {
+  background-color: color-mix(in srgb, var(--color-composer), var(--color-ink) 4%);
+}
+
+@keyframes composer-menu-grow {
+  from { transform: scale(0.58); opacity: 0.4; }
+}
+@keyframes composer-menu-shrink {
+  to { transform: scale(0.6); opacity: 0; }
+}
+@keyframes composer-send-in {
+  from { transform: scale(0.85); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) {
+    .composer-glass-menu.menu-grow-in {
+      animation: composer-menu-grow 120ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .composer-glass-menu.menu-grow-out {
+      animation: composer-menu-shrink 70ms ease-in forwards;
+      pointer-events: none;
+    }
+    .composer-send-in {
+      animation: composer-send-in 30ms ease-out backwards;
+    }
+  }
+}

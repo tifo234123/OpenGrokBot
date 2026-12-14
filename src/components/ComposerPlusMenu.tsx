@@ -20,11 +20,12 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { liveLineHeldElsewhere } from "./LiveCallBar";
-import { useMenuMotion } from "./MenuMotion";
 import { returnMenuFocus, useMenuPress } from "./menu-press";
 import { nextMenuIndex, SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
 import type { ApprovalChoice } from "./thread-approval";
 import { SIMPLE_CONTROL } from "./composer-simple";
+import { ATTACH_PLATES, attachPlateStyle } from "./composer-attach";
+import { useGrowMenuMotion } from "./MenuMotion";
 
 /** Finish together (Work until done for one bot), shown while it is on: its name and a × that turns it off. */
 export function GoalToggle({ onToggle, solo = false }: { on: boolean; onToggle: () => void; solo?: boolean }) {
@@ -137,8 +138,10 @@ export function ApprovalChip({ choice, quiet = false }: { choice: ApprovalChoice
  * Advanced mode's also hold the thread's approval level, the call mode and where the bot works.
  * With attaching the only choice, the + opens the file picker.
  */
-export function ComposerPlusMenu({ onAttach, goal, teach, approval, callBotId, extraItems = [], circle = false, quiet = false }: {
+export function ComposerPlusMenu({ onAttach, attachRows, goal, teach, approval, callBotId, extraItems = [], circle = false, quiet = false }: {
   onAttach: () => void;
+  /** Simple mode's ways to attach (photos or videos, camera, scan, any file), in place of the one Attach files row. */
+  attachRows?: SidebarMenuItem[];
   /** Starts a /learn draft in the field, where the composer offers /learn. */
   teach?: () => void;
   /** Entries a phone composer moves here from its hidden buttons, such as where the bot works. */
@@ -166,7 +169,7 @@ export function ComposerPlusMenu({ onAttach, goal, teach, approval, callBotId, e
   const calling = callBotId !== undefined && (onCall === callBotId || isLiveCallRunning(media.phase) || lineHeldElsewhere);
   const simple = !useAdvancedMode();
   const items: SidebarMenuItem[] = [
-    { key: "attach", label: t("composer.attachFiles"), icon: <Paperclip size={16} />, onSelect: onAttach },
+    ...(attachRows ?? [{ key: "attach", label: t("composer.attachFiles"), icon: <Paperclip size={16} />, onSelect: onAttach }]),
     ...(goal ? [{
       key: "goal",
       label: t(goal.solo ? "composer.goal.soloAria" : "composer.goal.aria"),
@@ -216,7 +219,7 @@ export function ComposerPlusMenu({ onAttach, goal, teach, approval, callBotId, e
       <Plus size={22} aria-hidden="true" />
     </span>
   ) : (
-    <span data-composer-plus className={cn("flex items-center justify-center transition-colors", SIMPLE_CONTROL, open && "bg-ink/[0.09] text-ink")}>
+    <span data-composer-plus className={cn("flex items-center justify-center transition-colors", SIMPLE_CONTROL, "size-8", open && "bg-ink/[0.09] text-ink")}>
       <Plus size={16} aria-hidden="true" />
     </span>
   );
@@ -239,11 +242,11 @@ export function ComposerPlusMenu({ onAttach, goal, teach, approval, callBotId, e
   );
 }
 
-/** The composer's own + menu: a short list just above the +, in the app's large menu style. Escape or a click
- * elsewhere closes it and hands focus back to the +. */
+/** The composer's own + menu: a short list of liquid glass that grows out of the + and shrinks back into it. Escape or a
+ * click elsewhere closes it and hands focus back to the +. */
 function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; renderTrigger: (open: boolean) => ReactNode }) {
   const [open, setOpen] = useState(false);
-  const motion = useMenuMotion(open);
+  const motion = useGrowMenuMotion(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -254,9 +257,9 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
     setOpen(opening);
     if (opening && how === "keyboard") requestAnimationFrame(() => rows()[0]?.focus());
   });
-  const close = (refocus: boolean) => {
+  const close = () => {
     setOpen(false);
-    if (refocus) returnMenuFocus(triggerRef.current, press.last.current, menuRef.current);
+    returnMenuFocus(triggerRef.current, press.last.current, menuRef.current);
   };
   useEffect(() => {
     if (!open) return;
@@ -271,7 +274,7 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      close(true);
+      close();
       return;
     }
     const list = rows();
@@ -298,34 +301,42 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
       {motion.shown && (
         <div
           ref={menuRef}
-          id={menuId}
+          id={open ? menuId : undefined}
           role="menu" data-look="menu"
           aria-label={t("common.add")}
-          data-composer-menu
+          data-composer-menu={motion.closing ? undefined : ""}
+          data-composer-menu-leaving={motion.closing ? "" : undefined}
           {...motion.exitProps}
-          className={cn(
-            "popover-surface absolute bottom-full start-0 z-40 mb-2 w-max min-w-[200px] max-w-[280px] origin-bottom-left rtl:origin-bottom-right rounded-[12px] border-[0.5px] border-ink/10 bg-menu p-1",
-            motion.className,
-          )}
+          className={cn("composer-glass-menu glass-surface absolute bottom-0 start-0 z-40 w-[275px] max-w-[calc(100vw-2rem)] p-2", motion.className)}
         >
-          {items.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="menuitem"
-              data-menu-key={item.key}
-              disabled={item.disabled}
-              onClick={() => {
-                close(false);
-                item.onSelect();
-              }}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[14px] leading-5 text-ink hover:bg-menu-hover focus-visible:bg-menu-hover focus-visible:outline-none disabled:opacity-50"
-            >
-              <span className={cn("flex size-4 shrink-0 items-center justify-center [&_svg]:size-4", item.active ? "text-accent" : "text-ink-secondary")} aria-hidden="true">{item.icon}</span>
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.trailing}
-            </button>
-          ))}
+          {items.map((item) => {
+            const plate = ATTACH_PLATES[item.key];
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="menuitem"
+                data-menu-key={item.key}
+                disabled={item.disabled}
+                onClick={() => {
+                  close();
+                  item.onSelect();
+                }}
+                className={cn(
+                  "flex w-full items-center rounded-[20px] text-start text-[15px] leading-[22px] text-ink hover:bg-ink/[0.08] focus-visible:bg-ink/[0.08] focus-visible:outline-none disabled:opacity-50",
+                  plate ? "h-12 gap-3 px-2" : "h-10 gap-3 px-3",
+                )}
+              >
+                {plate ? (
+                  <span data-attach-plate={plate} style={attachPlateStyle(plate)} className="flex size-8 shrink-0 items-center justify-center rounded-full [&_svg]:size-4" aria-hidden="true">{item.icon}</span>
+                ) : (
+                  <span className={cn("flex size-4 shrink-0 items-center justify-center [&_svg]:size-4", item.active ? "text-accent" : "text-ink-secondary")} aria-hidden="true">{item.icon}</span>
+                )}
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.trailing}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

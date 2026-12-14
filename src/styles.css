@@ -15,6 +15,7 @@
 @import "./styles/call.css";
 @import "./styles/chat-thread.css";
 @import "./styles/create-bot.css";
+@import "./styles/composer.css";
 
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover

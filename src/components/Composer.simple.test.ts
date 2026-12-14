@@ -20,6 +20,10 @@ const fixture = vi.hoisted(() => ({
   liveCall: null as unknown,
   config: undefined as unknown,
 }));
+const dictation = vi.hoisted(() => ({ ready: false, recording: false, stop: vi.fn() }));
+vi.mock("@/lib/use-composer-dictation", () => ({ useComposerDictation: () => ({
+  recording: dictation.recording, ready: dictation.ready, speechError: null, dismissSpeechError: () => {}, toggle: () => {}, stop: dictation.stop,
+}) }));
 const ENGINE = "claude-3f0c2b1e-9d1a-4c55-8a51-0a3a6f1e2b7c";
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
@@ -74,6 +78,10 @@ function expectLightDisc(button: HTMLElement | null) {
   expect(button?.style.backgroundColor).toBe("var(--color-ink)");
   expect(button?.style.color).toBe("var(--color-app)");
 }
+function expectBotAccent(button: HTMLElement | null) {
+  expect(button?.style.backgroundColor).toBe("var(--bot-accent, var(--color-accent))");
+  expect(button?.style.color).toBe("var(--bot-accent-ink, var(--color-accent-ink))");
+}
 const sendButton = () => container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]');
 
 function openPlus() {
@@ -83,6 +91,8 @@ function openPlus() {
 
 beforeEach(() => {
   fixture.advanced = false;
+  dictation.ready = false;
+  dictation.recording = false;
   fixture.admin = true;
   fixture.agentsMcp = true;
   fixture.liveCall = null;
@@ -111,23 +121,30 @@ describe("the Simple composer in a bot chat", () => {
     render({ bot });
     expect(plus()?.getAttribute("aria-label")).toBe("Add");
     const pill = container.querySelector('[data-tour="composer"]')!.className.split(" ");
-    expect(pill).toEqual(expect.arrayContaining(["rounded-[22px]", "bg-composer", "p-2", "ring-[0.5px]", "hover:ring-ink/[0.22]", "focus-within:ring-ink/[0.22]",
+    expect(pill).toEqual(expect.arrayContaining(["rounded-[22px]", "bg-composer", "p-1.5", "ring-[0.5px]", "hover:ring-ink/[0.22]", "focus-within:ring-ink/[0.22]",
       "[transition:border-radius_300ms,box-shadow_150ms]"]));
     expect(pill.filter((name) => name.startsWith("shadow"))).toEqual(["shadow-(--shadow-composer)"]);
     expect(pill).toContain("composer-shell");
     expect(container.querySelector("[data-composer-row]")!.className).not.toContain("flex-wrap");
     expect(container.querySelector("[data-composer-actions]")!.className.split(" ")).toContain("gap-2");
-    expect(container.querySelector("[data-composer-plus]")!.className.split(" ")).toEqual(expect.arrayContaining(["size-7", "bg-ink/[0.06]", "inset-ring-[0.5px]", "inset-ring-ink/[0.08]", "text-ink-tertiary"]));
+    expect(container.querySelector("[data-composer-plus]")!.className.split(" ")).toEqual(expect.arrayContaining(["size-8", "bg-ink/[0.06]", "inset-ring-[0.5px]", "inset-ring-ink/[0.08]", "text-ink-tertiary"]));
     expect(container.querySelector('button[aria-label="Attach a file"]')).toBeNull();
     expect(container.querySelector("[data-goal-chip]")).toBeNull();
     expect(container.querySelector("[data-approval-chip]")).toBeNull();
     expect(fixture.call).toMatchObject({ bot: { id: "atlas" }, placement: "composer", fill: "var(--color-ink)", ink: "var(--color-app)" });
     openPlus();
-    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach", "goal", "teach"]);
-    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.textContent)).toEqual(["Attach files", "Work until done", "Teach a task"]);
-    const row = menu()!.querySelector("[data-menu-key='attach']")!.className.split(" ");
-    expect(row).toEqual(expect.arrayContaining(["h-8", "gap-2", "px-2", "rounded-md", "text-[14px]", "leading-5"]));
-    expect(menu()!.className.split(" ")).toEqual(expect.arrayContaining(["popover-surface", "rounded-[12px]", "w-max", "min-w-[200px]", "max-w-[280px]"]));
+    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach:media", "attach:file", "goal", "teach"]);
+    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.textContent)).toEqual(["Photos or videos", "Choose files", "Work until done", "Teach a task"]);
+    const row = menu()!.querySelector("[data-menu-key='attach:file']")!;
+    expect(row.className.split(" ")).toEqual(expect.arrayContaining(["h-12", "gap-3", "text-[15px]"]));
+    const plate = row.querySelector<HTMLElement>("[data-attach-plate]")!;
+    expect(plate.getAttribute("data-attach-plate")).toBe("blue");
+    expect(plate.className.split(" ")).toEqual(expect.arrayContaining(["size-8", "rounded-full"]));
+    expect(plate.style.backgroundColor).toBe("var(--identity-blue)");
+    expect(plate.style.color).toBe("var(--color-app)");
+    expect([...menu()!.querySelectorAll("[data-attach-plate]")].map((each) => each.getAttribute("data-attach-plate"))).toEqual(["green", "blue"]);
+    expect(menu()!.querySelector("[data-menu-key='goal'] [data-attach-plate]")).toBeNull();
+    expect(menu()!.className.split(" ")).toEqual(expect.arrayContaining(["composer-glass-menu", "glass-surface", "w-[275px]", "bottom-0", "start-0"]));
   });
 
   it("has no place picker, and only marks a conversation an Advanced choice put somewhere other than its bot", () => {
@@ -137,7 +154,7 @@ describe("the Simple composer in a bot chat", () => {
     expect(container.querySelector('[data-testid="place-chip"]')).toBeNull();
     expect(container.querySelector('[data-testid="place-mark"]')).toBeNull();
     openPlus();
-    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach", "goal", "teach"]);
+    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach:media", "attach:file", "goal", "teach"]);
     expect(document.body.textContent).not.toContain("Works on");
 
     for (const [shown, marked] of [[chat("cloud"), true], [chat("vm"), false], [chat("cloud", true), false]] as const) {
@@ -163,15 +180,62 @@ describe("the Simple composer in a bot chat", () => {
     expect(container.querySelector("textarea")!.value).toBe("/learn how I file expenses");
   });
 
-  it("opens the file picker straight from the + when attaching is its only row", () => {
+  it("offers photos or videos and any file from the + even where attaching is all it holds", () => {
     fixture.config = { features: { skillAuthoring: false } };
-    const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+    const picked: (string | null)[] = [];
+    vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) { picked.push(this.getAttribute("accept")); });
     render({ group: { ...room, dm: true }, members: [bot, peer] });
-    const attach = container.querySelector<HTMLButtonElement>('button[aria-label="Attach files"]')!;
-    expect(attach.getAttribute("aria-haspopup")).toBeNull();
-    click(attach);
-    expect(picker).toHaveBeenCalledOnce();
-    expect(menu()).toBeNull();
+    openPlus();
+    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach:media", "attach:file"]);
+    click(item("attach:media"));
+    openPlus();
+    click(item("attach:file"));
+    expect(picked).toEqual(["image/*,video/*", null]);
+  });
+
+  it("offers the camera rows only where a camera can be opened, and never in the desktop app", () => {
+    vi.stubGlobal("navigator", { ...navigator, mediaDevices: { getUserMedia: vi.fn(() => new Promise(() => {})) } });
+    render({ bot });
+    openPlus();
+    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach:media", "attach:photo", "attach:scan", "attach:file", "goal", "teach"]);
+    click(item("attach:scan"));
+    expect(document.body.querySelector("[data-composer-camera='scan']")?.getAttribute("aria-label")).toBe("Scan a document");
+    flushSync(() => root.unmount());
+    root = createRoot(container);
+    vi.stubGlobal("ogb", { platform: "win32" });
+    render({ bot });
+    openPlus();
+    expect(item("attach:photo")).toBeNull();
+    expect(item("attach:scan")).toBeNull();
+  });
+
+  it("returns focus to the + when the camera is dismissed with Escape or Close", () => {
+    vi.stubGlobal("navigator", { ...navigator, mediaDevices: { getUserMedia: vi.fn(() => new Promise(() => {})) } });
+    render({ bot });
+    const camera = () => document.body.querySelector<HTMLElement>("[data-composer-camera='photo']");
+    const dismissals = [
+      () => camera()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })),
+      () => camera()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click(),
+    ];
+    for (const dismiss of dismissals) {
+      openPlus();
+      item("attach:photo")!.focus();
+      click(item("attach:photo"));
+      expect(camera()).not.toBeNull();
+      flushSync(dismiss);
+      expect(camera()).toBeNull();
+      expect(document.activeElement).toBe(plus());
+    }
+  });
+
+  it("keeps the mic at 36px whether or not it is recording", () => {
+    dictation.ready = true;
+    for (const recording of [false, true]) {
+      dictation.recording = recording;
+      render({ bot });
+      const sizes = container.querySelector('[data-composer-end="mic"]')!.className.split(" ").filter((name) => name.startsWith("size-"));
+      expect(sizes, recording ? "recording" : "idle").toEqual(["size-9"]);
+    }
   });
 
   it("keeps the plain placeholder while the bot works and says what Send does in the bot's terms", () => {
@@ -180,6 +244,9 @@ describe("the Simple composer in a bot chat", () => {
     expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("History is on");
     const send = container.querySelector<HTMLButtonElement>('button[aria-label="Sends when Atlas is done"]')!;
     expect(send.getAttribute("title")).toBe("Sends when Atlas is done");
+    expect(send.style.backgroundColor).toBe("");
+    expect(send.className.split(" ")).toEqual(expect.arrayContaining(["bg-raised", "text-ink-secondary"]));
+    expect(send.className).not.toContain("hover:opacity-90");
   });
 
   it("says whether History is on, with the History and reply style controls beside the field, and none in a room", () => {
@@ -212,21 +279,22 @@ describe("the Simple composer in a bot chat", () => {
     const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     render({ bot });
     openPlus();
-    click(item("attach"));
+    click(item("attach:file"));
     expect(picker).toHaveBeenCalledOnce();
     expect(plus()?.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("turns its round button into Send while there is text, the same light disc for every bot", () => {
+  it("turns its round button into Send while there is text, filled with the chat's bot colour", () => {
+    render({ bot });
+    expect(sendButton()).toBeNull();
+    fixture.call = null;
     restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: "hello", attachments: [] });
     render({ bot });
     const send = sendButton()!;
-    expect(send.className.split(" ")).toContain("size-7");
-    expectLightDisc(send);
+    expect(send.className.split(" ")).toEqual(expect.arrayContaining(["size-9", "composer-send-in", "hover:opacity-90", "disabled:opacity-40"]));
+    expectBotAccent(send);
     expect(send.className).not.toMatch(/\bbg-accent\b|brightness/);
     expect(fixture.call).toBeNull();
-    render({ bot: { ...bot, color: "yellow" } });
-    expectLightDisc(sendButton());
   });
 
   it("keeps Call beside Stop while the bot works, including while typing", () => {
@@ -290,6 +358,82 @@ describe("the composer after Set me up", () => {
   });
 });
 
+describe("the Simple composer's enlarged field", () => {
+  const long = "a".repeat(25) + "\nb";
+  const escape = (target: Element) => flushSync(() => target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+  const expanded = () => container.querySelector("[data-composer-expand]")?.getAttribute("aria-pressed") === "true";
+
+  it("folds back on one Escape and keeps the reply, which the next Escape cancels", () => {
+    const onClearReply = vi.fn();
+    restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: long, attachments: [] });
+    render({ bot, replyTo: { id: "m1", role: "bot", kind: "text", text: "Earlier answer", at: 1 }, onClearReply });
+    click(container.querySelector("[data-composer-expand]"));
+    expect(expanded()).toBe(true);
+    const field = container.querySelector("textarea")!;
+    field.focus();
+    escape(field);
+    expect(expanded()).toBe(false);
+    expect(onClearReply).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(field);
+    escape(field);
+    expect(onClearReply).toHaveBeenCalledOnce();
+  });
+
+  it("stops a running dictation on Escape and stays enlarged until the next one", () => {
+    dictation.ready = true;
+    restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: long, attachments: [] });
+    render({ bot });
+    click(container.querySelector("[data-composer-expand]"));
+    dictation.recording = true;
+    render({ bot });
+    const field = container.querySelector("textarea")!;
+    escape(field);
+    expect(dictation.stop).toHaveBeenCalledOnce();
+    expect(expanded()).toBe(true);
+    dictation.recording = false;
+    render({ bot });
+    escape(field);
+    expect(expanded()).toBe(false);
+    expect(dictation.stop).toHaveBeenCalledOnce();
+  });
+
+  it("stays enlarged on the Escape that dismisses an input method's candidates", () => {
+    restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: long, attachments: [] });
+    render({ bot });
+    click(container.querySelector("[data-composer-expand]"));
+    const field = container.querySelector("textarea")!;
+    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+      flushSync(() => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ...composing })));
+      expect(expanded(), JSON.stringify(composing)).toBe(true);
+    }
+    escape(field);
+    expect(expanded()).toBe(false);
+  });
+
+  it("lets Escape close an open + menu first and stays enlarged", () => {
+    restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: long, attachments: [] });
+    render({ bot });
+    click(container.querySelector("[data-composer-expand]"));
+    openPlus();
+    escape(menu()!.querySelector("[role='menuitem']")!);
+    expect(plus()?.getAttribute("aria-expanded")).toBe("false");
+    expect(expanded()).toBe(true);
+  });
+});
+
+describe("Advanced mode's + menu", () => {
+  it("keeps its one Attach files row, without glass or plates", () => {
+    fixture.advanced = true;
+    render({ bot });
+    click(plus());
+    const keys = [...document.body.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"));
+    expect(keys[0]).toBe("attach");
+    expect(keys.some((key) => key?.startsWith("attach:"))).toBe(false);
+    expect(document.body.querySelector("[data-attach-plate]")).toBeNull();
+    expect(document.body.querySelector(".composer-glass-menu")).toBeNull();
+  });
+});
+
 describe("the Simple composer in a group chat", () => {
   it("offers Finish together in the + menu and keeps its chip in view while it is on", () => {
     render({ group: room, members: [bot, peer] });
@@ -298,12 +442,11 @@ describe("the Simple composer in a group chat", () => {
     expect(fixture.groupCall).toMatchObject({ group: { id: "room" }, placement: "composer", fill: "var(--color-ink)", ink: "var(--color-app)" });
     restoreComposerDraft(`group:${room.id}:${room.threadId}`, { text: "hello room", attachments: [] });
     render({ group: room, members: [bot, peer] });
-    const send = sendButton()!;
-    expectLightDisc(send);
+    expectBotAccent(sendButton());
     restoreComposerDraft(`group:${room.id}:${room.threadId}`, { text: "", attachments: [] });
     render({ group: room, members: [bot, peer] });
     openPlus();
-    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach", "goal", "teach"]);
+    expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach:media", "attach:file", "goal", "teach"]);
     click(item("goal"));
     const chip = container.querySelector("[data-goal-chip]");
     expect(chip?.getAttribute("aria-label")).toBe("Turn off Finish together");
@@ -328,14 +471,29 @@ describe("the Simple composer beside Advanced", () => {
     expect(fixture.call?.modeMenu).toBe(true);
   });
 
-  it("never stacks the field over its buttons, however long the message", () => {
+  it("puts a message of more than one line above its buttons, with an expand button that enlarges the field", () => {
     render({ bot });
+    expect(container.querySelector("[data-composer-expand]")).toBeNull();
     const field = container.querySelector("textarea")!;
-    flushSync(() => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, "a".repeat(25) + "\nb");
+    const type = (value: string) => flushSync(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, value);
       field.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    expect(container.querySelector(".mention-editor")!.className.split(" ")).not.toContain("basis-full");
+    type("a".repeat(25) + "\nb");
+    expect(container.querySelector(".mention-editor")!.className.split(" ")).toEqual(expect.arrayContaining(["order-first", "basis-full"]));
+    expect(container.querySelector("[data-composer-row]")!.className.split(" ")).toContain("flex-wrap");
+    expect(container.querySelector("[data-composer-actions]")!.className.split(" ")).toContain("ms-auto");
+    const expand = container.querySelector<HTMLButtonElement>("[data-composer-expand]")!;
+    expect(expand.getAttribute("aria-label")).toBe("Expand");
+    click(expand);
+    expect(container.querySelector("[data-composer-expand]")!.getAttribute("aria-label")).toBe("Collapse");
+    expect(field.className.split(" ")).toContain("min-h-[min(40vh,20rem)]");
+    flushSync(() => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(container.querySelector("[data-composer-expand]")!.getAttribute("aria-label")).toBe("Expand");
+    click(container.querySelector("[data-composer-expand]"));
+    type("");
+    expect(container.querySelector("[data-composer-expand]")).toBeNull();
+    expect(field.className.split(" ")).not.toContain("min-h-[min(40vh,20rem)]");
     expect(container.querySelector("[data-composer-row]")!.className).not.toContain("flex-wrap");
   });
 });
