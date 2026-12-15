@@ -41,7 +41,7 @@ describe("the badge", () => {
 
 describe("the pointers", () => {
   it("glides the person's pointer in half a second and labels it You", async () => {
-    await render(createElement(ScreenPointers, { pointers: { you: { who: "you", x: 0.25, y: 0.5, at: 1000 }, bot: null } }));
+    await render(createElement(ScreenPointers, { you: { who: "you", x: 0.25, y: 0.5, at: 1000 }, bots: [] }));
     expect(style("you")?.getPropertyValue("--pc-x")).toBe("0.25");
     expect(style("you")?.getPropertyValue("--pc-y")).toBe("0.5");
     expect(style("you")?.getPropertyValue("--pc-travel")).toBe("500ms");
@@ -50,14 +50,26 @@ describe("the pointers", () => {
   });
 
   it("moves the bot's pointer over the time between its actions, never over half a second", async () => {
-    const at = (x: number, ms: number) => ({ you: null, bot: { who: "bot" as const, x, y: 0.5, at: ms } });
-    await render(createElement(ScreenPointers, { pointers: at(0.1, 1000) }));
+    const at = (x: number, ms: number) => ({ you: null, bots: [{ id: "scout", look, pointer: { who: "bot" as const, x, y: 0.5, at: ms } }] });
+    await render(createElement(ScreenPointers, at(0.1, 1000)));
     expect(style("bot")?.getPropertyValue("--pc-travel")).toBe("0ms");
-    await render(createElement(ScreenPointers, { pointers: at(0.2, 1300) }));
+    await render(createElement(ScreenPointers, at(0.2, 1300)));
     expect(style("bot")?.getPropertyValue("--pc-travel")).toBe("300ms");
-    await render(createElement(ScreenPointers, { pointers: at(0.3, 4000) }));
+    await render(createElement(ScreenPointers, at(0.3, 4000)));
     expect(style("bot")?.getPropertyValue("--pc-travel")).toBe("500ms");
-    expect(document.querySelector('[data-pc-pointer="bot"] .pc-pointer-dot')).not.toBeNull();
+  });
+
+  it("draws one pointer per bot, each named, and drops the names and You on a thumbnail", async () => {
+    const two = [
+      { id: "scout", look, pointer: { who: "bot" as const, x: 0.2, y: 0.3, at: 1 } },
+      { id: "pepper", look: { name: "Pepper", color: "orange" as const }, pointer: { who: "bot" as const, x: 0.6, y: 0.4, at: 1 } },
+    ];
+    await render(createElement(ScreenPointers, { you: { who: "you", x: 0.1, y: 0.1, at: 1 }, bots: two }));
+    expect([...document.querySelectorAll(".pc-tag-name")].map((one) => one.textContent)).toEqual(["Scout", "Pepper"]);
+    await render(createElement(ScreenPointers, { you: { who: "you", x: 0.1, y: 0.1, at: 1 }, bots: two, compact: true }));
+    expect(document.querySelectorAll(".pc-tag-name")).toHaveLength(0);
+    expect(document.querySelectorAll(".pc-tag-mascot")).toHaveLength(2);
+    expect(document.querySelector('[data-pc-pointer="you"]')?.textContent).toBe("");
   });
 });
 

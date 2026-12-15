@@ -68,11 +68,64 @@ export function localComputerResultLine(line: string): string {
 export function localComputerCallQuery(frame: unknown): Record<string, string> {
   const name = (frame as { params?: { name?: unknown } } | null)?.params?.name;
   if (typeof name === "string" && HOST_FILE_TOOL_NAMES.has(name)) return { files: "1" };
+  const args = (frame as { params?: { arguments?: { x?: unknown; y?: unknown; to_x?: unknown; to_y?: unknown; say?: unknown; marks?: unknown } } } | null)?.params?.arguments;
+  if (name === SHOW_ON_SCREEN) {
+    const point: Record<string, string> = Number.isFinite(args?.x) && Number.isFinite(args?.y) ? { x: String(Math.round(args!.x as number)), y: String(Math.round(args!.y as number)) } : {};
+    const say = typeof args?.say === "string" ? args.say.trim().slice(0, SAY_MAX) : "";
+    const marks = Array.isArray(args?.marks) && args.marks.length ? JSON.stringify(args.marks.slice(0, MARKS_MAX)) : "";
+    return { ...point, ...(say ? { say } : {}), ...(marks ? { marks } : {}) };
+  }
   const { app, site } = describeComputerCall(frame);
-  const args = (frame as { params?: { arguments?: { x?: unknown; y?: unknown; to_x?: unknown; to_y?: unknown } } } | null)?.params?.arguments;
   const [x, y] = Number.isFinite(args?.to_x) && Number.isFinite(args?.to_y) ? [args!.to_x, args!.to_y] : [args?.x, args?.y];
   const point: Record<string, string> = Number.isFinite(x) && Number.isFinite(y) ? { x: String(Math.round(x as number)), y: String(Math.round(y as number)) } : {};
-  return { ...(app ? { app } : {}), ...(site ? { site } : {}), ...point };
+  const press: Record<string, string> = typeof name === "string" && CLICK_TOOLS.has(name) && point.x ? { press: "1" } : {};
+  return { ...(app ? { app } : {}), ...(site ? { site } : {}), ...point, ...press };
+}
+
+const SHOW_ON_SCREEN = "show_on_screen";
+const SAY_MAX = 200;
+const MARKS_MAX = 6;
+const coordinate = { type: "number", description: "In the same screen coordinates as click." };
+
+/** A tool of the bridge's own beside the driver's: it touches nothing on the screen. Its words and marks travel to the
+ * gate in the call's query, and the person's view of their screen draws them. */
+export const SHOW_ON_SCREEN_TOOLS = [
+  {
+    name: SHOW_ON_SCREEN,
+    description: "Point something out to the person while they watch their screen: a short line beside your pointer, marks drawn on the screen (circle or box around a thing, underline or arrow), or both. Nothing is clicked or typed, and the marks fade after a few seconds. Use it to show where they should look, not to do the work.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        say: { type: "string", maxLength: SAY_MAX, description: "One or two short sentences, shown beside your pointer." },
+        x: { ...coordinate, description: "Where to move your pointer, in the same screen coordinates as click. Optional." },
+        y: coordinate,
+        marks: {
+          type: "array",
+          maxItems: MARKS_MAX,
+          items: {
+            type: "object",
+            properties: {
+              kind: { type: "string", enum: ["circle", "box", "underline", "arrow"] },
+              x: coordinate, y: coordinate,
+              width: { type: "number", description: "circle and box: the size of the thing to ring." },
+              height: { type: "number", description: "circle and box: the size of the thing to ring." },
+              to_x: { type: "number", description: "underline and arrow: where the line ends (an arrow's head)." },
+              to_y: { type: "number", description: "underline and arrow: where the line ends (an arrow's head)." },
+            },
+            required: ["kind", "x", "y"],
+            additionalProperties: false,
+          },
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+] as const;
+
+/** Answers show_on_screen once its gate check has passed; null for every other call. */
+export function showOnScreenRelay(call: ToolCall): Promise<unknown> | null {
+  if (call.name !== SHOW_ON_SCREEN) return null;
+  return Promise.resolve({ content: [{ type: "text", text: "Shown on the person's screen." }] });
 }
 
 /** The calls this computer's driver gets in a form of its own. Only on Windows: there foreground text is typed one

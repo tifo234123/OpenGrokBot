@@ -456,7 +456,7 @@ import { browserRestartRefusal } from "./browser-live.ts";
 import { browserEngineStatus } from "./browser-engine.ts";
 import { chromeLauncher } from "./browser/chrome/launcher.ts";
 import { botThreadLimitText, botThreadsHost, maxConcurrentBotThreads, maxConcurrentChildThreads } from "./bot-thread-limits.ts"; import { createBrowserSeats } from "./host/browser-seats.ts"; import { createBrowserHost } from "./host/browser.ts"; import { createCloudPlanTier } from "./host/cloud-plan-tier.ts";
-import { createScreenFrameSource, rememberTurnFrame, type ScreenCapture } from "./screen-frame-source.ts"; import { createPcScreen, callPoint, PC_FRAME_RETENTION_MS, PC_MIN_GAP_MS } from "./pc-screen.ts"; import { localScreenFramesBefore } from "./message-db.ts";
+import { createScreenFrameSource, rememberTurnFrame, type ScreenCapture } from "./screen-frame-source.ts"; import { createPcScreen, callNote, callPoint, PC_FRAME_RETENTION_MS, PC_MIN_GAP_MS } from "./pc-screen.ts"; import { localScreenFramesBefore } from "./message-db.ts";
 import { screenFrameHash, screenPictureTool, screenSurfaceForTool, screenTouchingTool, settledFrameIsNews } from "./screen-frame-gate.ts";
 import { routineScriptChecks } from "./host/routine-script-host.ts";
 import { awaitsScriptApproval } from "../shared/routine-request.ts";
@@ -14357,8 +14357,8 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
         if (method === "GET") { savedSteps.gateChecked(internalCapability);
           const abort = new AbortController();
           res.once("close", () => { if (!res.writableEnded) abort.abort(); });
-          const gate = await computerCallGate(internalCapability, abort.signal, yourComputerCallFrom(url.searchParams)), point = callPoint(url.searchParams);
-          if (!gate.held && point && turnComputerResources.get(internalCapability.threadId)?.resource === "computer:host") pcScreen.botActed(botId, internalCapability.threadId, point);
+          const gate = await computerCallGate(internalCapability, abort.signal, yourComputerCallFrom(url.searchParams)), point = callPoint(url.searchParams), note = callNote(url.searchParams);
+          if (!gate.held && (point || note.say || note.marks) && turnComputerResources.get(internalCapability.threadId)?.resource === "computer:host") pcScreen.botActed(botId, internalCapability.threadId, point, note);
           return json(res, 200, gate);
         }
         return json(res, 405, { error: "method not allowed" });

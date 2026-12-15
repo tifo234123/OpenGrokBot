@@ -567,6 +567,18 @@ Motion explains a change. It never decorates.
   spinner once every 1.2s, linear (U2), and the full view's three white dots
   wave until the first frame (A5, A19). All of them hold still with reduced
   motion.
+  By the owner's call, the bot's pointer there is an arrow in its colour with
+  a white outline and a tag with its own mascot (white, blinking with the
+  chat mascots' idle eyes) and name; the person's stays white. The bot's
+  glide uses the movement curve. The tag grows into a speech bubble over
+  240ms (width and height between their auto sizes) and shrinks back 4s after
+  the words, longer for longer words; while the words are read aloud four
+  sound bars loop beside the name, a live status that ends with the speech.
+  A click lands with one ring in the bot's colour (450ms). Marks the bot draws
+  over the picture (ring, box, underline, arrow) draw in over 300ms, hold 3s
+  and fade over 400ms. On the panel's thumbnail only the arrows and the
+  mascot show. With reduced motion the bubble opens and closes at once, the
+  bars hold still, there is no ring, and marks appear and go at once.
 - **Mascots hold still at rest** (except the preview on Simple mode's Add
   agent card, which idles while the card is open: the bot is being made). A
   mascot moves while its bot is doing something, for a beat that explains a change, and under the pointer (its

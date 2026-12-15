@@ -201,6 +201,30 @@ that carries one (`x`/`y` or `to_x`/`to_y`, in the driver's physical desktop
 pixels), recorded where the gate lets the call through. Pointer frames go only
 to the owner's viewers that asked for screens and skip the replay buffer.
 
+The bot's pointer frame may also carry, all optional so an older viewer draws
+the plain pointer: `click: true` when the call was `click`, `double_click` or
+`right_click` (the viewer ripples where it lands); `say`, the bot's words for
+the step, up to 200 characters, shown in a bubble beside its pointer for 4s
+(longer for longer words); `speaking`, true while those words are read aloud
+(the bubble stays open with sound bars); and `marks`, up to six strokes in
+fractions of the frame (`circle` and `box` take `x, y, width, height`,
+`underline` and `arrow` take `x, y, toX, toY`), drawn over the picture by the
+viewer, never into the frame, and faded after about 3.7s.
+
+`click` comes from the gate query's `press=1`, which the local computer proxy
+adds for the click tools. Words and marks come from `show_on_screen`, a tool
+the proxy lists beside the driver's and answers itself: it touches nothing on
+the screen, but it passes the gate like any call, so a person holding control
+refuses it, and its `say`, `x`/`y` and `marks` (driver pixels, `to_x`/`to_y`
+for lines) travel in the gate query and are mapped onto the captured display
+(`callNote` and `markFraction` in `server/pc-screen.ts`). A note with no point
+is shown where the bot's pointer last was, or at its first mark.
+
+Not wired yet: `speaking`. Nothing on the server sends it; the place to set it
+is wherever the bot's words are read aloud (a live call), sending a pointer
+frame with `speaking: true` when playback starts and `speaking: false` when it
+ends.
+
 Frames never leave the machine: they are sent only to this server's own
 viewers and stored only in its database. The newest frame per turn is kept as
 that turn's screen message; local frames older than 7 days have their pixels

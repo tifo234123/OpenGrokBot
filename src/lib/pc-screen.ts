@@ -1,15 +1,62 @@
 import { useEffect, useState } from "react";
+import type { PcMark, PcPointerFrame } from "../../shared/wire";
+import { botAccentPalette, SKIN_INK, type AccentBot } from "@/lib/bot-accent";
 import { listenLiveFrames } from "@/lib/live-events";
 import { parseComputerHelp, type ComputerControlAction } from "@/lib/computer-control";
+import { paletteTone } from "@/lib/user-bubble-tone";
 import { api, type Message } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
+
+export type { PcMark };
 
 /** The person's pointer glides to each new place (A13); the bot's travels between the points it acts at (A15). */
 export const YOU_GLIDE_MS = 500;
 export const BOT_TRAVEL_MAX_MS = 500;
 
-export interface PcPointer { who: "you" | "bot"; x: number; y: number; at: number }
-export interface PcPointers { you: PcPointer | null; bot: PcPointer | null }
+/** The pill grows into the speech bubble and back over this long. */
+export const SAY_GROW_MS = 240;
+/** A mark draws in, holds, then fades out. */
+export const MARK_DRAW_MS = 300;
+export const MARK_HOLD_MS = 3000;
+export const MARK_FADE_MS = 400;
+/** Marks kept per picture; older ones are dropped even if still showing. */
+export const MARKS_KEPT = 12;
+
+export interface PcPointer { who: "you" | "bot"; x: number; y: number; at: number; click?: boolean; say?: string; speaking?: boolean }
+/** A mark as shown: `id` names it while it lives, `at` is when this view received it. */
+export interface PcShownMark { id: string; mark: PcMark; at: number }
+export interface PcPointers { you: PcPointer | null; bot: PcPointer | null; marks?: PcShownMark[] }
+
+/** How long the bot's words stay up once it is no longer speaking them: 4s, plus 60ms for each character past 60, at most 10s. */
+export function sayHoldMs(text: string): number {
+  return Math.min(10_000, 4000 + Math.max(0, text.length - 60) * 60);
+}
+
+/** The pointer's fill and the ink on it, as colours: a mono mascot, or a colour this build does not know, draws graphite. */
+export function pointerTone(bot: AccentBot): { fill: string; ink: string } {
+  const palette = botAccentPalette(bot);
+  if (!palette || palette === SKIN_INK) return { fill: "#2b2b30", ink: "#ffffff" };
+  const { background, ink } = paletteTone(palette);
+  return { fill: background, ink };
+}
+
+/** The pointer a frame describes, and the marks it adds to those shown. */
+export function applyPointerFrame(now: PcPointers, frame: PcPointerFrame, receivedAt: number): PcPointers {
+  const pointer: PcPointer = {
+    who: frame.who, x: frame.x, y: frame.y, at: frame.at,
+    ...(frame.who === "bot" && frame.click ? { click: true } : {}),
+    ...(frame.who === "bot" && typeof frame.say === "string" && frame.say ? { say: frame.say } : {}),
+    ...(frame.who === "bot" && typeof frame.speaking === "boolean" ? { speaking: frame.speaking } : {}),
+  };
+  const added = frame.who === "bot" && Array.isArray(frame.marks)
+    ? frame.marks.map((mark, index): PcShownMark => ({ id: `${frame.at}-${index}`, mark, at: receivedAt }))
+    : [];
+  return {
+    ...now,
+    [frame.who]: pointer,
+    ...(added.length ? { marks: [...(now.marks ?? []), ...added].slice(-MARKS_KEPT) } : {}),
+  };
+}
 
 const frameUrl = (png: string, mime?: string) => `data:${mime ?? "image/png"};base64,${png}`;
 /** The newest live frame per conversation, so a view opened from another starts on the picture the person just saw. */
@@ -43,8 +90,8 @@ export function usePcPointers(botId: string, threadId?: string, initial?: PcPoin
   const [pointers, setPointers] = useState<PcPointers>(initial ?? { you: null, bot: null });
   useEffect(() => listenLiveFrames({ onFrame: (frame) => {
     if (frame.kind !== "pointer" || frame.botId !== botId || (threadId && frame.threadId !== threadId)) return;
-    const pointer: PcPointer = { who: frame.who, x: frame.x, y: frame.y, at: frame.at };
-    setPointers((now) => ({ ...now, [frame.who]: pointer }));
+    const receivedAt = Date.now();
+    setPointers((now) => applyPointerFrame(now, frame, receivedAt));
   } }), [botId, threadId]);
   return pointers;
 }
