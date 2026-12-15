@@ -72,7 +72,9 @@ export function PcExpandedView({ botId, threadId, bot, from, onClose, still, poi
     if (!from || !box || reduced()) return;
     const fade = scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: PC_EXPAND_MS, easing: "ease-out" });
     const grow = box.animate([{ transform: expandFrom(from, box.getBoundingClientRect()) }, { transform: "none" }], { duration: PC_EXPAND_MS, easing: "ease-out" });
-    // A running grow would skew the next measurement of the stage.
+    // A running grow would skew the next measurement of the stage. Cancelling rejects `finished`,
+    // which happy-dom creates eagerly and reports as unhandled.
+    for (const run of [fade, grow]) run?.finished.catch(() => {});
     return () => { fade?.cancel(); grow.cancel(); };
   }, [from]);
 
