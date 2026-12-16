@@ -1,355 +1,319 @@
 <div align="center">
 
+<a href="https://opengrok-alpha.vercel.app">
+  <img src="docs/screenshots/opengrok/website-hero.jpg" alt="OpenGrok: a team of AI bots in one chat app" width="100%">
+</a>
+
 # OpenGrok
 
-**Your own team of AI bots, in a chat app. Free, open source, and running on your own computer.**
+### A team of AI bots in one chat app. $0, open source, on your own computer.
 
-[**Website**](https://opengrok-alpha.vercel.app) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [Quick start](#quick-start) &nbsp;·&nbsp; [Docs](docs/) &nbsp;·&nbsp; [Build from source](#build-from-source)
+**🌐 [opengrok-alpha.vercel.app](https://opengrok-alpha.vercel.app)** &nbsp;·&nbsp; [Download](#-download) &nbsp;·&nbsp; [Get started](#-get-started) &nbsp;·&nbsp; [Features](#-what-it-does) &nbsp;·&nbsp; [Build from source](#-build-from-source)
 
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Electron](https://img.shields.io/badge/Electron-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-2B2E3A?logo=electron&logoColor=9FEAF9)
-![License](https://img.shields.io/badge/license-Apache%202.0-38d591)
 [![Release](https://img.shields.io/github/v/release/tifo234123/OpenGrokBot?label=release&color=1084fe&cacheSeconds=300)](https://github.com/tifo234123/OpenGrokBot/releases/latest)
+![Platforms](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-2B2E3A?logo=electron&logoColor=9FEAF9)
+![Price](https://img.shields.io/badge/price-%240%20forever-38d591)
+![License](https://img.shields.io/badge/license-Apache%202.0-blue)
+[![Website](https://img.shields.io/badge/website-opengrok-ffffff?logo=vercel&logoColor=black)](https://opengrok-alpha.vercel.app)
 
 <br>
 
-<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-setup.exe">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20Download%20for%20Windows-x64-4cc2ff?style=for-the-badge&labelColor=070707" alt="Download OpenGrok for Windows (.exe)" height="40">
-</a>
-&nbsp;
-<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok.dmg">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20Download%20for%20Mac-Apple%20silicon-1084fe?style=for-the-badge&labelColor=070707" alt="Download OpenGrok for Mac with Apple silicon (.dmg)" height="40">
-</a>
-&nbsp;
-<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-intel.dmg">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20Download%20for%20Mac-Intel-2a9d8f?style=for-the-badge&labelColor=070707" alt="Download OpenGrok for Intel Macs (.dmg)" height="40">
-</a>
-&nbsp;
-<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-amd64.deb">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20Download%20for%20Linux-.deb-e95420?style=for-the-badge&labelColor=070707" alt="Download OpenGrok for Ubuntu and Debian (.deb)" height="40">
-</a>
-
-<sub>[Latest release](https://github.com/tifo234123/OpenGrokBot/releases/latest) &nbsp;·&nbsp; [All releases](https://github.com/tifo234123/OpenGrokBot/releases) &nbsp;·&nbsp; $0, forever</sub>
-
-<br>
-<br>
-
-<img src="docs/screenshots/hero.png" alt="OpenGrok: a chat app where every chat is a real AI agent" width="900">
+<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-setup.exe"><img src="https://img.shields.io/badge/%E2%AC%87%20Windows-x64-4cc2ff?style=for-the-badge&labelColor=070707" alt="Download for Windows" height="38"></a>
+<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok.dmg"><img src="https://img.shields.io/badge/%E2%AC%87%20Mac-Apple%20silicon-1084fe?style=for-the-badge&labelColor=070707" alt="Download for Mac (Apple silicon)" height="38"></a>
+<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-intel.dmg"><img src="https://img.shields.io/badge/%E2%AC%87%20Mac-Intel-2a9d8f?style=for-the-badge&labelColor=070707" alt="Download for Mac (Intel)" height="38"></a>
+<a href="https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-amd64.deb"><img src="https://img.shields.io/badge/%E2%AC%87%20Linux-.deb-e95420?style=for-the-badge&labelColor=070707" alt="Download for Linux (.deb)" height="38"></a>
 
 </div>
 
 ---
 
-## What is OpenGrok?
+## 👋 Meet OpenGrok
 
-OpenGrok is a desktop chat app where every contact is an AI agent. Each bot in the sidebar has its own
-personality, its own model, its own computer and its own connected apps. You talk to them like people,
-watch them work, and approve the things that matter before they happen.
+OpenGrok is a desktop chat app where every contact is an AI bot. Each bot has its own name, job, model
+and computer. You message them like you'd message a coworker, watch them work, and say yes or no before
+they do anything that matters.
 
-It costs nothing. There's no subscription and no account to make. The bots run on the agent tools you
-already have (the `claude` and `codex` CLIs, or Grok Build, which ships inside the app), on your own
-logins, on your own machine.
+<img src="docs/screenshots/opengrok/app-chat.jpg" alt="The OpenGrok app: a sidebar of bots and a chat with Writer" width="100%">
 
-> **We are in the era of freedom.** Powerful AI teammates shouldn't be locked behind a monthly bill.
-> OpenGrok is $0, Apache 2.0, and yours to run, read, change and share.
+<sub>Real screenshot: five bots in the sidebar, and Writer answering on Claude Sonnet.</sub>
 
-### Why it's built this way
-
-- **Bring your own agents.** Bots run on the `claude` and `codex` CLIs installed on your machine, or on
-  Grok Build. Your existing subscriptions keep working and nothing sits in the middle. You can point any
-  engine at a custom CLI binary in **Settings → Engines**.
-- **Local first.** One small harness server on `127.0.0.1` owns every agent process. Transcripts, keys
-  and events stay on your disk, not in someone's cloud.
-- **Agents with hands.** Each bot can use a cloud Linux desktop, an isolated local VM, or, once you opt
-  in, your own computer. Hundreds of apps (Gmail, Slack, GitHub, Notion, Linear and more) connect through
-  Composio.
-- **You stay in charge.** Shell commands, file edits and risky actions show up as approval cards in the
-  chat. Nothing happens until you press **Allow**.
+The bots run on AI tools you already have, through your own logins: **Claude Code**, **Codex**, or
+**Grok Build** (built in). OpenGrok doesn't add an account, a subscription or a server in the middle.
 
 ---
 
-## Download
-
-| Platform | Download | How to install |
-|---|---|---|
-| **Windows 10/11** (x64) | [OpenGrok-setup.exe](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-setup.exe) | Run it. It installs per user, no admin rights needed. The installer isn't code-signed yet, so SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. |
-| **macOS** (Apple silicon, M1 and later) | [OpenGrok.dmg](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok.dmg) | Open the disk image and drag OpenGrok to Applications. The first time, right-click the app and choose **Open**. |
-| **macOS** (Intel) | [OpenGrok-intel.dmg](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-intel.dmg) | Same as above. |
-| **Ubuntu / Debian** (x64) | [OpenGrok-amd64.deb](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-amd64.deb) | `sudo apt install ./OpenGrok-amd64.deb` |
-| **Any Linux** (x64) | [OpenGrok.AppImage](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok.AppImage) | `chmod +x OpenGrok.AppImage && ./OpenGrok.AppImage` |
-
-The harness server is built into every download, so there's nothing else to set up.
-
-<details>
-<summary><b>macOS says the app "is damaged" or "can't be opened"</b></summary>
-
-The Mac builds are ad-hoc signed, not notarized by Apple yet. macOS quarantines apps downloaded from the
-internet, so clear the flag once:
-
-```sh
-xattr -cr /Applications/OpenGrok.app
-```
-
-Then open OpenGrok normally.
-</details>
-
-<details>
-<summary><b>Windows: where does it install?</b></summary>
-
-To `%LOCALAPPDATA%\Programs\OpenGrok`. Updates go back to the folder the installer recorded, so leave
-the app where the installer put it. A copy moved by hand to another drive gets left behind by the next
-update.
-</details>
-
-### Updates
-
-OpenGrok checks this repository's [releases](https://github.com/tifo234123/OpenGrokBot/releases) and
-updates itself in the background. You can also download a new version and install it over the old one;
-your bots, chats and keys are kept.
-
----
-
-## Quick start
-
-1. **Install OpenGrok** from the table above and open it.
-2. **Pick an engine.** OpenGrok finds the agent tools on your computer by itself:
-   - [`claude`](https://claude.com/claude-code) (Claude Code), installed and logged in, or
-   - [`codex`](https://github.com/openai/codex), installed and logged in, or
-   - **Grok Build**, which ships with the app and signs in from inside it.
-
-   Every engine it finds shows up in the model picker.
-3. **Make your first bot.** Click **+**, give it a name, a picture and a job, and choose its model.
-4. **Chat.** Ask it to do something. You'll see what it's doing as it works, and an approval card
-   whenever it wants to run a command or change a file.
-5. **Give it more reach** (optional): connect apps in the marketplace, give it a cloud computer, or let it
-   use this computer.
-
----
-
-## Features
+## 📺 $0. Forever.
 
 <table>
 <tr>
-<td width="50%" valign="top">
+<td width="55%" valign="middle">
 
-### 🧠 A brain per bot
+> ### "We are in the era of freedom. No more exploiting from the rich."
 
-A model picker with a provider rail: Claude, Codex and Grok models side by side, defaults marked,
-unavailable providers dimmed with the reason why. Switch a bot's model in the middle of a conversation.
+Good AI teammates shouldn't be locked behind monthly bills and per-seat pricing. OpenGrok costs nothing
+and the whole thing is open source under Apache 2.0, so you can run it, read it, change it and share it.
 
-<img src="docs/screenshots/model-picker.png" alt="Model picker with provider rail" width="100%">
-
-</td>
-<td width="50%" valign="top">
-
-### 🖥️ Every bot gets a computer
-
-Open the Computer panel and the bot's cloud desktop starts up on its own. Watch a live preview while it
-works, take over in your browser, or point the bot at this computer instead.
-
-<img src="docs/screenshots/computer-panel.png" alt="Computer panel with live screen preview" width="100%">
+| | |
+|---|---|
+| **Price** | $0, free forever |
+| **Bots** | As many as you want |
+| **Your data** | Stays on your computer |
+| **Your keys** | Stay on your computer |
 
 </td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+<td width="45%" valign="middle">
 
-### 🙋 Bots ask before they act
-
-Shell commands, file edits and questions arrive as cards in the chat: **Allow**, **Deny**, or answer.
-A permission broker turns every risky action into a decision you make, on cloud and local computers
-alike.
-
-<img src="docs/screenshots/approval-card.png" alt="Approval and question cards in chat" width="100%">
-
-</td>
-<td width="50%" valign="top">
-
-### 🔌 Connected apps
-
-A one-click marketplace for Gmail, Slack, GitHub, Notion, Linear and hundreds more. Sign in once with
-OAuth and every bot can use them as tools.
-
-<img src="docs/screenshots/marketplace.png" alt="Connected apps marketplace" width="100%">
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🗂 Bots behave like contacts
-
-Right-click any bot to pin it, mark it unread, edit its profile, duplicate it, hide it or delete it.
-It's a messaging app, and your agents are the people in it.
-
-<img src="docs/screenshots/context-menu.png" alt="Bot context menu" width="100%">
-
-</td>
-<td width="50%" valign="top">
-
-### 🔑 Keys once, everything lights up
-
-Paste credentials in App Settings. They're stored locally and the whole fleet reloads instantly.
-Secrets are write-only: the interface only ever sees "configured".
-
-<img src="docs/screenshots/app-settings.png" alt="App settings with API keys" width="100%">
+<img src="docs/screenshots/opengrok/website-pricing.jpg" alt="The OpenGrok pricing screen: $0 forever" width="100%">
 
 </td>
 </tr>
 </table>
 
-### More in the box
+---
 
-- **Channels.** Keep Work, Personal and each project apart without copying your bots. Every channel has
-  its own transcript, shared instructions, working folder and bot roster.
-- **Fast routing.** Rooms set to **Auto** pick the right bot for each message in a few hundred
-  milliseconds, and fall back to the room's lead when unsure. See [docs/decision-model.md](docs/decision-model.md).
-- **Install a whole team from one Markdown file.** Bots, channels, playbooks and paused routines are
-  created after a review screen. Connections stay off until you approve them, and packages never carry
-  credentials, chats or memory.
-- **Share a bot or a department.** Publish it to GitHub as a link, or save it to a folder. See
-  [docs/team-sharing.md](docs/team-sharing.md).
-- **Bots that talk back.** Have replies read aloud, or call a bot and talk. Voices from ElevenLabs, Fish
-  Audio, Grok (xAI), built-in Mac voices, or a local Chatterbox server.
-- **Phone and other computers.** Open your bots from your phone, or from another Windows, macOS or Linux
-  computer over Tailscale. See [docs/desktop-companion.md](docs/desktop-companion.md).
-- **Scripts and CI.** A headless CLI sets up a team from a file, runs a job, waits for it to finish and
-  exports the results. See [docs/headless-cli.md](docs/headless-cli.md).
-- **MCP server.** Drive your team from Claude Desktop, Cursor or any MCP client, inside safe limits (no
-  approvals, deletions or credentials). See [docs/mcp-server.md](docs/mcp-server.md).
+## ⬇ Download
 
-### What works where
+| Your computer | File | Install |
+|---|---|---|
+| **Windows 10 / 11** (x64) | [**OpenGrok-setup.exe**](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-setup.exe) | Double-click it. Installs for your user, no admin needed. |
+| **Mac** with Apple silicon (M1 and newer) | [**OpenGrok.dmg**](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok.dmg) | Open it and drag OpenGrok into Applications. |
+| **Mac** with Intel | [**OpenGrok-intel.dmg**](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-intel.dmg) | Same as above. |
+| **Ubuntu / Debian** (x64) | [**OpenGrok-amd64.deb**](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok-amd64.deb) | `sudo apt install ./OpenGrok-amd64.deb` |
+| **Any Linux** (x64) | [**OpenGrok.AppImage**](https://github.com/tifo234123/OpenGrokBot/releases/latest/download/OpenGrok.AppImage) | `chmod +x OpenGrok.AppImage && ./OpenGrok.AppImage` |
 
-| Capability | Windows x64 | macOS | Ubuntu 24.04 (Xorg) | Ubuntu 24.04 (Wayland) |
-|---|---|---|---|---|
-| Desktop app, built-in harness, local agent CLIs | ✅ | ✅ | Beta | Beta |
-| Connected apps and cloud computers | ✅ | ✅ | Beta | Beta |
-| Bot control of this computer | ✅ | ✅ | Beta, opt-in | Off (safety gate) |
-| On-device dictation | — | ✅ | Planned | Planned |
-| Dictation and voice calls through Fish Audio | ✅ | On-device instead | ✅ | ✅ |
+You can also download from the website, which picks the right file for your computer:
+**[opengrok-alpha.vercel.app/#download](https://opengrok-alpha.vercel.app/#download)**. Every version is on the
+[releases page](https://github.com/tifo234123/OpenGrokBot/releases).
+
+> [!NOTE]
+> The installers aren't code-signed yet, so your computer will warn you the first time:
+> - **Windows:** "Windows protected your PC" → click **More info**, then **Run anyway**.
+> - **Mac:** right-click OpenGrok in Applications and choose **Open**. If it says the app is damaged, run
+>   `xattr -cr /Applications/OpenGrok.app` in Terminal once.
+
+OpenGrok updates itself from this repo's releases. Your bots, chats and settings carry over.
 
 ---
 
-## How it works
+## 🚀 Get started
 
-Two processes. The app has no network transports of its own: it sends typed commands over HTTP and folds
-a single event stream into its state. The harness server owns every agent process and turns each
-provider's native protocol into one shared event format, logged per thread.
+<img src="docs/screenshots/opengrok/app-welcome.jpg" alt="The OpenGrok welcome screen" width="100%">
+
+1. **Open OpenGrok.** The bot server is built in, so there's nothing else to start.
+2. **Connect an AI engine you already use.** OpenGrok finds these by itself:
+   - [Claude Code](https://claude.com/claude-code) (`claude`), signed in
+   - [Codex](https://github.com/openai/codex) (`codex`), signed in
+   - **Grok Build**, which comes with the app; sign in from inside OpenGrok
+3. **Make a bot.** Press **+**, give it a name and a job, and pick its model.
+4. **Message it.** Hand it a task. You'll see what it's doing while it works.
+5. **Give it more reach when you want to:** connected apps, a cloud computer, or this computer.
+
+---
+
+## ✨ What it does
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🙋 Bots ask before they act
+
+Before a bot uses your computer, runs a command or changes a file, you get a card in the chat. Nothing
+happens until you press yes.
+
+<img src="docs/screenshots/opengrok/app-computer-use.jpg" alt="A bot asking to use this PC's apps and screen" width="100%">
+
+</td>
+<td width="50%" valign="top">
+
+### ❓ Bots ask when they're unsure
+
+Instead of guessing, a bot asks a question with clear options, and you can always type your own answer.
+
+<img src="docs/screenshots/opengrok/app-questions.jpg" alt="A bot asking which fix to apply, with options" width="100%">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### ✉️ Real work, ready to send
+
+Bots hand back finished things: drafted emails, documents, spreadsheets and images. You review them and
+send them with one click.
+
+<img src="docs/screenshots/opengrok/app-email-draft.jpg" alt="A Gmail draft written by a bot, ready to send" width="100%">
+
+</td>
+<td width="50%" valign="top">
+
+### 📦 Bots build small apps for you
+
+Ask for a sales board, a staff rota or a budget, and the bot makes a working app you can open any time
+and share.
+
+<img src="docs/screenshots/opengrok/app-published-apps.jpg" alt="Apps the bots have published" width="100%">
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+### 📱 All your devices, one team
+
+Open your bots from your phone, or from your other computers over your own private network. Everything
+still runs at home.
+
+<img src="docs/screenshots/opengrok/app-devices.jpg" alt="Devices settings: phones and computers connected to OpenGrok" width="100%">
+
+</td>
+</tr>
+</table>
+
+### And also
+
+- **A brain per bot.** Pick Claude, Codex or Grok models for each bot and switch any time, even mid-chat.
+- **Every bot gets a computer.** A cloud desktop, a local virtual machine, or (if you allow it) this computer.
+- **Hundreds of connected apps.** Gmail, Slack, GitHub, Notion, Linear and more. Sign in once and every
+  bot can use them.
+- **Group chats.** Put several bots (and people) in one room. With **Auto**, the right bot picks up each message.
+- **Routines.** Bots check your inbox and calendar on a schedule and tell you what they can take on.
+- **Bots that talk.** Have replies read out loud, or call a bot and talk to it.
+- **Install a whole team at once** from one Markdown file, after you review exactly what it adds.
+- **Memory you can read.** Bots keep notes in plain files you can open, edit or undo.
+- **19 languages.**
+
+---
+
+## 🌐 The website
+
+Everything about OpenGrok lives at **[opengrok-alpha.vercel.app](https://opengrok-alpha.vercel.app)**: the
+product tour, the 48-second film, ready-made teams, pricing, and the download page.
+
+<table>
+<tr>
+<td width="50%"><a href="https://opengrok-alpha.vercel.app/#features"><img src="docs/screenshots/opengrok/website-features.jpg" alt="Website: everything a teammate needs" width="100%"></a></td>
+<td width="50%"><a href="https://opengrok-alpha.vercel.app/#jobs"><img src="docs/screenshots/opengrok/website-teams.jpg" alt="Website: start with a team that knows the job" width="100%"></a></td>
+</tr>
+<tr>
+<td colspan="2"><a href="https://opengrok-alpha.vercel.app/#download"><img src="docs/screenshots/opengrok/website-download.jpg" alt="Website: the download page" width="100%"></a></td>
+</tr>
+</table>
+
+---
+
+## 🔒 Your data stays yours
+
+- Chats, bots, memory, files and keys are stored on **your computer**.
+- OpenGrok has **no account system and no cloud of its own**.
+- The only traffic that leaves goes to services **you** turn on: the AI engines you sign in to, apps you
+  connect, and cloud computers you start.
+- Keys are write-only in the app. Once saved, the interface only ever shows "configured".
+
+---
+
+## 🧩 How it works
+
+OpenGrok is two parts: the chat app you see, and a small bot server on `127.0.0.1` that runs every bot.
 
 ```mermaid
 flowchart LR
-    subgraph app ["App: React + Tailwind"]
-        UI[Chat UI · model picker · computer panel]
+    subgraph app ["OpenGrok app"]
+        UI[Chats · bots · approvals]
     end
-    subgraph server ["Harness server (127.0.0.1)"]
-        REG[Driver registry] --> BUS[Event bus → SSE]
-        BROKER[Permission broker]
+    subgraph server ["Bot server (127.0.0.1)"]
+        REG[Bot runner] --> BUS[Live updates]
+        BROKER[Approvals]
     end
-    subgraph agents ["Agents on your computer"]
-        CL[claude CLI]
-        CX[codex CLI]
-        GR[Grok Build SDK]
+    subgraph engines ["AI engines you already have"]
+        CL[Claude Code]
+        CX[Codex]
+        GR[Grok Build]
     end
-    UI -- "HTTP commands" --> server
-    BUS -- "one SSE stream" --> UI
+    UI -- "commands" --> server
+    BUS -- "live updates" --> UI
     REG --> CL & CX & GR
-    CL & CX & GR -- "permission requests" --> BROKER
-    server --> CLOUD[("Cloud computers")]
+    CL & CX & GR -- "ask first" --> BROKER
     server --> APPS[("Gmail · Slack · GitHub · …")]
+    server --> PCS[("Cloud computers")]
 ```
 
-| Layer | Where | What it does |
+| Part | Folder | What it does |
 |---|---|---|
-| Drivers | `server/drivers/` | One per provider: Claude and Codex through their local CLIs, the ACP engines, and Grok Build. An unknown driver shows as unavailable instead of crashing the fleet. |
-| Harness | `server/harness/` | The registry (configs → live bots) and the event bus every client reads. |
-| API | `server/index.ts` | Bots, turns, approvals, models, computers, connectors and settings over HTTP + SSE. |
-| Voice | `server/tts/` | Text-to-speech providers. Cloud keys stay in the harness. |
-| App | `src/` | The chat interface: a server-backed store and one reducer. |
-| Desktop | `electron/` | The Windows, macOS and Linux shells with the harness built in. |
+| Chat app | `src/` | Everything you see: sidebar, chats, approval cards, settings. React + Tailwind. |
+| Bot server | `server/` | Runs every bot, keeps the history, asks you for approval, talks to apps and voices. |
+| Desktop app | `electron/` | The Windows, macOS and Linux apps, with the bot server built in. |
+| Companion | `companion/` | Lets your phone and other computers reach your bots. |
+| Shared code | `shared/`, `packages/` | Code used by more than one part. |
+| Docs | `docs/` | Guides for self-hosting, computer use, the CLI, the MCP server and more. |
 
 ---
 
-## Build from source
+## 🛠 Build from source
 
-**You need:** Windows, macOS or Ubuntu 24.04 x64 · [Node.js 24+](https://nodejs.org) · [pnpm 10](https://pnpm.io)
-· at least one engine (`claude`, `codex`, or Grok Build from inside the app).
+**You need:** Windows, macOS or Ubuntu 24.04 · [Node.js 24+](https://nodejs.org) · [pnpm 10](https://pnpm.io)
 
 ```sh
 git clone https://github.com/tifo234123/OpenGrokBot.git
 cd OpenGrokBot
 pnpm install
 
-pnpm dev:server    # harness server  → 127.0.0.1:8799
-pnpm dev           # app in a browser → http://127.0.0.1:5199
-pnpm dev:desktop   # desktop window (keep the two commands above running)
+pnpm dev:server    # bot server  → http://127.0.0.1:8799
+pnpm dev           # chat app    → http://127.0.0.1:5199
+pnpm dev:desktop   # desktop window (keep the two above running)
 ```
 
-### Package the desktop app
+**Make the installers:**
 
 ```sh
-pnpm package:win      # Windows: NSIS installer + zip      (run on Windows)
-pnpm package:mac      # macOS: dmg + zip, arm64 and x64    (run on a Mac with Xcode tools)
-pnpm package:linux    # Linux x64: .deb + .rpm + AppImage  (run on Ubuntu)
+pnpm package:win      # Windows: installer + zip              (on Windows)
+pnpm package:mac      # Mac: .dmg + zip, Apple silicon + Intel (on a Mac)
+pnpm package:linux    # Linux: .deb + .rpm + AppImage          (on Ubuntu)
 ```
 
-Installers land in `release/`.
+They end up in `release/`.
 
-### Checks
+**Check your changes:**
 
 ```sh
-pnpm typecheck    # TypeScript, app + server
-pnpm lint         # oxlint
-pnpm test         # unit, electron and packaged-server tests
-pnpm i18n:check   # all 19 translations are valid
+pnpm typecheck && pnpm lint && pnpm test
 ```
 
-### Releasing
+### Releasing a new version
 
-The [**OpenGrokBot Release**](.github/workflows/opengrokbot-release.yml) workflow builds Windows, both
-Macs and Linux from one commit on GitHub's own runners and publishes a release with stable file names
-(`OpenGrok-setup.exe`, `OpenGrok.dmg`, `OpenGrok-intel.dmg`, `OpenGrok-amd64.deb`, `OpenGrok.AppImage`).
-Start it from the **Actions** tab, or push a tag:
+1. Bump `"version"` in `package.json`.
+2. Push a tag: `git tag v0.1.202 && git push origin v0.1.202`
+   (or start **OpenGrokBot Release** from the Actions tab).
 
-```sh
-# bump "version" in package.json first
-git tag v0.1.202 && git push origin v0.1.202
-```
-
-The website's Download buttons and the buttons at the top of this page always point at the latest release.
+The [release workflow](.github/workflows/opengrokbot-release.yml) builds Windows, both Macs and Linux on
+GitHub's computers and publishes them with fixed file names, so the download buttons here and on the
+website always get the newest version.
 
 ---
 
-## Project layout
+## 🤝 Contributing
 
-```
-src/          the chat app (React, Tailwind, 19 languages in src/locales)
-server/       harness server: drivers, event bus, approvals, voice, CLI
-electron/     desktop shells for Windows, macOS and Linux
-companion/    sidecar that lets your phone and other computers reach your bots
-shared/       code shared by the app, server and desktop
-packages/     phone protocol and other workspace packages
-docs/         guides: self-hosting, computer use, MCP, CLI, Linux, …
-scripts/      build, packaging and verification scripts
-```
+Ideas, bug reports and pull requests are welcome.
 
-## Privacy
+- Found a bug or want something? [Open an issue](https://github.com/tifo234123/OpenGrokBot/issues).
+- Sending code? Read [CONTRIBUTING.md](CONTRIBUTING.md), keep the change focused, and run
+  `pnpm typecheck && pnpm lint` first.
+- Security problem? See [SECURITY.md](SECURITY.md) and please report it privately.
 
-Your chats, bots, keys and files stay on your computer. OpenGrok has no account system of its own. The
-only traffic leaves for the services you choose: the model providers behind your engines, apps you
-connect, and cloud computers you start.
+---
 
-## Contributing
+## 📄 License
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, run
-`pnpm typecheck && pnpm lint` before opening a PR, and keep changes focused.
-Security problems: see [SECURITY.md](SECURITY.md).
+OpenGrok is free and open source under the [Apache License 2.0](LICENSE).
 
-## License and credits
+It's built on the Apache-2.0 [OpenMausBot](https://github.com/milind-soni/OpenMausBot) project by Milind
+Soni and contributors. Their copyright and the third-party notices are kept in [NOTICE](NOTICE) and
+[`third_party/`](third_party/). OpenGrok is an independent project and isn't affiliated with xAI, Oracle,
+or the OpenMausBot maintainers.
 
-OpenGrok is licensed under the [Apache License 2.0](LICENSE).
-
-OpenGrok is built on [OpenMausBot](https://github.com/milind-soni/OpenMausBot) by Milind Soni and its
-contributors, also Apache 2.0. Their copyright and the third-party notices are kept in [NOTICE](NOTICE)
-and [`third_party/`](third_party/). OpenGrok is an independent project, not affiliated with or endorsed
-by xAI, Oracle, or the OpenMausBot maintainers.
+<div align="center">
+<br>
+<b><a href="https://opengrok-alpha.vercel.app">opengrok-alpha.vercel.app</a></b>
+<br>
+<sub>Made for everyone. $0, forever.</sub>
+</div>
