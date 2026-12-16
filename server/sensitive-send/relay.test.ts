@@ -99,12 +99,12 @@ describe("withSentNote", () => {
 
   it("tells the bot what was left out and where the copy is, in a JSON answer and in a stream", () => {
     const json = JSON.parse(decode(withSentNote(encode(JSON.stringify(result)), "application/json", check, { ok: true, approved: true, without: true }, ["/tmp/x/deck.pptx"])));
-    expect(json.result.content).toEqual([{ type: "text", text: "sent" }, { type: "text", text: "OpenMausBot note: the person chose to send this without slide 2 of deck.pptx, because "
+    expect(json.result.content).toEqual([{ type: "text", text: "sent" }, { type: "text", text: "OpenGrok note: the person chose to send this without slide 2 of deck.pptx, because "
       + "the content check found: financial figures in slide 2 of deck.pptx (Revenue $4.2M). The copy that was sent is at /tmp/x/deck.pptx; the original is unchanged. Tell the person what was left out." }]);
 
     const stream = decode(withSentNote(encode(`event: message\ndata: ${JSON.stringify(result)}\n\n`), "text/event-stream", check, { ok: true, approved: true }, []));
     const frame = JSON.parse(stream.split("\n")[1]!.slice(5));
-    expect(frame.result.content[1].text).toBe("OpenMausBot note: the person chose to send this as it was, after the content check found: financial figures in slide 2 of deck.pptx (Revenue $4.2M).");
+    expect(frame.result.content[1].text).toBe("OpenGrok note: the person chose to send this as it was, after the content check found: financial figures in slide 2 of deck.pptx (Revenue $4.2M).");
   });
 
   it("leaves the answer as it was when nothing was flagged", () => {

@@ -65,7 +65,7 @@ export function foreignPackageMessage(packageType, options) {
   if (packageManagerFor(packageType, options)) return null;
   return (
     `This computer has no ${PACKAGE_MANAGERS[packageType].join(", ")}, so it cannot install a ${packageType} package: ` +
-    `OpenMausBot here was unpacked from one built for another distribution. Install the portable AppImage, which ` +
+    `OpenGrok here was unpacked from one built for another distribution. Install the portable AppImage, which ` +
     `replaces itself on Restart: ${APPIMAGE_URL}`
   );
 }

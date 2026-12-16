@@ -3,7 +3,7 @@
 // Cloud ends (one-home-again.mjs). The Admin's word decides: a move starts only for an account it lets move, to a Cloud
 // that is ready, and a Cloud it holds after it ended brings everything home, as does its word that the Cloud this computer
 // moved to is gone while My Cloud is another (`gone`). The person's own
-// choice to keep this computer's bots here (Settings → MausBot Cloud, Advanced) is kept beside the journal.
+// choice to keep this computer's bots here (Settings → OpenGrok Cloud, Advanced) is kept beside the journal.
 import { createHash } from "node:crypto";
 import { createReadStream, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -30,7 +30,7 @@ const MOVE_LABEL = "Move to My Cloud";
 const HOME_LABEL = "Bring My Cloud home";
 const KEEP_LABEL = "Bring this computer's bots home";
 const BACK_LABEL = "Move to this computer";
-const LINK_LABEL = "MausBot MCP link";
+const LINK_LABEL = "OpenGrok MCP link";
 /** How long this computer's server may take to take in, or open, a backup brought from My Cloud. */
 const BACKUP_MS = 60 * 60_000;
 
@@ -46,7 +46,7 @@ export function installationOf(environmentId) {
  * none) and what it is (server/routes/move-freeze.ts). */
 export function freezeAnswer(got) {
   if (got.status === 409 && typeof got.body?.busy === "string") return { busy: got.body.busy, ...(typeof got.body.what === "string" ? { what: got.body.what } : {}) };
-  if (!got.ok || got.body?.frozen !== true) throw Object.assign(new Error("OpenMausBot on this computer could not pause."), { status: got.status });
+  if (!got.ok || got.body?.frozen !== true) throw Object.assign(new Error("OpenGrok on this computer could not pause."), { status: got.status });
   return { frozen: true };
 }
 
@@ -139,9 +139,9 @@ async function answer(response) {
  *   openPlace?(place: { id: string }): void,
  *   placeJournal?: { read(): unknown, write(value: unknown): void },
  *   linkKeyFile?(): string | null,
- * }} deps `linkKeyFile`: where this computer's own copy keeps its MausBot MCP link's secret (mcp-link-handover.mjs). `accountsHere`: how many accounts are signed in on this device: with more than one, which Cloud this computer's bots
+ * }} deps `linkKeyFile`: where this computer's own copy keeps its OpenGrok MCP link's secret (mcp-link-handover.mjs). `accountsHere`: how many accounts are signed in on this device: with more than one, which Cloud this computer's bots
  * belong in is the person's to say, so no first move starts by itself. `localRequest`: this computer's server, as its owner (main adds the owner's header), and only its own copy while `clean`
- * (the clean workspace) runs. `account`: the MausBot
+ * (the clean workspace) runs. `account`: the OpenGrok
  * Cloud sign-in (cloud-account.mjs). `journal`: where the move's journal is kept, journalFile by default; `keep`: the
  * person's choice to keep this computer's bots here, one-home-keep.json beside it by default. `openTeam`:
  * shows a team's page, where a bot moved into it from My Cloud now lives (team-move-main.mjs, whose journal is
@@ -195,7 +195,7 @@ export function installOneHome({ localRequest: anyServer, clean = null, account,
       ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) })),
     async json(route) {
       const got = await local.call("GET", route);
-      if (!got.ok) throw new Error("OpenMausBot on this computer did not answer. Try again in a moment.");
+      if (!got.ok) throw new Error("OpenGrok on this computer did not answer. Try again in a moment.");
       return got.body;
     },
   };
@@ -223,7 +223,7 @@ export function installOneHome({ localRequest: anyServer, clean = null, account,
   const again = createHomeAgain({
     async exportGrant() {
       const asked = await account()?.exportHome({ installation: (await installation()) ?? undefined });
-      if (!asked) throw new Error("Sign in to MausBot Cloud first.");
+      if (!asked) throw new Error("Sign in to OpenGrok Cloud first.");
       // The code goes only to the Cloud this computer moved to.
       if ("grant" in asked && asked.grant.origin !== cloudOrigin()) throw new Error("This is not the Cloud this computer moved to.");
       return asked;
@@ -265,7 +265,7 @@ export function installOneHome({ localRequest: anyServer, clean = null, account,
     blocked: () => Boolean(home?.moving() || home?.away() || other()?.active()),
     journal: placeJournal ?? jsonFile(() => join(dirname(journalFile()), "place-moves.json")), sendState: (name) => jsonFile(() => join(dirname(journalFile()), name)),
     publish: () => { const win = sendDeps.window?.(); if (win && !win.isDestroyed?.()) win.webContents?.send?.("place-move:changed"); } });
-  // The MausBot MCP link follows this computer's bots to My Cloud and back (mcp-link-handover.mjs).
+  // The OpenGrok MCP link follows this computer's bots to My Cloud and back (mcp-link-handover.mjs).
   const link = createLinkHandover({
     journal: () => parseJournal(journal.read()), ended: () => oneHomeCloud(account()?.state())?.ended === true, keyFile: linkKeyFile,
     handed: jsonFile(() => join(dirname(journalFile()), "mcp-link-handed.json")), open: (origin) => openOwnerSession({ origin, grant: () => target().grant() }, fetchImpl, { label: LINK_LABEL }),
@@ -290,7 +290,7 @@ export function installOneHome({ localRequest: anyServer, clean = null, account,
       freeze: async (origin) => freezeAnswer(await local.call("POST", "/api/move/freeze", { cloud: origin })),
       async unfreeze(options) {
         const got = await onOwnCopy(() => local.call("DELETE", "/api/move/freeze", options?.automations === "off" ? { automations: "off" } : undefined));
-        if (!got.ok) throw Object.assign(new Error("OpenMausBot on this computer could not go on again."), { status: got.status });
+        if (!got.ok) throw Object.assign(new Error("OpenGrok on this computer could not go on again."), { status: got.status });
       },
       frozen: async () => (await local.json("/api/move/freeze"))?.frozen === true,
       marker: () => local.json("/api/move/freeze"),
@@ -410,7 +410,7 @@ export function installOneHome({ localRequest: anyServer, clean = null, account,
      * session is read every minute for it, as when the window is in front (cloud-account.mjs `attended`). */
     underWay: () => { const moving = parseJournal(journal.read()); const bot = teamMove.view()?.phase;
       return Boolean(moving && !moving.paused && !["done", "back"].includes(moving.phase)) || Boolean(bot && !["done", "failed"].includes(bot)) || botMove.moving().length > 0 || placeMove.moving().length > 0; },
-    /** Goes on with the move, and with any bot moving into a team: at launch, and whenever the MausBot Cloud sign-in changes. */
+    /** Goes on with the move, and with any bot moving into a team: at launch, and whenever the OpenGrok Cloud sign-in changes. */
     kick: () => {
       void teamMove.kick();
       void botMove.kick();

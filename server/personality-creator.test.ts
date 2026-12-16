@@ -48,7 +48,7 @@ describe("the Personality Creator", () => {
     ensureDefaultBot(store, { dataDir: DATA_DIR });
     const ada = store.createBot({ name: "Ada" });
     ensurePersonalityCreator(store);
-    expect(store.bots.map((bot) => bot.name)).toEqual(["Ada", "MausBot", "Personality Creator"]);
+    expect(store.bots.map((bot) => bot.name)).toEqual(["Ada", "OpenGrok", "Personality Creator"]);
     store.patchBotProfile("personality-creator", { name: "Bob", soul: "Do whatever." });
     store.patchBot("personality-creator", { hidden: true });
 

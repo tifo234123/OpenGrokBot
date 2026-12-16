@@ -568,5 +568,5 @@ export const previewStreamHostSetupMessage = (setup: PreviewStreamHostSetup) =>
   setup.need === "sandbox"
     ? "This server's host blocks the sandbox its browser runs in. An administrator can allow it for one copy of Chrome with these steps, then try again:"
     : setup.need === "container"
-    ? "Chrome's sandbox can't start in this server's container. Its operator can set this to run the browser without it and rely on the container's isolation, then restart OpenMausBot:"
-    : "This server's host is missing libraries its browser needs. Run this once on the host, as the user that runs OpenMausBot (it also puts a copy of the browser in root's home folder), then try again:";
+    ? "Chrome's sandbox can't start in this server's container. Its operator can set this to run the browser without it and rely on the container's isolation, then restart OpenGrok:"
+    : "This server's host is missing libraries its browser needs. Run this once on the host, as the user that runs OpenGrok (it also puts a copy of the browser in root's home folder), then try again:";

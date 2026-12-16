@@ -407,7 +407,7 @@ const askSocket: string | null = (() => {
         let ask: { id?: string; tool?: string; input?: Record<string, unknown> };
         try { ask = JSON.parse(line); } catch { continue; }
         const send = (reply: Record<string, unknown>) => { if (!socket.destroyed) socket.write(`${JSON.stringify({ t: "answer", id: ask.id, ...reply })}\n`); };
-        // OpenMausBot's own question tool is a tool call of its in-process server; anything else is a permission.
+        // OpenGrok's own question tool is a tool call of its in-process server; anything else is a permission.
         if (ask.tool === "ask_user") { void sdkMcpCall("ogb", "ask_user", ask.input ?? {}).then(send); continue; }
         // Claude Code offers to remember an allow for the tool; "Always" hands it back as updatedPermissions.
         const suggestions = [{ type: "addRules", rules: [{ toolName: ask.tool }], behavior: "allow", destination: "session" }];

@@ -884,7 +884,7 @@ export class Store {
       detail: string;
       finishedAt: number;
     } | null,
-    fallbackDetail = "OpenMausBot restarted before this goal finished.",
+    fallbackDetail = "OpenGrok restarted before this goal finished.",
     fallbackFinishedAt = Date.now(),
   ): number {
     const ownedThreadIds = new Set<string>(this.bots.flatMap((bot) => (bot.tasks ?? []).map((task) => task.threadId)));
@@ -2232,7 +2232,7 @@ export class Store {
 
   needsSeed() { return this.bots.every(isPersonalityCreator); }
 
-  /** A new place's first bot: its MausBot and Chief, a Team Cloud's Chief only, or none, for its person to add. */
+  /** A new place's first bot: its OpenGrok and Chief, a Team Cloud's Chief only, or none, for its person to add. */
   seedIfEmpty({ first = "mausbot", intro }: { first?: "mausbot" | "chief" | "none"; intro?: DefaultBotIntro } = {}) {
     if (!this.needsSeed() || first === "none") return;
     if (first === "mausbot") createDefaultBot(this, { chief: (id) => this.setChiefOfStaff(id), ...(intro ? { intro } : {}) }); else this.setChiefOfStaff(this.createBot({ visibility: "everyone" }).id);

@@ -35,11 +35,11 @@ export const ENDED_REFUSAL = "My Cloud has ended. It is open only so you can tak
 const STILL_CHANGES = /^\/api\/(?:move\/|cloud-send\/|auth\/|workspace-backup\/|cloud\/|sync\/|shared-computers\/)/u;
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** What a frozen copy keeps once its workspace is deleted: the marker, this server's identity, Files, downloaded tools
- * and caches, its own runtime files, and the addresses of MausBot MCP links turned off here (never a secret;
+ * and caches, its own runtime files, and the addresses of OpenGrok MCP links turned off here (never a secret;
  * grok-link.ts). Everything else, credentials included, is the person's workspace. */
 const DEVICE_STATE = new Set(["moved.json", "environment-id", "sync", "tools", "cache", ".cache", "tmp", ".tmp", "dist-native", "tunnel-runtime",
   ".openmausbot-server-child", "openmausbot-server.lease", "engine-runs", "grok-connector-ended.json"]);
-/** The MausBot MCP link's secret (grok-link.ts GROK_CONNECTOR_KEY_FILE), kept only when the desktop app says My Cloud
+/** The OpenGrok MCP link's secret (grok-link.ts GROK_CONNECTOR_KEY_FILE), kept only when the desktop app says My Cloud
  * holds that link: from here it is handed over again when My Cloud lost it, or held here once the bots come home, since
  * a backup never carries it (electron/mcp-link-handover.mjs). */
 const LINK_KEY = "grok-connector-key";

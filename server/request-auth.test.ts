@@ -302,7 +302,7 @@ describe("scopes", () => {
     expect(clientBotPatchViolation({ xResearch: true })).toBe("xResearch");
     expect(clientBotPatchViolation({ recordBrowserSteps: true })).toBe("recordBrowserSteps");
     expect(clientBotPatchViolation([])).toBe("body");
-    // A Team Cloud member changes no team bot's look, which everyone sees; their own MausBot's they do.
+    // A Team Cloud member changes no team bot's look, which everyone sees; their own OpenGrok's they do.
     expect(clientBotPatchViolation({ color: "blue" }, false, true)).toBe("color");
     expect(clientBotPatchViolation({ avatarUrl: null }, false, true)).toBe("avatarUrl");
     expect(clientBotPatchViolation({ mascotBody: "cursor" }, false, true)).toBe("mascotBody");
@@ -735,10 +735,10 @@ describe("resolveRequestAuth", () => {
     expect(never.error).toMatch(/pair this device again/);
   });
 
-  it("says a removed copy of MausBot was removed, and gives a stream ticket no code", () => {
+  it("says a removed copy of OpenGrok was removed, and gives a stream ticket no code", () => {
     const installation = "mbx_" + "Q".repeat(22);
     const { code } = sessions.openPairing({ installation });
-    const paired = sessions.exchange({ code, label: "MausBot (Chrome)", source: "a", installation });
+    const paired = sessions.exchange({ code, label: "OpenGrok (Chrome)", source: "a", installation });
     if (!paired.ok) throw new Error(paired.error);
     sessions.revokeInstallation(installation);
     expect(resolve({ host: "bots.example.com", authorization: `Bearer ${paired.token}` }))
@@ -746,10 +746,10 @@ describe("resolveRequestAuth", () => {
     expect(resolve({ host: "bots.example.com" }, "/api/events?ticket=omb_tkt_gone").code).toBeUndefined();
   });
 
-  it("never lets MausBot's own session act as admin, whatever role it records: a chat device's routes and its own only", () => {
+  it("never lets OpenGrok's own session act as admin, whatever role it records: a chat device's routes and its own only", () => {
     const installation = "mbx_" + "Q".repeat(22);
     const { code } = sessions.openPairing({ installation, scopes: ["admin", "client"] });
-    const paired = sessions.exchange({ code, label: "MausBot (Chrome)", source: "a", installation });
+    const paired = sessions.exchange({ code, label: "OpenGrok (Chrome)", source: "a", installation });
     if (!paired.ok) throw new Error(paired.error);
     const as = (path: string, method = "GET") => resolve({ host: "bots.example.com", authorization: `Bearer ${paired.token}` }, path, method);
     const chat = as("/api/bots/b1/messages", "POST");
@@ -768,11 +768,11 @@ describe("resolveRequestAuth", () => {
     expect(resolve({ host: "bots.example.com", authorization: `Bearer ${device.token}` }, "/api/auth/pairing", "POST").auth?.scopes, "an ordinary device keeps its role").toEqual(["admin", "client"]);
   });
 
-  it("hands MausBot's handlers a chat device's scope on a personal Cloud too, while its record stays the owner's", () => {
+  it("hands OpenGrok's handlers a chat device's scope on a personal Cloud too, while its record stays the owner's", () => {
     sessions.requireAdmin({ error: "Only the owner signs in here." } as never);
     const installation = "mbx_" + "Q".repeat(22);
     const { code } = sessions.openPairing({ installation, scopes: ["admin", "client"] });
-    const paired = sessions.exchange({ code, label: "MausBot (Chrome)", source: "a", installation });
+    const paired = sessions.exchange({ code, label: "OpenGrok (Chrome)", source: "a", installation });
     if (!paired.ok) throw new Error(paired.error);
     const as = (path: string, method = "GET") => resolve({ host: "bots.example.com", authorization: `Bearer ${paired.token}` }, path, method);
     const sent = as("/api/bots/b1/messages", "POST").auth;
@@ -915,7 +915,7 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
     expect(check("GET", "/api/health/engines", { trust: "service", headers: { "x-forwarded-for": "203.0.113.9" } }).auth).toBeNull();
   });
 
-  it("passes the MausBot connector's licence-state read on a service-trust server to its route, which checks the digest, and nothing else", () => {
+  it("passes the OpenGrok connector's licence-state read on a service-trust server to its route, which checks the digest, and nothing else", () => {
     const proof = "ab".repeat(32);
     const headers = { "x-openmausbot-licence-proof": proof };
     expect(check("GET", "/api/license", { trust: "service", headers }).auth).toEqual({ kind: "loopback", scopes: ["client"], trust: "service" });
@@ -983,11 +983,11 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
 
   it("is always service on an OMB Cloud home, where a local request is only ever a process on the machine", () => {
     const pick = (env: NodeJS.ProcessEnv) => resolveLoopbackTrust({ env, desktopManaged: false, hostedWorkspace: false, cloudHome: true });
-    expect(pick({})).toEqual({ trust: "service", reason: "MausBot Cloud home", localBrowsers: false });
-    expect(pick({ OMB_LOOPBACK_TRUST: "service" })).toEqual({ trust: "service", reason: "MausBot Cloud home", localBrowsers: false });
+    expect(pick({})).toEqual({ trust: "service", reason: "OpenGrok Cloud home", localBrowsers: false });
+    expect(pick({ OMB_LOOPBACK_TRUST: "service" })).toEqual({ trust: "service", reason: "OpenGrok Cloud home", localBrowsers: false });
     const forced = pick({ OMB_LOOPBACK_TRUST: "owner" });
     expect(forced.trust).toBe("service");
-    expect(forced.warning).toMatch(/ignored on a MausBot Cloud home/);
+    expect(forced.warning).toMatch(/ignored on an OpenGrok Cloud home/);
   });
 
   it("lets only the CLI that started the server, holding its secret, mint a pairing code under service trust", () => {

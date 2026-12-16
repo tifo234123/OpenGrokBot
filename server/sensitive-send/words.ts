@@ -52,21 +52,21 @@ export function checkText(check: SensitiveCheck): string {
 export const removedText = (check: SensitiveCheck) => check.removes.map(spotText).join("; ");
 
 const NOT_SENT = {
-  cancelled: "OpenMausBot did not send this: the person cancelled it.",
-  timeout: "OpenMausBot did not send this: nobody answered in time.",
-  unattended: "OpenMausBot did not send this: a script run cannot ask the person, and the content check needs them to look first.",
+  cancelled: "OpenGrok did not send this: the person cancelled it.",
+  timeout: "OpenGrok did not send this: nobody answered in time.",
+  unattended: "OpenGrok did not send this: a script run cannot ask the person, and the content check needs them to look first.",
 };
 
 export function cancelledText(check: SensitiveCheck, why: keyof typeof NOT_SENT): string {
   const lead = NOT_SENT[why];
-  return `${lead} Before sending, OpenMausBot's content check found: ${checkText(check)}. Tell the person what was found and where, `
+  return `${lead} Before sending, OpenGrok's content check found: ${checkText(check)}. Tell the person what was found and where, `
     + (check.removable ? `and ask whether to send it without ${removedText(check)}.` : "and ask how they would like to send it.");
 }
 
 export function sentNote(check: SensitiveCheck, copies: readonly string[]): string {
   if (check.sent === "without") {
-    return `OpenMausBot note: the person chose to send this without ${removedText(check)}, because the content check found: ${checkText(check)}. `
+    return `OpenGrok note: the person chose to send this without ${removedText(check)}, because the content check found: ${checkText(check)}. `
       + `${copies.length ? `The copy that was sent is at ${copies.join(", ")}; the original is unchanged. ` : ""}Tell the person what was left out.`;
   }
-  return `OpenMausBot note: the person chose to send this as it was, after the content check found: ${checkText(check)}.`;
+  return `OpenGrok note: the person chose to send this as it was, after the content check found: ${checkText(check)}.`;
 }

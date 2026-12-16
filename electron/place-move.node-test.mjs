@@ -220,7 +220,7 @@ test("the limits are 5 GB and 50,000 files, and each refusal says the number", a
   assert.match(full.view().error, /Mac mini has 2 GB free and Rover needs 4\.3 GB\./u);
 });
 
-for (const [name, bot, code] of [["the Chief of Staff", { ...ROVER, chiefOfStaff: true }, "chief"], ["the default MausBot", { ...ROVER, defaultBot: true }, "default"]]) {
+for (const [name, bot, code] of [["the Chief of Staff", { ...ROVER, chiefOfStaff: true }, "chief"], ["the default OpenGrok", { ...ROVER, defaultBot: true }, "default"]]) {
   test(`${name} does not move alone`, async () => {
     const w = world({ bot });
     await w.moves.start({ bot: ROVER, key: KEY });

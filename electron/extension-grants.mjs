@@ -1,5 +1,5 @@
-// Security: only main allows MausBot, the Chrome extension, to sign in through this desktop app, and only after the person
-// typed the code MausBot shows on the card; only main builds its grants. A grant is the first place a saved place's address
+// Security: only main allows OpenGrok, the Chrome extension, to sign in through this desktop app, and only after the person
+// typed the code OpenGrok shows on the card; only main builds its grants. A grant is the first place a saved place's address
 // leaves main, and it goes only to the holder of the sign-in's verifier, through this computer's own server. Renewal asks
 // for no click, so main keeps its own record of what it granted each copy: it renews only places granted before and not
 // removed since. The first code for a place after a typed Connect is fresh; every later one is marked `renewal`, through
@@ -9,16 +9,16 @@
  * assigns production's; until it does, a packaged app lets none in unless OMB_EXTENSION_IDS names one. */
 export const MAUSBOT_DEVELOPMENT_ID = "gphcbacmfpoamenenhjhmpfdhikhghak";
 export const MAUSBOT_PRODUCTION_ID = null;
-export const MAUSBOT_LABEL = "MausBot (Chrome)";
+export const MAUSBOT_LABEL = "OpenGrok (Chrome)";
 export const GATHER_MS = 20_000;
 export const ISSUER_MS = 10_000;
-/** What main asks an OpenMausBot place for: a code lives three minutes (a place's minimum is one). */
+/** What main asks an OpenGrok place for: a code lives three minutes (a place's minimum is one). */
 export const CODE_TTL_MS = 180_000;
 const LOGIN = "/api/auth/extension-login";
 const INSTALLATION = /^mbx_[A-Za-z0-9_-]{22}$/;
 const LOCAL_ID = "local";
 const REMOVED = "installation_removed";
-/** What main asks a server for: the access a chat device has. The server's gate keeps MausBot there in any case, and an
+/** What main asks a server for: the access a chat device has. The server's gate keeps OpenGrok there in any case, and an
  * older server without that gate then gives it no more. */
 export const SERVER_SCOPES = Object.freeze(["client"]);
 
@@ -76,8 +76,8 @@ export async function gatherGrants(places, { installation, renewal = false, issu
     } catch {
       return { failed: failure(place, null, "offline") };
     }
-    // Security: a Cloud binds a code MausBot redeems to its copy only where it trusts the extension (`extension.bind`).
-    // Anywhere else that code would open an ordinary session, outside MausBot's gate and its removal: none is asked for.
+    // Security: a Cloud binds a code OpenGrok redeems to its copy only where it trusts the extension (`extension.bind`).
+    // Anywhere else that code would open an ordinary session, outside OpenGrok's gate and its removal: none is asked for.
     if ((place.kind === "cloud" || place.kind === "team") && !binds) return { failed: failure(place, environmentId, "needs-update") };
     if (!only(placeKey(place.accountId, environmentId))) return {};
     const grant = {
@@ -106,7 +106,7 @@ export function pairRefusal(status) {
 }
 
 /**
- * What main granted each copy of MausBot, by place key, and what was removed from it since. Only this record lets a renewal
+ * What main granted each copy of OpenGrok, by place key, and what was removed from it since. Only this record lets a renewal
  * through: a place never granted, or removed, is `not-allowed`.
  * @param {{ read(): any, write(value: any): void }} store
  */
@@ -192,7 +192,7 @@ export function createExtensionLoginMain({ local, places, issue, record, compute
   }));
 
   /** The person typed `code` on the card for request `id` and clicked Connect: nothing is gathered until the server says
-   * it is the code MausBot shows. */
+   * it is the code OpenGrok shows. */
   async function connect(id, code) {
     if (typeof id !== "string" || !/^[\w-]{24}$/.test(id)) return { ok: false, reason: "gone" };
     if (typeof code !== "string" || !code.trim() || code.length > 32) return { ok: false, reason: "wrong-code" };
@@ -209,7 +209,7 @@ export function createExtensionLoginMain({ local, places, issue, record, compute
     const gathered = await gatherGrants(places(), { installation: request.installation, issue });
     const allowed = await allow(id, gathered).catch((error) => ({ ok: false, status: 0, body: { error: String(error?.message ?? error) } }));
     if (!allowed.ok) {
-      log(`MausBot sign-in not allowed: ${allowed.status} ${allowed.body?.code ?? ""}`);
+      log(`OpenGrok sign-in not allowed: ${allowed.status} ${allowed.body?.code ?? ""}`);
       return { ok: false, reason: allowed.status === 404 ? "gone" : "failed" };
     }
     record.granted(request.installation, gathered.grants.map((grant) => grant.placeKey), gathered.grants.filter((grant) => grant.exchange.kind === "pair").map((grant) => grant.placeKey));
@@ -240,7 +240,7 @@ export function createExtensionLoginMain({ local, places, issue, record, compute
       ...[...wanted].filter((key) => !answered.has(key)).map((key) => ({ placeKey: key, name: key, reason: "offline" }))];
     const grants = gathered.grants;
     const allowed = await allow(id, { grants, failed }).catch(() => null);
-    if (!allowed?.ok) log(`MausBot renewal not allowed: ${allowed?.status ?? "unreachable"}`);
+    if (!allowed?.ok) log(`OpenGrok renewal not allowed: ${allowed?.status ?? "unreachable"}`);
   }
 
   /** The account signed this computer out remotely (sign out everywhere ends every app sign-in, this desktop's too): each
@@ -253,7 +253,7 @@ export function createExtensionLoginMain({ local, places, issue, record, compute
       const removed = await local(`${LOGIN}/remove`, {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ installation }), signal: AbortSignal.timeout(10_000),
       }).then(answer).catch(() => null);
-      if (!removed?.ok) log(`MausBot copy not signed out here: ${removed?.status ?? "unreachable"}`);
+      if (!removed?.ok) log(`OpenGrok copy not signed out here: ${removed?.status ?? "unreachable"}`);
     }
   }
 
@@ -263,7 +263,7 @@ export function createExtensionLoginMain({ local, places, issue, record, compute
     /** A message from this computer's server; true when it was a renewal. */
     receive(message) {
       if (message?.type !== "openmausbot:extension-renew") return false;
-      void renew(message).catch((error) => log(`MausBot renewal failed: ${error?.message ?? error}`));
+      void renew(message).catch((error) => log(`OpenGrok renewal failed: ${error?.message ?? error}`));
       return true;
     },
   };
@@ -271,7 +271,7 @@ export function createExtensionLoginMain({ local, places, issue, record, compute
 
 /**
  * How main gets each kind of code. `cookieFetch`: the window's own sign-in at a server (its cookie, same-origin);
- * `account()`: the MausBot account client (pairHome, pairTeam); `asleep(place)`: a Cloud main knows is asleep.
+ * `account()`: the OpenGrok account client (pairHome, pairTeam); `asleep(place)`: a Cloud main knows is asleep.
  */
 export function createGrantIssuers({ fetch: plainFetch, cookieFetch, account, asleep = () => false }) {
   const json = async (response) => ({ ok: response.ok, status: response.status, body: await response.json().catch(() => null) });
@@ -280,7 +280,7 @@ export function createGrantIssuers({ fetch: plainFetch, cookieFetch, account, as
     async identity(place) {
       const described = await json(await plainFetch(`${place.origin}/.well-known/openmausbot/environment`, { cache: "no-store", redirect: "error", credentials: "omit", signal: AbortSignal.timeout(ISSUER_MS) }));
       const id = described.ok ? described.body?.environmentId : null;
-      if (typeof id !== "string" || !/^[\w-]{1,128}$/.test(id)) throw new Error("not an OpenMausBot place");
+      if (typeof id !== "string" || !/^[\w-]{1,128}$/.test(id)) throw new Error("not an OpenGrok place");
       return { environmentId: id, binds: described.body?.capabilities?.extension?.bind === true };
     },
     async pair(place, { installation, renewal }) {

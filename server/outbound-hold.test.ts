@@ -245,12 +245,12 @@ describe("a send the content check flagged", () => {
     const held = setup(bot(undefined));
     const pending = held.hold.hold({ ...held.input, fullAccess: true, check, active: () => true });
     held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[0].message.card!.requestId as string, behavior: "deny" });
-    await expect(pending).resolves.toEqual({ ok: false, text: "OpenMausBot did not send this: the person cancelled it. Before sending, OpenMausBot's content check found: "
+    await expect(pending).resolves.toEqual({ ok: false, text: "OpenGrok did not send this: the person cancelled it. Before sending, OpenGrok's content check found: "
       + "financial figures in slide 3 of deck.pptx (Revenue $4.2M). Tell the person what was found and where, and ask whether to send it without slide 3 of deck.pptx." });
 
     const script = setup(bot(undefined));
     await expect(script.hold.hold({ ...script.input, threadId: scriptThreadId("r1"), fullAccess: true, check, active: () => true }))
-      .resolves.toEqual({ ok: false, text: expect.stringMatching(/^OpenMausBot did not send this: a script run cannot ask the person.*slide 3 of deck\.pptx \(Revenue \$4\.2M\)/) });
+      .resolves.toEqual({ ok: false, text: expect.stringMatching(/^OpenGrok did not send this: a script run cannot ask the person.*slide 3 of deck\.pptx \(Revenue \$4\.2M\)/) });
     expect(script.appended).toEqual([]);
   });
 });

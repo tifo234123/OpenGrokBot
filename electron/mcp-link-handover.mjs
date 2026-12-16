@@ -1,4 +1,4 @@
-// This computer's MausBot MCP link follows its bots to My Cloud and back, so the agents it was added to keep working at
+// This computer's OpenGrok MCP link follows its bots to My Cloud and back, so the agents it was added to keep working at
 // the same address. Away (one-home.mjs `awayIn`), My Cloud takes the link's secret over (server/grok-link.ts `adopt`)
 // while this computer's frozen copy stays quiet (server/move-freeze.ts `hold`); its bots home again while My Cloud goes
 // on, My Cloud lets go of it (`release`) and this computer's copy, open again, holds it once more. The secret is read only

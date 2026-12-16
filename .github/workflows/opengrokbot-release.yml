@@ -1,0 +1,202 @@
+# OpenGrokBot release: builds the Windows installer, both macOS disk images
+# (Apple silicon + Intel) and the Linux packages from one commit, then
+# publishes them as one GitHub release with stable download names, which the
+# README buttons and the website's Download section link to:
+#
+#   OpenGrok-setup.exe   Windows x64 installer
+#   OpenGrok.dmg         macOS, Apple silicon
+#   OpenGrok-intel.dmg   macOS, Intel
+#   OpenGrok-amd64.deb   Ubuntu / Debian x64
+#   OpenGrok.AppImage    any x64 Linux
+#
+# The builds are not code-signed yet: Windows shows SmartScreen's "unknown
+# publisher", and the macOS app is ad-hoc signed only (right-click → Open the
+# first time). Run it from the Actions tab, or push a tag such as v0.1.201.
+name: OpenGrokBot Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Leave the release as a draft"
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opengrokbot-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows x64 (NSIS installer + zip)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Clean build outputs
+        shell: bash
+        run: rm -rf dist dist-server dist-companion release
+      - name: Package
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm package:win
+      - name: Check the packaged tree
+        shell: bash
+        run: |
+          res=release/win-unpacked/resources
+          for f in "$res/server/index.js" "$res/ui/index.html" "$res/app-update.yml"; do
+            test -f "$f" || { echo "::error::missing $f"; exit 1; }
+          done
+          grep -Eq '^repo: OpenGrokBot$' "$res/app-update.yml" || { echo "::error::app-update.yml is not pointed at OpenGrokBot"; exit 1; }
+          ls -lh release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/*.zip
+            release/latest.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  mac:
+    name: macOS arm64 + x64 (dmg + zip, ad-hoc signed)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Clean build outputs
+        run: rm -rf dist dist-server dist-companion dist-native release
+      - name: Package both architectures
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          # No Developer ID yet: ad-hoc sign so Apple silicon will launch it.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          pnpm package:prepare
+          pnpm build:speech
+          pnpm build:cua
+          npx electron-builder --mac --publish never -c.mac.identity=- -c.dmg.sign=false
+      - name: Check the packaged apps
+        run: |
+          for app in release/mac-arm64/OpenGrok.app release/mac/OpenGrok.app; do
+            test -d "$app" || { echo "::error::missing $app"; exit 1; }
+            test -f "$app/Contents/Resources/server/index.js" || { echo "::error::missing server in $app"; exit 1; }
+            codesign --verify --deep "$app" || echo "::warning::ad-hoc signature did not verify for $app"
+          done
+          ls -lh release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+            release/latest-mac.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    name: Linux x64 (deb + AppImage + rpm)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install packaging tools
+        run: sudo apt-get update && sudo apt-get install -y rpm squashfs-tools
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm clean
+      - name: Package
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm package:linux
+      - run: ls -lh release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            release/*.deb
+            release/*.rpm
+            release/*.AppImage
+            release/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish the GitHub release
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Add stable download names
+        run: |
+          set -euo pipefail
+          cd out
+          v=$(node -p "require('../package.json').version")
+          cp "OpenGrok-$v-setup.exe" OpenGrok-setup.exe
+          cp "OpenGrok-$v-arm64.dmg" OpenGrok.dmg
+          cp "OpenGrok-$v-x64.dmg" OpenGrok-intel.dmg
+          cp "$(ls *.deb | head -n1)" OpenGrok-amd64.deb
+          cp "$(ls *.AppImage | head -n1)" OpenGrok.AppImage
+          ls -lh
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          v="v$(node -p "require('./package.json').version")"
+          notes=$(cat <<'EOF'
+          ## Download OpenGrok
+
+          | Platform | File |
+          |---|---|
+          | **Windows** x64 | `OpenGrok-setup.exe` |
+          | **macOS** Apple silicon | `OpenGrok.dmg` |
+          | **macOS** Intel | `OpenGrok-intel.dmg` |
+          | **Ubuntu / Debian** x64 | `OpenGrok-amd64.deb` |
+          | **Linux** x64 (portable) | `OpenGrok.AppImage` |
+
+          These builds are not code-signed yet.
+          - **Windows:** SmartScreen says "unknown publisher". Click **More info → Run anyway**.
+          - **macOS:** the first time, right-click OpenGrok in Applications and choose **Open**. If macOS still says the app is damaged, run `xattr -cr /Applications/OpenGrok.app`.
+          EOF
+          )
+          if gh release view "$v" >/dev/null 2>&1; then
+            gh release upload "$v" out/* --clobber
+          else
+            flags=()
+            [ "$DRAFT" = true ] && flags+=(--draft)
+            gh release create "$v" out/* --title "OpenGrok $v" --notes "$notes" --target "$GITHUB_SHA" "${flags[@]}"
+          fi

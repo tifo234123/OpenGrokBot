@@ -128,11 +128,11 @@ export function serverInstall(env: NodeJS.ProcessEnv = process.env, script = pro
 export const OWNER_LENDING = Object.freeze({ sharedComputers: true, lendingDetails: true, commandTimeouts: true, longCommands: true, fileEdits: true, lentMcp: true, mcpCaller: true } as const);
 
 export function environmentDescriptor(input: { environmentId: string; desktopManaged: boolean; emailSignIn?: boolean; sharedComputers?: boolean; cloudHome?: boolean; cloudTeam?: boolean; ownHome?: boolean; botLink?: boolean; label?: string; emailApp?: boolean; hostedApp?: boolean;
-  /** MausBot's browser link opens here: a place that lends the person's Chrome, never a team Cloud or a hosted workspace. */
+  /** OpenGrok's browser link opens here: a place that lends the person's Chrome, never a team Cloud or a hosted workspace. */
   link?: boolean;
-  /** MausBot may sign in through this desktop app: it is one, and it trusts some extension ID (OMB_EXTENSION_IDS). */
+  /** OpenGrok may sign in through this desktop app: it is one, and it trusts some extension ID (OMB_EXTENSION_IDS). */
   extensionLogin?: boolean;
-  /** This place trusts some extension ID: a code MausBot redeems here is bound to its copy. */
+  /** This place trusts some extension ID: a code OpenGrok redeems here is bound to its copy. */
   extensionTrusted?: boolean }): EnvironmentDescriptor {
   return {
     environmentId: input.environmentId,
