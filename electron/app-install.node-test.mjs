@@ -268,7 +268,7 @@ test("Linux: a desktop entry and an icon, refusing an entry it did not write", a
   assert.deepEqual(await installer.installApp({ id: L("theirs"), name: "X" }), { ok: false, reason: "taken" });
   assert.equal(fs.text(`${dir}/mausbot-app-${L("theirs")}.desktop`), "[Desktop Entry]\nName=Theirs\n");
 
-  const moved = createAppInstaller({ ...options, executable: "/opt/OpenMausBot/openmausbot" });
+  const moved = createAppInstaller({ ...options, executable: "/opt/OpenGrok/openmausbot" });
   assert.deepEqual(await moved.refreshTargets(), [L("notes")]);
   assert.match(fs.text(`${dir}/mausbot-app-${L("notes")}.desktop`), /^Exec="\/opt\/OpenMausBot\/openmausbot" "openmausbot:\/\/app\/la_notes00000000000\?window=1"$/m);
 

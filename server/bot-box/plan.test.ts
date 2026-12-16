@@ -79,8 +79,8 @@ linuxBox("the box plan", () => {
   });
 
   it("a code root under /opt is mounted itself, so a deb install's server code stays in the box", () => {
-    const plan = planBox({ ...setup(), codeRoots: ["/opt/OpenMausBot/resources"] }, { command: "/usr/bin/x", args: [], env: {} });
-    expect(visibleInBox(plan, "/opt/OpenMausBot/resources/dist-server/index.js")).toBe("ro");
+    const plan = planBox({ ...setup(), codeRoots: ["/opt/OpenGrok/resources"] }, { command: "/usr/bin/x", args: [], env: {} });
+    expect(visibleInBox(plan, "/opt/OpenGrok/resources/dist-server/index.js")).toBe("ro");
   });
 
   it("a process the bot's conversations share sees all of that bot's conversation folders and uploads, and no other bot's", () => {

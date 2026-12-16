@@ -519,7 +519,7 @@ function verifySystemPackage(extracted, label, packageType) {
   const desktop = readFileSync(desktopFile, "utf8");
   for (const expected of [
     "Name=OpenMausBot",
-    "Exec=/opt/OpenMausBot/openmausbot %U",
+    "Exec=/opt/OpenGrok/openmausbot %U",
     "Icon=openmausbot",
     "StartupWMClass=com.openmausbot.app",
     "Categories=Utility;",
